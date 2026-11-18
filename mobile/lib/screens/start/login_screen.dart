@@ -20,18 +20,56 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
+/// When a field may show its error: never on first open; after the user
+/// types in it and leaves it; or after a submit. Once a field has been
+/// validated it re-validates as the user types, so a fixed error clears.
+class _FieldValidation {
+  _FieldValidation(this._onChanged) {
+    focusNode.addListener(_onFocusChange);
+  }
+
+  final VoidCallback _onChanged;
+  final key = GlobalKey<FormFieldState<String>>();
+  final focusNode = FocusNode();
+  bool _typed = false;
+  AutovalidateMode mode = AutovalidateMode.disabled;
+
+  void markTyped() => _typed = true;
+
+  /// Switches to live validation and validates now.
+  bool validate() {
+    if (mode != AutovalidateMode.onUserInteraction) {
+      mode = AutovalidateMode.onUserInteraction;
+      _onChanged();
+    }
+    return key.currentState?.validate() ?? false;
+  }
+
+  void _onFocusChange() {
+    if (!focusNode.hasFocus && _typed) validate();
+  }
+
+  void dispose() => focusNode.dispose();
+}
+
 class _LoginScreenState extends State<LoginScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _mobileKey = GlobalKey<FormFieldState<String>>();
   final _mobile = TextEditingController();
   final _password = TextEditingController();
+  late final _mobileField = _FieldValidation(_refresh);
+  late final _passwordField = _FieldValidation(_refresh);
   bool _showPassword = false;
   bool _busy = false;
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void dispose() {
     _mobile.dispose();
     _password.dispose();
+    _mobileField.dispose();
+    _passwordField.dispose();
     super.dispose();
   }
 
@@ -54,7 +92,10 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _logIn() {
-    if (!_formKey.currentState!.validate()) return;
+    // Validate both (no short-circuit) so every error shows at once.
+    final mobileOk = _mobileField.validate();
+    final passwordOk = _passwordField.validate();
+    if (!mobileOk || !passwordOk) return;
     _run(() async {
       await widget.auth.signInWithPassword(
         mobile: _mobile.text,
@@ -66,7 +107,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _logInWithCode() {
     // Only the mobile number is needed to send a code.
-    if (!_mobileKey.currentState!.validate()) return;
+    if (!_mobileField.validate()) return;
     _run(() async {
       await widget.auth.requestOtp(_mobile.text);
       if (mounted) context.push(AppRoutes.otp);
@@ -78,7 +119,6 @@ class _LoginScreenState extends State<LoginScreen> {
     return ScreenScaffold(
       fillViewport: true,
       body: Form(
-        key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -108,7 +148,10 @@ class _LoginScreenState extends State<LoginScreen> {
             _FieldLabel('Mobile number'),
             const SizedBox(height: 8),
             MobileNumberField(
-              fieldKey: _mobileKey,
+              fieldKey: _mobileField.key,
+              focusNode: _mobileField.focusNode,
+              autovalidateMode: _mobileField.mode,
+              onChanged: (_) => _mobileField.markTyped(),
               controller: _mobile,
               textInputAction: TextInputAction.next,
             ),
@@ -116,6 +159,10 @@ class _LoginScreenState extends State<LoginScreen> {
             _FieldLabel('Password'),
             const SizedBox(height: 8),
             TextFormField(
+              key: _passwordField.key,
+              focusNode: _passwordField.focusNode,
+              autovalidateMode: _passwordField.mode,
+              onChanged: (_) => _passwordField.markTyped(),
               controller: _password,
               obscureText: !_showPassword,
               autofillHints: const [AutofillHints.password],
@@ -229,17 +276,28 @@ class MobileNumberField extends StatelessWidget {
     required this.controller,
     this.fieldKey,
     this.textInputAction,
+    this.focusNode,
+    this.autovalidateMode = AutovalidateMode.disabled,
+    this.onChanged,
   });
 
   final TextEditingController controller;
   final GlobalKey<FormFieldState<String>>? fieldKey;
   final TextInputAction? textInputAction;
+  final FocusNode? focusNode;
+
+  /// Disabled by default: errors appear only when the owner validates.
+  final AutovalidateMode autovalidateMode;
+  final ValueChanged<String>? onChanged;
 
   @override
   Widget build(BuildContext context) {
     return TextFormField(
       key: fieldKey,
       controller: controller,
+      focusNode: focusNode,
+      autovalidateMode: autovalidateMode,
+      onChanged: onChanged,
       keyboardType: TextInputType.phone,
       textInputAction: textInputAction,
       autofillHints: const [AutofillHints.telephoneNumberNational],

@@ -89,6 +89,69 @@ void main() {
       expect(find.text(DemoCopy.signInNotice), findsOneWidget);
     });
 
+    testWidgets('empty form on first open shows no errors', (tester) async {
+      _phoneView(tester);
+      await _open(tester, AppRoutes.login);
+      expect(find.text('Enter your mobile number.'), findsNothing);
+      expect(find.text('Enter your password.'), findsNothing);
+    });
+
+    testWidgets('tapping Log in on an empty form shows both errors', (
+      tester,
+    ) async {
+      _phoneView(tester);
+      await _open(tester, AppRoutes.login);
+      await _tapVisible(tester, find.text('Log in'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter your mobile number.'), findsOneWidget);
+      expect(find.text('Enter your password.'), findsOneWidget);
+    });
+
+    testWidgets('after submit, an error clears as soon as it is fixed', (
+      tester,
+    ) async {
+      _phoneView(tester);
+      await _open(tester, AppRoutes.login);
+      await _tapVisible(tester, find.text('Log in'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter your password.'), findsOneWidget);
+
+      await tester.enterText(_field('Enter your password'), 'secret');
+      await tester.pump();
+      expect(find.text('Enter your password.'), findsNothing);
+      expect(find.text('Enter your mobile number.'), findsOneWidget);
+    });
+
+    testWidgets('a field shows its error when left after typing', (
+      tester,
+    ) async {
+      _phoneView(tester);
+      await _open(tester, AppRoutes.login);
+
+      // Focusing and leaving an untouched field shows nothing.
+      await tester.tap(_field('98765 43210'));
+      await tester.tap(_field('Enter your password'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter your mobile number.'), findsNothing);
+
+      // Typing a bad number, then leaving the field, shows its error only.
+      await tester.tap(_field('98765 43210'));
+      await tester.enterText(_field('98765 43210'), '123');
+      await tester.pump();
+      expect(
+        find.text('Enter a valid 10-digit Indian mobile number.'),
+        findsNothing,
+        reason: 'no error while still typing',
+      );
+      await tester.tap(_field('Enter your password'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Enter a valid 10-digit Indian mobile number.'),
+        findsOneWidget,
+      );
+      expect(find.text('Enter your password.'), findsNothing);
+    });
+
     testWidgets('shows validation errors and does not navigate', (tester) async {
       _phoneView(tester);
       await _open(tester, AppRoutes.login);
