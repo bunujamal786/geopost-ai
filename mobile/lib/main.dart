@@ -13,6 +13,7 @@ import 'package:latlong2/latlong.dart';
 import 'app/router.dart';
 import 'location/location_capture.dart';
 import 'maps/house_map_screen.dart' as osm_map;
+import 'maps/osm_tiles.dart';
 import 'theme/geopost_theme.dart';
 
 // Android emulator -> host Mac backend.
@@ -145,9 +146,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '${kind.label} captured. Accuracy: '
-            '${reading.accuracyMeters.toStringAsFixed(1)} m '
-            '(${gpsAccuracyStatus(reading.accuracyMeters).label}).',
+            '${kind.label} captured: ${describeReading(reading)}.',
           ),
         ),
       );
@@ -183,7 +182,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           initialLocation: confirmedHouseLocation ??
               entranceGpsReading?.latLng ??
               initialLocationReading?.latLng ??
-              const LatLng(10.8505, 76.2711),
+              OsmTiles.pilotAreaCentre,
           locationCaptureService: _locationCaptureService,
           onLocationCaptured: _recordEntranceGpsReading,
         ),
@@ -260,7 +259,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         'accuracy is shown separately)',
                   ),
                 reviewRow(
-                  'Final citizen-confirmed entrance',
+                  'Final resident-confirmed entrance (placed by the '
+                  'resident; not a GPS fix)',
                   '${confirmedEntrance.latitude.toStringAsFixed(7)}, '
                       '${confirmedEntrance.longitude.toStringAsFixed(7)}',
                 ),
@@ -381,9 +381,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 const Padding(
                   padding: EdgeInsets.only(top: 6),
                   child: Text(
-                    'Poor-accuracy GPS is only a location candidate, not a '
-                    'verified entrance. Retry near an outdoor opening or '
-                    'adjust the pin on the map.',
+                    'Poor-accuracy GPS (over 20 m) is only a location '
+                    'candidate, not a verified entrance. Retry near an '
+                    'outdoor opening or adjust the pin on the map.',
                     style: TextStyle(color: Colors.deepOrange),
                   ),
                 ),
@@ -407,11 +407,13 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     : const Icon(Icons.gps_fixed),
                 label: Text(
                   isCapturing
-                      ? 'Capturing GPS...'
+                      ? 'Finding the best GPS reading (up to 15 s)…'
                       : anotherCaptureIsActive
                       ? 'Another capture is in progress'
                       : reading == null
                       ? firstCaptureLabel
+                      : accuracy == GpsAccuracyStatus.poor
+                      ? 'Retry for better accuracy (over 20 m)'
                       : retryLabel,
                 ),
               ),
@@ -569,7 +571,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     Text(
                       confirmedHouseLocation == null
                           ? 'No entrance pin confirmed yet.'
-                          : 'Citizen-confirmed entrance: '
+                          : 'Resident-confirmed entrance (not a GPS fix): '
                               '${confirmedHouseLocation!.latitude.toStringAsFixed(7)}, '
                               '${confirmedHouseLocation!.longitude.toStringAsFixed(7)}\n'
                               'Confirmed at: '

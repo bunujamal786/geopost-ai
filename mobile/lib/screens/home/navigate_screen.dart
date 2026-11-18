@@ -6,7 +6,6 @@ import 'package:latlong2/latlong.dart';
 import '../../app/routes.dart';
 import '../../data/demo_data.dart';
 import '../../data/house_repository.dart';
-import '../../maps/kml_pilot_loader.dart';
 import '../../maps/osm_tiles.dart';
 import '../../theme/geopost_text.dart';
 import '../../theme/geopost_tokens.dart';
@@ -14,16 +13,14 @@ import '../../widgets/geopost_widgets.dart';
 
 /// Navigate to the entrance (docs/design/screens/Navigate.dc.html).
 ///
-/// Uses the same OpenStreetMap tiles and pilot KML as the entrance picker,
-/// kept light: one view, zoom 15–18, no rotation, no prefetch or offline
-/// caching. Coordinates are never shown as text.
+/// Uses the same OpenStreetMap tiles as the entrance picker, kept light:
+/// one view, zoom 15–18, no rotation, no prefetch or offline caching.
+/// The pilot KML is not loaded (not required; owner decision 2026-11-18).
+/// Coordinates are never shown as text.
 class NavigateScreen extends StatefulWidget {
-  const NavigateScreen({super.key, required this.repo, this.pilotDataFuture});
+  const NavigateScreen({super.key, required this.repo});
 
   final HouseRepository repo;
-
-  /// Injected in tests; defaults to the bundled pilot KML.
-  final Future<KmlPilotData>? pilotDataFuture;
 
   static const mapSemanticLabel =
       'Map of the pilot area with the entrance pin of your house';
@@ -33,8 +30,13 @@ class NavigateScreen extends StatefulWidget {
 }
 
 class _NavigateScreenState extends State<NavigateScreen> {
-  late final Future<KmlPilotData> _pilot =
-      widget.pilotDataFuture ?? KmlPilotLoader.loadAsset();
+  bool _tilesFailing = false;
+  int _tileGeneration = 0;
+
+  void _onTileError(TileImage tile, Object error, StackTrace? stackTrace) {
+    if (_tilesFailing || !mounted) return;
+    setState(() => _tilesFailing = true);
+  }
 
   void _back() {
     if (context.canPop()) {
@@ -59,7 +61,11 @@ class _NavigateScreenState extends State<NavigateScreen> {
                 Positioned.fill(
                   child: Semantics(
                     label: NavigateScreen.mapSemanticLabel,
-                    child: _EntranceMap(entrance: house.entrance, pilot: _pilot),
+                    child: _EntranceMap(
+                      entrance: house.entrance,
+                      tileGeneration: _tileGeneration,
+                      onTileError: _onTileError,
+                    ),
                   ),
                 ),
                 Positioned(
@@ -67,6 +73,18 @@ class _NavigateScreenState extends State<NavigateScreen> {
                   top: MediaQuery.paddingOf(context).top + 20,
                   child: GeoBackButton(onPressed: _back, label: 'Back to House ID'),
                 ),
+                if (_tilesFailing)
+                  Positioned(
+                    left: 80,
+                    right: 16,
+                    top: MediaQuery.paddingOf(context).top + 20,
+                    child: TileErrorBanner(
+                      onRetry: () => setState(() {
+                        _tilesFailing = false;
+                        _tileGeneration++;
+                      }),
+                    ),
+                  ),
                 Positioned(
                   left: 12,
                   bottom: 12,
@@ -105,62 +123,48 @@ class _NavigateScreenState extends State<NavigateScreen> {
 }
 
 class _EntranceMap extends StatelessWidget {
-  const _EntranceMap({required this.entrance, required this.pilot});
+  const _EntranceMap({
+    required this.entrance,
+    required this.tileGeneration,
+    required this.onTileError,
+  });
 
   final LatLng entrance;
-  final Future<KmlPilotData> pilot;
+  final int tileGeneration;
+  final ErrorTileCallBack onTileError;
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<KmlPilotData>(
-      future: pilot,
-      builder: (context, snapshot) {
-        final boundary = snapshot.data?.polygons ?? const [];
-        return FlutterMap(
-          options: MapOptions(
-            initialCenter: entrance,
-            initialZoom: 17,
-            minZoom: 15,
-            maxZoom: 18,
-            backgroundColor: const Color(0xFFEFEBE3),
-            interactionOptions: const InteractionOptions(
-              flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-            ),
-          ),
-          children: [
-            TileLayer(
-              urlTemplate: OsmTiles.urlTemplate,
-              userAgentPackageName: OsmTiles.userAgentPackageName,
-            ),
-            if (boundary.isNotEmpty)
-              PolygonLayer(
-                polygons: [
-                  for (final p in boundary)
-                    Polygon(
-                      points: [
-                        for (final c in p.outerBoundary)
-                          LatLng(c.latitude, c.longitude),
-                      ],
-                      color: Colors.white.withValues(alpha: 0.18),
-                      borderColor: const Color(0xFFA8A298),
-                      borderStrokeWidth: 1.5,
-                      pattern: StrokePattern.dashed(segments: const [6, 6]),
-                    ),
-                ],
-              ),
-            MarkerLayer(
-              markers: [
-                Marker(
-                  point: entrance,
-                  width: 48,
-                  height: 48,
-                  child: const _EntrancePin(),
-                ),
-              ],
+    return FlutterMap(
+      options: MapOptions(
+        initialCenter: entrance,
+        initialZoom: 17,
+        minZoom: 15,
+        maxZoom: 18,
+        backgroundColor: const Color(0xFFEFEBE3),
+        interactionOptions: const InteractionOptions(
+          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+        ),
+      ),
+      children: [
+        TileLayer(
+          key: ValueKey<int>(tileGeneration),
+          urlTemplate: OsmTiles.urlTemplate,
+          userAgentPackageName: OsmTiles.userAgentPackageName,
+          errorTileCallback: onTileError,
+          evictErrorTileStrategy: EvictErrorTileStrategy.notVisibleRespectMargin,
+        ),
+        MarkerLayer(
+          markers: [
+            Marker(
+              point: entrance,
+              width: 48,
+              height: 48,
+              child: const _EntrancePin(),
             ),
           ],
-        );
-      },
+        ),
+      ],
     );
   }
 }

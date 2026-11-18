@@ -184,7 +184,7 @@ void main() {
       expect(capture.confirmedEntranceLongitude, 76.1003);
       expect(
         capture.verificationStatus,
-        LocationVerificationStatus.citizenConfirmed,
+        LocationVerificationStatus.residentConfirmed,
       );
       expect(gpsAccuracyStatus(initial.accuracyMeters), GpsAccuracyStatus.poor);
       expect(

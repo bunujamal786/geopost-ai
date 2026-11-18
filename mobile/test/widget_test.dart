@@ -105,16 +105,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('±35.0 m — Poor'), findsOneWidget);
     expect(
-      find.textContaining('Poor-accuracy GPS is only a location candidate'),
+      find.textContaining('Poor-accuracy GPS (over 20 m) is only a location'),
       findsOneWidget,
     );
-    expect(find.text('Retry Initial GPS Capture'), findsOneWidget);
+    // Poor band: the retry button says why.
+    expect(find.text('Retry for better accuracy (over 20 m)'), findsOneWidget);
 
-    await tester.tap(find.text('Retry Initial GPS Capture'));
+    await tester.tap(find.text('Retry for better accuracy (over 20 m)'));
     await tester.pumpAndSettle();
     expect(find.textContaining('±8.0 m — Good'), findsOneWidget);
     expect(
-      find.textContaining('Poor-accuracy GPS is only a location candidate'),
+      find.textContaining('Poor-accuracy GPS (over 20 m) is only a location'),
       findsNothing,
     );
   });
@@ -200,7 +201,7 @@ void main() {
       findsNWidgets(2),
     );
     expect(
-      find.textContaining('Final citizen-confirmed entrance'),
+      find.textContaining('Final resident-confirmed entrance'),
       findsOneWidget,
     );
     expect(

@@ -15,7 +15,7 @@ void main() {
     pilotData = KmlPilotLoader.parse(kml);
   });
 
-  testWidgets('OSM picker renders KML and returns a manually selected point', (
+  testWidgets('OSM picker renders without KML and returns a manually selected point', (
     WidgetTester tester,
   ) async {
     const initial = LatLng(11.1001, 76.1001);
@@ -49,8 +49,9 @@ void main() {
 
     expect(find.byType(FlutterMap), findsOneWidget);
     expect(find.byType(TileLayer), findsOneWidget);
-    expect(find.byType(PolygonLayer), findsOneWidget);
-    expect(find.byType(PolylineLayer), findsOneWidget);
+    // The pilot KML is not part of the default view (owner decision).
+    expect(find.byType(PolygonLayer), findsNothing);
+    expect(find.byType(PolylineLayer), findsNothing);
     expect(find.byType(MarkerLayer), findsOneWidget);
     expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
     expect(find.text('Satellite'), findsNothing);

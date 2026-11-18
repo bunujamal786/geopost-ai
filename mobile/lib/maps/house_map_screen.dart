@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import '../location/location_capture.dart';
+import 'osm_tiles.dart';
 import 'kml_pilot_loader.dart';
 
 /// Converts every Stage 1 KML feature into flutter_map overlay geometry.
@@ -141,13 +142,26 @@ class HouseMapScreen extends StatefulWidget {
 }
 
 class _HouseMapScreenState extends State<HouseMapScreen> {
-  static const _tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
   final TextEditingController _searchController = TextEditingController();
   final MapController _mapController = MapController();
   final GlobalKey _mapViewportKey = GlobalKey();
   final GlobalKey _entranceMarkerKey = GlobalKey();
-  late final Future<KmlPilotData> _pilotDataFuture;
+  /// The pilot KML is optional (owner decision, 2026-11-18): it is loaded
+  /// only when the user turns on "Show pilot area", and never blocks or
+  /// errors the map.
+  Future<KmlPilotData>? _pilotDataFuture;
+  KmlPilotData? _pilotData;
+  bool _showPilotArea = false;
+  bool _loadingPilotArea = false;
+
+  /// True when the current pin came from a GPS reading; false once the pin
+  /// is placed by hand (tap, drag, search, pilot point). A hand-placed pin
+  /// is never shown as a GPS fix.
+  bool _pinFromGps = false;
+  bool _tilesFailing = false;
+  int _tileLayerGeneration = 0;
+  bool _capturingGps = false;
   late final LocationCaptureService _locationCaptureService =
       widget.locationCaptureService ?? LocationCaptureService.device();
   late LatLng _selectedLocation;
@@ -158,7 +172,7 @@ class _HouseMapScreenState extends State<HouseMapScreen> {
   Timer? _searchDebounce;
   int _searchRequestId = 0;
   int? _selectedPilotPointIndex;
-  double _zoomLevel = 16;
+  double _zoomLevel = 17;
   LocationReading? _entranceGpsReading;
   bool _entrancePinMoveMode = false;
   int? _activeEntrancePointer;
@@ -168,7 +182,6 @@ class _HouseMapScreenState extends State<HouseMapScreen> {
   void initState() {
     super.initState();
     _selectedLocation = widget.initialLocation;
-    _pilotDataFuture = widget.pilotDataFuture ?? KmlPilotLoader.loadAsset();
   }
 
   @override
@@ -264,6 +277,7 @@ class _HouseMapScreenState extends State<HouseMapScreen> {
     final location = LatLng(latitude.toDouble(), longitude.toDouble());
     setState(() {
       _selectedLocation = location;
+      _pinFromGps = false;
       _selectedPilotPointIndex = null;
       _searchResults = [];
       _searchError = null;
@@ -277,6 +291,7 @@ class _HouseMapScreenState extends State<HouseMapScreen> {
   void _placeEntrance(LatLng position, {bool announce = false}) {
     setState(() {
       _selectedLocation = position;
+      _pinFromGps = false;
       _selectedPilotPointIndex = null;
     });
     if (announce) {
@@ -338,9 +353,59 @@ class _HouseMapScreenState extends State<HouseMapScreen> {
   }
 
   Future<void> _fitPilotButton() async {
-    final data = await _pilotDataFuture;
-    if (mounted) _fitPilotGeometry(data);
+    final data = _pilotData;
+    if (data != null) _fitPilotGeometry(data);
   }
+
+  /// Turns the optional pilot-area overlay on or off. Loading happens only
+  /// here; a missing or broken KML shows a message and the map keeps working.
+  Future<void> _togglePilotArea() async {
+    if (_showPilotArea) {
+      setState(() {
+        _showPilotArea = false;
+        _selectedPilotPointIndex = null;
+      });
+      return;
+    }
+    if (_pilotData == null) {
+      setState(() => _loadingPilotArea = true);
+      try {
+        _pilotDataFuture ??=
+            widget.pilotDataFuture ?? KmlPilotLoader.loadAsset();
+        final data = await _pilotDataFuture!;
+        KmlFlutterMapOverlays.fromData(data); // validates the geometry
+        _pilotData = data;
+      } catch (_) {
+        _pilotDataFuture = null;
+        if (mounted) {
+          setState(() => _loadingPilotArea = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'The pilot area could not be loaded. The map still works.',
+              ),
+            ),
+          );
+        }
+        return;
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _loadingPilotArea = false;
+      _showPilotArea = true;
+    });
+  }
+
+  void _onTileError(TileImage tile, Object error, StackTrace? stackTrace) {
+    if (_tilesFailing || !mounted) return;
+    setState(() => _tilesFailing = true);
+  }
+
+  void _retryTiles() => setState(() {
+    _tilesFailing = false;
+    _tileLayerGeneration++;
+  });
 
   void _changeZoom(double zoom) {
     final nextZoom = zoom.clamp(3.0, 19.0).toDouble();
@@ -362,19 +427,29 @@ class _HouseMapScreenState extends State<HouseMapScreen> {
 
   void _onMapPositionChanged(MapCamera camera, bool hasGesture) {
     if ((camera.zoom - _zoomLevel).abs() < 0.05) return;
-    setState(() => _zoomLevel = camera.zoom.clamp(3.0, 19.0).toDouble());
-  }
-
-  void _onMapReady() {
-    _mapReady = true;
-    unawaited(
-      _pilotDataFuture.then((data) {
-        if (mounted) _fitPilotGeometry(data);
-      }),
+    setState(
+      () => _zoomLevel = camera.zoom
+          .clamp(OsmTiles.pickerMinZoom, OsmTiles.maxZoom)
+          .toDouble(),
     );
   }
 
+  // The camera starts on the entrance pin (initialCenter); it is no longer
+  // refitted to the pilot KML, which zoomed far out when the pin was outside
+  // the pilot area.
+  void _onMapReady() => _mapReady = true;
+
   Future<void> _goToCurrentLocation() async {
+    if (_capturingGps) return;
+    setState(() => _capturingGps = true);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Finding your location… keeping the best reading for up to 15 s.'),
+          duration: Duration(seconds: 15),
+        ),
+      );
     try {
       final reading = await _locationCaptureService.capture();
       if (!mounted) return;
@@ -382,18 +457,35 @@ class _HouseMapScreenState extends State<HouseMapScreen> {
       setState(() {
         _selectedLocation = location;
         _entranceGpsReading = reading;
+        _pinFromGps = true;
         _selectedPilotPointIndex = null;
         _zoomLevel = 17;
       });
       widget.onLocationCaptured?.call(reading);
       if (_mapReady) _mapController.move(location, 17);
+      final poor =
+          gpsAccuracyStatus(reading.accuracyMeters) == GpsAccuracyStatus.poor;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Entrance GPS: ${describeReading(reading)}'
+              '${poor ? '. Over 20 m: tap the location button to retry.' : '.'}',
+            ),
+            duration: const Duration(seconds: 6),
+          ),
+        );
     } catch (error) {
       if (!mounted) return;
       final message = error is LocationCaptureException
           ? error.message
           : 'Could not capture location. Please retry.';
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    } finally {
+      if (mounted) setState(() => _capturingGps = false);
     }
   }
 
@@ -575,14 +667,15 @@ class _HouseMapScreenState extends State<HouseMapScreen> {
     );
   }
 
-  Widget _buildMap(KmlPilotData data) {
-    final overlays = KmlFlutterMapOverlays.fromData(
+  Widget _buildMap() {
+    final data = _showPilotArea ? _pilotData : null;
+    final overlays = data == null ? null : KmlFlutterMapOverlays.fromData(
       data,
       onPointTap: (index) => _selectPilotPoint(index, data.points[index]),
       selectedPointIndex: _selectedPilotPointIndex,
       additionalBoundsPoints: [_selectedLocation],
     );
-    final selectedPoint = _selectedPilotPointIndex == null
+    final selectedPoint = data == null || _selectedPilotPointIndex == null
         ? null
         : data.points[_selectedPilotPointIndex!];
 
@@ -600,12 +693,8 @@ class _HouseMapScreenState extends State<HouseMapScreen> {
             options: MapOptions(
               initialCenter: _selectedLocation,
               initialZoom: _zoomLevel,
-              initialCameraFit: CameraFit.bounds(
-                bounds: overlays.bounds,
-                padding: const EdgeInsets.fromLTRB(48, 48, 48, 225),
-              ),
-              minZoom: 3,
-              maxZoom: 19,
+              minZoom: OsmTiles.pickerMinZoom,
+              maxZoom: OsmTiles.maxZoom,
               interactionOptions: InteractionOptions(
                 flags: _entrancePinMoveMode
                     ? InteractiveFlag.all & ~InteractiveFlag.drag
@@ -619,16 +708,20 @@ class _HouseMapScreenState extends State<HouseMapScreen> {
             ),
             children: [
               TileLayer(
-                urlTemplate: _tileUrl,
-                userAgentPackageName: 'com.geopostai.geopost_ai',
+                key: ValueKey<int>(_tileLayerGeneration),
+                urlTemplate: OsmTiles.urlTemplate,
+                userAgentPackageName: OsmTiles.userAgentPackageName,
+                errorTileCallback: _onTileError,
+                evictErrorTileStrategy:
+                    EvictErrorTileStrategy.notVisibleRespectMargin,
               ),
-              if (overlays.polygons.isNotEmpty)
+              if (overlays != null && overlays.polygons.isNotEmpty)
                 PolygonLayer(polygons: overlays.polygons),
-              if (overlays.routes.isNotEmpty)
+              if (overlays != null && overlays.routes.isNotEmpty)
                 PolylineLayer(polylines: overlays.routes),
               MarkerLayer(
                 markers: [
-                  ...overlays.pointMarkers,
+                  ...?overlays?.pointMarkers,
                   Marker(
                     key: const ValueKey<String>('selected-house-entrance'),
                     point: _selectedLocation,
@@ -691,15 +784,24 @@ class _HouseMapScreenState extends State<HouseMapScreen> {
                 icon: Icons.my_location,
                 onPressed: _goToCurrentLocation,
               ),
-              const SizedBox(height: 6),
-              _mapButton(
-                tooltip: 'Fit all pilot KML geometry',
-                icon: Icons.fit_screen,
-                onPressed: _fitPilotButton,
-              ),
+              if (overlays != null) ...[
+                const SizedBox(height: 6),
+                _mapButton(
+                  tooltip: 'Fit all pilot KML geometry',
+                  icon: Icons.fit_screen,
+                  onPressed: _fitPilotButton,
+                ),
+              ],
             ],
           ),
         ),
+        if (_tilesFailing)
+          Positioned(
+            left: 12,
+            right: 72,
+            top: 96,
+            child: TileErrorBanner(onRetry: _retryTiles),
+          ),
         Positioned(
           left: 12,
           right: 12,
@@ -739,10 +841,12 @@ class _HouseMapScreenState extends State<HouseMapScreen> {
                 ],
               ),
               Slider(
-                min: 3,
-                max: 19,
-                divisions: 32,
-                value: _zoomLevel.clamp(3.0, 19.0).toDouble(),
+                min: OsmTiles.pickerMinZoom,
+                max: OsmTiles.maxZoom,
+                divisions: 22,
+                value: _zoomLevel
+                    .clamp(OsmTiles.pickerMinZoom, OsmTiles.maxZoom)
+                    .toDouble(),
                 onChanged: _changeZoom,
               ),
             ],
@@ -804,20 +908,26 @@ class _HouseMapScreenState extends State<HouseMapScreen> {
             Text(
               'Longitude: ${_selectedLocation.longitude.toStringAsFixed(7)}',
             ),
-            if (_entranceGpsReading != null) ...[
+            const SizedBox(height: 4),
+            // Pin source: a hand-placed pin is never shown as a GPS fix.
+            Text(
+              _pinFromGps && _entranceGpsReading != null
+                  ? 'Pin source: entrance GPS reading, '
+                      '${describeReading(_entranceGpsReading!)}'
+                  : 'Pin source: placed by hand. This is not a GPS fix; it '
+                      'becomes the resident-confirmed entrance when you confirm.',
+              style: const TextStyle(fontSize: 12.5),
+            ),
+            if (!_pinFromGps && _entranceGpsReading != null)
               Text(
-                'Entrance GPS accuracy: ±${_entranceGpsReading!.accuracyMeters.toStringAsFixed(1)} m '
-                '(${gpsAccuracyStatus(_entranceGpsReading!.accuracyMeters).label})',
+                'Last entrance GPS reading (kept separately): '
+                '${describeReading(_entranceGpsReading!)}',
+                style: const TextStyle(fontSize: 11.5, color: Colors.black54),
               ),
-              Text(
-                'Entrance GPS captured: '
-                '${_entranceGpsReading!.capturedAt.toLocal()}',
-                style: const TextStyle(fontSize: 11, color: Colors.black54),
-              ),
-            ],
             Align(
               alignment: Alignment.centerRight,
               child: TextButton.icon(
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                 onPressed: _copyCoordinates,
                 icon: const Icon(Icons.copy, size: 16),
                 label: const Text('Copy coordinates'),
@@ -860,44 +970,26 @@ class _HouseMapScreenState extends State<HouseMapScreen> {
             }),
             icon: Icon(_entrancePinMoveMode ? Icons.pan_tool : Icons.open_with),
           ),
-          FutureBuilder<KmlPilotData>(
-            future: _pilotDataFuture,
-            builder: (context, snapshot) => IconButton(
-              tooltip: 'Browse all pilot points',
-              onPressed: snapshot.hasData
-                  ? () => _showPilotPoints(snapshot.data!)
-                  : null,
-              icon: const Icon(Icons.place_outlined),
+          IconButton(
+            tooltip: _showPilotArea ? 'Hide pilot area' : 'Show pilot area',
+            onPressed: _loadingPilotArea ? null : _togglePilotArea,
+            icon: Icon(
+              _showPilotArea ? Icons.layers_clear_outlined : Icons.layers_outlined,
             ),
           ),
+          if (_showPilotArea && _pilotData != null)
+            IconButton(
+              tooltip: 'Browse all pilot points',
+              onPressed: () => _showPilotPoints(_pilotData!),
+              icon: const Icon(Icons.place_outlined),
+            ),
         ],
       ),
       body: Column(
         children: [
           _buildSearchPanel(),
-          Expanded(
-            child: FutureBuilder<KmlPilotData>(
-              future: _pilotDataFuture,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                if (snapshot.hasError || !snapshot.hasData) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        'Could not load the Manjeri–Mongam KML: '
-                        '${snapshot.error ?? 'No data returned.'}',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  );
-                }
-                return _buildMap(snapshot.data!);
-              },
-            ),
-          ),
+          // The map renders immediately; nothing waits for the KML.
+          Expanded(child: _buildMap()),
         ],
       ),
     );

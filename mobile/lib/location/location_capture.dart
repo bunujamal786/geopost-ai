@@ -1,7 +1,8 @@
-import 'dart:async' show TimeoutException;
+import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugPrint, defaultTargetPlatform, kDebugMode;
 import 'package:geolocator/geolocator.dart' as geolocator;
 import 'package:latlong2/latlong.dart';
 
@@ -34,6 +35,26 @@ GpsAccuracyStatus gpsAccuracyStatus(double accuracyMeters) {
 }
 
 enum LocationPermissionState { denied, deniedForever, granted }
+
+/// "±12.0 m · Moderate (>10–20 m) · captured 10:42:05" (local time).
+String describeReading(LocationReading reading) {
+  final band = gpsAccuracyStatus(reading.accuracyMeters);
+  final t = reading.capturedAt.toLocal();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '±${reading.accuracyMeters.toStringAsFixed(1)} m · ${band.label} '
+      '(${band.rangeLabel}) · captured ${two(t.hour)}:${two(t.minute)}:${two(t.second)}';
+}
+
+/// Optional abilities beyond a single fix. The device platform implements
+/// this so capture can listen for a short while and keep the best reading.
+abstract interface class StreamingLocationPlatform {
+  /// Continuous position updates; cancelled when capture finishes.
+  Stream<LocationReading> positionStream();
+
+  /// False when the OS granted only approximate location (Android 12+
+  /// "Use precise location" off, iOS "Precise" off).
+  Future<bool> isPreciseLocationGranted();
+}
 
 /// Device-location operations used by [LocationCaptureService]. Keeping the
 /// platform boundary small makes permission and failure paths testable without
@@ -92,6 +113,7 @@ enum LocationCaptureFailure {
   permissionDeniedForever,
   captureFailed,
   invalidReading,
+  approximateOnly,
 }
 
 class LocationCaptureException implements Exception {
@@ -105,12 +127,22 @@ class LocationCaptureException implements Exception {
 }
 
 class LocationCaptureService {
-  const LocationCaptureService({required this.platform});
+  const LocationCaptureService({
+    required this.platform,
+    this.window = const Duration(seconds: 15),
+    this.goodEnoughMeters = 10,
+  });
 
   factory LocationCaptureService.device() =>
       LocationCaptureService(platform: GeolocatorLocationPlatform());
 
   final LocationPlatform platform;
+
+  /// How long to listen for better readings (streaming platforms only).
+  final Duration window;
+
+  /// Stop listening early once a reading is this accurate or better.
+  final double goodEnoughMeters;
 
   Future<LocationReading> capture() async {
     try {
@@ -138,7 +170,22 @@ class LocationCaptureService {
         );
       }
 
-      final reading = await platform.getCurrentLocation();
+      final source = platform;
+      final LocationReading reading;
+      if (source is StreamingLocationPlatform) {
+        final streaming = source as StreamingLocationPlatform;
+        if (!await streaming.isPreciseLocationGranted()) {
+          throw const LocationCaptureException(
+            LocationCaptureFailure.approximateOnly,
+            'Precise location is off for GEOPOST, so readings are only '
+            'approximate. In Settings > Apps > GEOPOST AI > Permissions > '
+            'Location, turn on "Use precise location", then retry.',
+          );
+        }
+        reading = await _bestFromStream(streaming);
+      } else {
+        reading = await platform.getCurrentLocation();
+      }
       _validate(reading);
       return LocationReading(
         latitude: reading.latitude,
@@ -173,6 +220,54 @@ class LocationCaptureService {
     }
   }
 
+  /// Listens for up to [window] and keeps the reading with the smallest
+  /// accuracy radius, stopping early at [goodEnoughMeters] or better. The
+  /// first fix is often a coarse network/fused one, so it is not taken as is.
+  /// No reading in the window -> TimeoutException (handled by [capture]).
+  Future<LocationReading> _bestFromStream(StreamingLocationPlatform source) {
+    final done = Completer<LocationReading>();
+    LocationReading? best;
+    StreamSubscription<LocationReading>? subscription;
+    Timer? timer;
+
+    void finish([Object? error, StackTrace? stackTrace]) {
+      timer?.cancel();
+      unawaited(subscription?.cancel());
+      if (done.isCompleted) return;
+      if (best != null) {
+        done.complete(best);
+      } else if (error != null) {
+        done.completeError(error, stackTrace);
+      } else {
+        done.completeError(
+          TimeoutException('No GPS reading within the capture window', window),
+        );
+      }
+    }
+
+    subscription = source.positionStream().listen(
+      (reading) {
+        if (!_isValid(reading)) return;
+        if (best == null || reading.accuracyMeters < best!.accuracyMeters) {
+          best = reading;
+        }
+        if (best!.accuracyMeters <= goodEnoughMeters) finish();
+      },
+      onError: finish,
+      onDone: finish,
+    );
+    timer = Timer(window, finish);
+    return done.future;
+  }
+
+  bool _isValid(LocationReading reading) =>
+      reading.latitude.isFinite &&
+      reading.longitude.isFinite &&
+      reading.latitude.abs() <= 90 &&
+      reading.longitude.abs() <= 180 &&
+      reading.accuracyMeters.isFinite &&
+      reading.accuracyMeters >= 0;
+
   void _validate(LocationReading reading) {
     final validCoordinates =
         reading.latitude.isFinite &&
@@ -192,7 +287,8 @@ class LocationCaptureService {
   }
 }
 
-class GeolocatorLocationPlatform implements LocationPlatform {
+class GeolocatorLocationPlatform
+    implements LocationPlatform, StreamingLocationPlatform {
   @override
   Future<bool> isLocationServiceEnabled() =>
       geolocator.Geolocator.isLocationServiceEnabled();
@@ -204,6 +300,41 @@ class GeolocatorLocationPlatform implements LocationPlatform {
   @override
   Future<LocationPermissionState> requestPermission() async =>
       _permissionState(await geolocator.Geolocator.requestPermission());
+
+  @override
+  Stream<LocationReading> positionStream() {
+    final geolocator.LocationSettings settings =
+        defaultTargetPlatform == TargetPlatform.android
+        ? geolocator.AndroidSettings(
+            accuracy: geolocator.LocationAccuracy.best,
+            distanceFilter: 0,
+            intervalDuration: const Duration(seconds: 1),
+          )
+        : const geolocator.LocationSettings(
+            accuracy: geolocator.LocationAccuracy.best,
+            distanceFilter: 0,
+          );
+    return geolocator.Geolocator.getPositionStream(locationSettings: settings)
+        .map(
+          (position) => LocationReading(
+            latitude: position.latitude,
+            longitude: position.longitude,
+            accuracyMeters: position.accuracy,
+            capturedAt: position.timestamp,
+          ),
+        );
+  }
+
+  @override
+  Future<bool> isPreciseLocationGranted() async {
+    try {
+      return await geolocator.Geolocator.getLocationAccuracy() ==
+          geolocator.LocationAccuracyStatus.precise;
+    } catch (_) {
+      // Not supported on this platform/version: do not block capture.
+      return true;
+    }
+  }
 
   @override
   Future<LocationReading> getCurrentLocation() async {
@@ -239,7 +370,9 @@ class GeolocatorLocationPlatform implements LocationPlatform {
 enum LocationVerificationStatus {
   notCaptured('Not captured'),
   gpsCaptured('GPS captured; not independently verified'),
-  citizenConfirmed('Citizen-confirmed entrance');
+  /// Placed or confirmed by the resident on the map. Not a GPS fix and not
+  /// independent verification.
+  residentConfirmed('Resident-confirmed entrance');
 
   const LocationVerificationStatus(this.label);
 
@@ -248,7 +381,7 @@ enum LocationVerificationStatus {
 
 /// In-memory registration record. Persistence and backend serialization belong
 /// to Stage 5 and later; this model keeps GPS candidates separate from the
-/// citizen-confirmed entrance in the current client flow.
+/// resident-confirmed entrance in the current client flow.
 class HouseLocationCapture {
   const HouseLocationCapture({
     this.initialLocation,
@@ -277,7 +410,7 @@ class HouseLocationCapture {
 
   LocationVerificationStatus get verificationStatus {
     if (confirmedEntrance != null && entranceConfirmationTimestamp != null) {
-      return LocationVerificationStatus.citizenConfirmed;
+      return LocationVerificationStatus.residentConfirmed;
     }
     if (initialLocation != null || entranceGpsLocation != null) {
       return LocationVerificationStatus.gpsCaptured;

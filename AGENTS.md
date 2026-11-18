@@ -148,6 +148,14 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - **Results:** `flutter test` 140/140 PASS. `flutter analyze`: only the 2 pre-existing `unnecessary_underscores` infos. Emulator (Pixel_7): Home, House ID, Share, Navigate render with Newsreader/Inter; OSM tiles load; no crash. On this screen size the House ID Navigate button and Share's Create button need a scroll.
 - **NOT TESTED:** Photo and Notifications on the emulator; QR scanning with a real scanner; TalkBack; real phone; iOS.
 
+## BUILD_FULL_APP Part A — map and GPS fixes (2026-11-18, branch `full-structure`)
+
+- **Owner decision applied:** the pilot KML is optional. The picker no longer gates the map on loading it, does not load it by default and does not fit the camera to it; a "Show pilot area" toggle loads it on demand and shows a message if it fails. Navigate no longer loads it. `kml_pilot_loader.dart`, `KmlFlutterMapOverlays` and `assets/images/maps/my area.kml` are kept (reversible).
+- **Map evidence (before fix):** User-Agent `flutter_map (com.geopostai.geopost_ai)` OK (live HTTP 200); INTERNET in `src/main` manifest OK; tile errors silently swallowed; map built only after the KML future completed (spinner or error text, no map); camera fitted to KML bounds plus a fallback pin at 10.8505, 76.2711 (~35 km away). Which of these the S23 hit is unknown (no phone logcat).
+- **Map fixes:** map renders immediately on the pin at zoom 17; zoom 8–19 picker / 15–18 Navigate; `errorTileCallback` → visible "Map tiles could not load…" banner with Retry (pin stays usable); failed tiles retried; fallback start = pilot-area centre (11.1477, 76.0447) via `OsmTiles.pilotAreaCentre`.
+- **GPS fixes:** capture listens to the position stream up to 15 s, keeps the lowest-radius reading, stops at ≤10 m; TimeoutException message kept; Android "approximate only" permission detected with instructions; results labelled "±x m · band · captured HH:MM:SS"; Poor (>20 m) shows "Retry for better accuracy (over 20 m)"; "Resident-confirmed" replaces "Citizen-confirmed"; picker labels pin source (GPS reading vs placed by hand) and never shows GPS accuracy as the accuracy of a hand-placed pin.
+- **Results:** `flutter test` 153/153 PASS; `flutter analyze` only the 2 pre-existing infos. Emulator: picker shows tiles immediately; offline banner shown with network off. **NOT TESTED on the S23** (owner reruns the sheet).
+
 ## Development roadmap (Stages 1–10)
 
 | Stage | Scope | Status |
