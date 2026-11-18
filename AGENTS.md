@@ -126,6 +126,16 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - **Results:** `flutter test` 74/74 PASS (32 previous + 42 new). `flutter analyze`: only the 2 pre-existing `unnecessary_underscores` infos (`main.dart:1089`, `main_backup.dart:938`).
 - **NOT TESTED:** Step 2 on the emulator or a real phone; Android back-button behaviour on device; deep links from outside the app.
 
+## UI build Step 3 — Welcome, Login, Otp (2026-11-18)
+
+- **Added:** `mobile/lib/screens/start/{welcome,login,otp}_screen.dart` from the `.dc.html` designs; `mobile/lib/data/auth_repository.dart` (`AuthRepository` interface, mobile validation/masking); `mobile/lib/data/demo_data.dart` (the single demo-data file; `DemoAuthRepository`, in memory only); `mobile/test/start_screens_test.dart` (22 tests). No packages added.
+- **Demo sign-in (no backend):** accepts any valid Indian mobile, any password, any 6 digits; sends no SMS; stores and logs nothing. Login and Otp show a visible "DEMO SIGN-IN" notice. Forgot password / Resend say "not available in the demo". Full number never appears in a route; Otp shows `+91 98•••• 4521`. No route guards yet (Stage 6).
+- **Changed:** `main.dart` (old blue `WelcomeScreen` class removed; registration/GPS/map code unchanged); `router.dart` (Welcome/Login/Otp wired, per-app demo auth); `geopost_widgets.dart` (`ScreenScaffold.fillViewport`, `DemoNotice`); `widget_test.dart` and `router_test.dart` (tap "Register your home" instead of "Get Started"; registration assertions unchanged). Backups: `backups/2026-11-18-step3-start-before-edit/`.
+- **Navigation:** Welcome → Register your home → `/register/address` (existing registration + GPS + OSM map); Welcome → Log in → Login; password log in → `/id`; one-time code → Otp → `/home` (as in the design). Design-file quirk: Login's "Register your home" link pointed to Login; it now opens registration.
+- **Results:** `flutter test` 96/96 PASS (74 previous + 22 new). `flutter analyze`: only the 2 pre-existing `unnecessary_underscores` infos (`main.dart:990`, `main_backup.dart:938`). Emulator (Pixel_7): Welcome and Login render with Newsreader/Inter and match the design; Welcome fits without scrolling. Widget tests use Flutter's block test font (wider than real fonts), so in-test layout positions are not representative.
+- **Fixed during build:** the hidden OTP input was excluded from the accessibility tree by `Opacity(0)`; now `alwaysIncludeSemantics: true`.
+- **NOT TESTED:** Otp screen on the emulator; keyboard/SMS-code autofill on a device; TalkBack; real phone; iOS.
+
 ## Development roadmap (Stages 1–10)
 
 | Stage | Scope | Status |
