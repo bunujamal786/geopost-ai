@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Register: review</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a.btn-dark:hover{background:#000000}
+a.round:hover{background:#F1EDE5}
+a.edit:hover{color:#000000}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FAF8F4; color: #1A1A18; font-family: 'Inter', system-ui, sans-serif; padding: 20px 20px 24px; display: flex; flex-direction: column">
+
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 44px">
+    <a class="round" href="RegPin.dc.html" aria-label="Back to entrance pin" style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #DDD8CE; background: #FFFFFF; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A1A18" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </a>
+    <div style="display: flex; align-items: center; gap: 8px">
+      <span style="width: 7px; height: 7px; border-radius: 4px; background: #C93D1B"></span>
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.22em">GEOPOST</span>
+    </div>
+    <div style="width: 44px"></div>
+  </div>
+
+  <div style="margin-top: 16px; display: flex; gap: 6px" role="img" aria-label="Step 4 of 4">
+    <span style="flex: 1; height: 4px; border-radius: 2px; background: #141413"></span>
+    <span style="flex: 1; height: 4px; border-radius: 2px; background: #141413"></span>
+    <span style="flex: 1; height: 4px; border-radius: 2px; background: #141413"></span>
+    <span style="flex: 1; height: 4px; border-radius: 2px; background: #141413"></span>
+  </div>
+  <div style="margin-top: 14px; font-size: 11px; font-weight: 500; letter-spacing: 0.16em; color: #6B675F">STEP 4 OF 4 · REVIEW</div>
+  <h1 style="margin: 8px 0 0; font-family: 'Newsreader', Georgia, serif; font-size: 36px; font-weight: 400; line-height: 1.06; letter-spacing: -0.02em">Check your details</h1>
+  <p style="margin: 6px 0 0; font-size: 14.5px; line-height: 1.45; color: #6B675F">You can change any of this later, but not after a delivery link is shared.</p>
+
+  <div style="margin-top: 18px; background: #FFFFFF; border: 1px solid #DDD8CE; border-radius: 24px; padding: 4px 18px">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+      <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: {{ r.divider }}">
+        <div style="min-width: 0">
+          <div style="font-size: 12.5px; color: #6B675F">{{ r.label }}</div>
+          <div style="margin-top: 2px; font-size: 14.5px; font-weight: 500; line-height: 1.4">{{ r.value }}</div>
+          <div style="margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: #6B675F">{{ r.note }}</div>
+        </div>
+        <a class="edit" href="{{ r.href }}" aria-label="{{ r.aria }}" style="flex: none; display: flex; align-items: center; justify-content: flex-end; min-width: 44px; height: 44px; margin-top: -6px; font-size: 13px; font-weight: 500; color: #6B675F; text-decoration: underline; text-underline-offset: 3px">Edit</a>
+      </div>
+    </sc-for>
+  </div>
+
+  <button onClick="{{ toggle }}" role="checkbox" aria-checked="{{ checked }}" style="margin-top: 14px; display: flex; align-items: flex-start; gap: 12px; padding: 8px 0; min-height: 44px; border: none; background: transparent; font-family: inherit; text-align: left; cursor: pointer; color: #1A1A18">
+    <span style="flex: none; width: 24px; height: 24px; box-sizing: border-box; border-radius: 7px; border: 1.5px solid #141413; background: {{ boxBg }}; display: flex; align-items: center; justify-content: center">
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{ tick }}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+    </span>
+    <span style="font-size: 13.5px; line-height: 1.45">I agree that my entrance location is shared only with people I authorise.</span>
+  </button>
+
+  <div style="margin-top: auto; padding-top: 12px">
+    <sc-if value="{{ checked }}" hint-placeholder-val="{{ false }}">
+      <a class="btn-dark" href="RegDone.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 28px; background: #141413; color: #FFFFFF; font-size: 16px; font-weight: 500; text-decoration: none">Create my House ID</a>
+    </sc-if>
+    <sc-if value="{{ unchecked }}" hint-placeholder-val="{{ true }}">
+      <div aria-disabled="true" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 28px; background: #E4DFD5; color: #7A766D; font-size: 16px; font-weight: 500">Create my House ID</div>
+    </sc-if>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { checked: false };
+}
+renderVals() {
+const c = this.state.checked;
+const raw = [
+{ label: 'House', value: 'Rose Cottage', note: 'Kozhithai Road, Mongam, Manjeri 676121', href: 'RegAddress.dc.html', aria: 'Edit address' },
+{ label: 'Landmark', value: 'India Post, Olamathil', note: '', href: 'RegAddress.dc.html', aria: 'Edit landmark' },
+{ label: 'GPS readings', value: 'Inside ±6 m · Entrance ±4 m', note: 'Phone readings, taken today', href: 'RegGps.dc.html', aria: 'Retake GPS readings' },
+{ label: 'Entrance pin', value: 'Placed by you', note: 'Resident-confirmed, not independently verified', href: 'RegPin.dc.html', aria: 'Move entrance pin' }
+];
+return {
+rows: raw.map((r, i) => ({ ...r, divider: i === 0 ? 'none' : '1px solid #EEE9DF' })),
+checked: c,
+unchecked: !c,
+boxBg: c ? '#141413' : '#FFFFFF',
+tick: c ? '#FFFFFF' : 'transparent',
+toggle: () => this.setState({ checked: !c })
+};
+}
+}
+</script>
+</body>
+</html>

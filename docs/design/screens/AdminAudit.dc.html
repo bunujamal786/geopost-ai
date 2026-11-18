@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin: audit log</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+button.filter:hover{background:#F1EDE5}
+a.nav:hover{background:#F1EDE5}
+</style>
+</helmet>
+<div style="width: 1280px; height: 820px; box-sizing: border-box; display: flex; background: #FAF8F4; color: #1A1A18; font-family: 'Inter', system-ui, sans-serif">
+
+  <aside style="flex: none; width: 232px; box-sizing: border-box; padding: 24px 16px; border-right: 1px solid #DDD8CE; background: #FFFFFF; display: flex; flex-direction: column">
+    <div style="display: flex; align-items: center; gap: 8px; padding: 0 8px; height: 32px">
+      <span style="width: 7px; height: 7px; border-radius: 4px; background: #C93D1B"></span>
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.22em">GEOPOST</span>
+    </div>
+    <div style="margin-top: 2px; padding: 0 8px; font-size: 12px; color: #6B675F">Admin · Pilot team</div>
+    <nav aria-label="Admin" style="margin-top: 24px; display: flex; flex-direction: column; gap: 4px">
+      <sc-for list="{{nav}}" as="n" hint-placeholder-count="6">
+        <a class="nav" href="{{ n.href }}" style="display: flex; align-items: center; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 12px; text-decoration: none; font-size: 14px; font-weight: {{ n.weight }}; background: {{ n.bg }}; color: #1A1A18">{{ n.label }}</a>
+      </sc-for>
+    </nav>
+    <div style="margin-top: auto; padding: 0 8px; font-size: 12.5px; line-height: 1.45; color: #6B675F">Signed in as Anita Menon<br>Reviewer</div>
+  </aside>
+
+  <main style="flex: 1; min-width: 0; box-sizing: border-box; padding: 32px 36px; display: flex; flex-direction: column">
+
+    <div style="font-size: 11px; font-weight: 500; letter-spacing: 0.16em; color: #6B675F">AUDIT LOG</div>
+    <h1 style="margin: 8px 0 0; font-family: 'Newsreader', Georgia, serif; font-size: 40px; font-weight: 400; line-height: 1.06; letter-spacing: -0.02em">Who looked at what</h1>
+    <p style="margin: 8px 0 0; max-width: 560px; font-size: 14.5px; line-height: 1.5; color: #6B675F">Every entrance view, approval and permission change is recorded. Coordinates are never written to this log.</p>
+
+    <div style="margin-top: 20px; display: flex; gap: 8px">
+      <sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+        <button class="filter" onClick="{{ f.pick }}" aria-pressed="{{ f.on }}" style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1.5px solid {{ f.border }}; background: {{ f.bg }}; color: {{ f.fg }}; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">{{ f.label }}</button>
+      </sc-for>
+    </div>
+
+    <div style="margin-top: 16px; flex: 1; min-height: 0; background: #FFFFFF; border: 1px solid #DDD8CE; border-radius: 24px; overflow: hidden; display: flex; flex-direction: column">
+      <div style="display: flex; align-items: center; height: 44px; box-sizing: border-box; padding: 0 24px; border-bottom: 1px solid #EEE9DF; font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; color: #6B675F">
+        <span style="flex: 1">TIME</span><span style="flex: 1.4">WHO</span><span style="flex: 1.6">ACTION</span><span style="flex: 1.4">HOUSE</span><span style="flex: 1">ROLE</span>
+      </div>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+        <div style="display: flex; align-items: center; min-height: 56px; box-sizing: border-box; padding: 0 24px; border-bottom: 1px solid #EEE9DF; font-size: 13.5px">
+          <span style="flex: 1; color: #6B675F">{{ r.time }}</span>
+          <span style="flex: 1.4; font-weight: 500">{{ r.who }}</span>
+          <span style="flex: 1.6">{{ r.action }}</span>
+          <span style="flex: 1.4; font-variant-numeric: tabular-nums">{{ r.house }}</span>
+          <span style="flex: 1"><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 12px; background: #F1EDE5; color: #3F3C36; font-size: 12px; font-weight: 600">{{ r.role }}</span></span>
+        </div>
+      </sc-for>
+    </div>
+
+  </main>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":820}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { f: 'all' };
+}
+renderVals() {
+const s = this.state.f;
+const all = [
+{ time: '10:42', who: 'Delivery partner D-014', action: 'Opened entrance', house: 'GP-7K4-92M-Q31', role: 'Delivery', type: 'views' },
+{ time: '10:20', who: 'Anita Menon', action: 'Approved registration', house: 'GP-9D2-44W-P18', role: 'Reviewer', type: 'admin' },
+{ time: '09:15', who: 'Sameera Rashid', action: 'Viewed House ID', house: 'GP-7K4-92M-Q31', role: 'Household', type: 'views' },
+{ time: '09:02', who: 'Rashid Ali', action: 'Created 24 hour delivery link', house: 'GP-7K4-92M-Q31', role: 'Owner', type: 'changes' },
+{ time: 'Yesterday', who: 'Rashid Ali', action: 'Invited Moideen Haji', house: 'GP-7K4-92M-Q31', role: 'Owner', type: 'changes' },
+{ time: 'Yesterday', who: 'Anita Menon', action: 'Asked to retake GPS', house: 'GP-5M7-08B-R92', role: 'Reviewer', type: 'admin' }
+];
+const rows = s === 'all' ? all : all.filter((r) => r.type === s);
+const mk = (id, label) => ({ label, on: s === id, bg: s === id ? '#141413' : '#FFFFFF', fg: s === id ? '#FFFFFF' : '#1A1A18', border: s === id ? '#141413' : '#DDD8CE', pick: () => this.setState({ f: id }) });
+const mkNav = (label, href, active) => ({ label, href, weight: active ? '600' : '500', bg: active ? '#F1EDE5' : 'transparent' });
+return {
+rows,
+filters: [mk('all', 'All'), mk('views', 'Entrance views'), mk('changes', 'Changes'), mk('admin', 'Admin actions')],
+nav: [mkNav('Verification', 'Admin.dc.html', false), mkNav('Houses', 'AdminAudit.dc.html', false), mkNav('Citizens', 'AdminAudit.dc.html', false), mkNav('Delivery staff', 'AdminAudit.dc.html', false), mkNav('Audit log', 'AdminAudit.dc.html', true), mkNav('Reports', 'AdminAudit.dc.html', false)]
+};
+}
+}
+</script>
+</body>
+</html>

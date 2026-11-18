@@ -1,0 +1,270 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/routes.dart';
+import '../../data/auth_repository.dart';
+import '../../data/demo_data.dart';
+import '../../theme/geopost_text.dart';
+import '../../theme/geopost_tokens.dart';
+import '../../widgets/geopost_widgets.dart';
+
+/// Log in (docs/design/screens/Login.dc.html). UI only: sign-in goes through
+/// [AuthRepository], which is the in-memory demo until Stage 6.
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key, required this.auth});
+
+  final AuthRepository auth;
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _mobileKey = GlobalKey<FormFieldState<String>>();
+  final _mobile = TextEditingController();
+  final _password = TextEditingController();
+  bool _showPassword = false;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _mobile.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action();
+    } on AuthException catch (error) {
+      if (mounted) _message(error.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _message(String text) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  void _logIn() {
+    if (!_formKey.currentState!.validate()) return;
+    _run(() async {
+      await widget.auth.signInWithPassword(
+        mobile: _mobile.text,
+        password: _password.text,
+      );
+      if (mounted) context.go(AppRoutes.houseId);
+    });
+  }
+
+  void _logInWithCode() {
+    // Only the mobile number is needed to send a code.
+    if (!_mobileKey.currentState!.validate()) return;
+    _run(() async {
+      await widget.auth.requestOtp(_mobile.text);
+      if (mounted) context.push(AppRoutes.otp);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScreenScaffold(
+      fillViewport: true,
+      body: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 28),
+            Text('LOG IN', style: GeoText.eyebrow),
+            const SizedBox(height: 8),
+            Semantics(
+              header: true,
+              child: Text(
+                'Welcome home',
+                style: GeoText.display.copyWith(fontSize: 46, height: 1.05),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Use the mobile number you registered your house with.',
+              style: GeoText.bodyGrey.copyWith(height: 1.45),
+            ),
+            if (widget.auth.isDemo) ...[
+              const SizedBox(height: 20),
+              const DemoNotice(
+                title: 'Demo sign-in',
+                text: DemoCopy.signInNotice,
+              ),
+            ],
+            const SizedBox(height: 24),
+            _FieldLabel('Mobile number'),
+            const SizedBox(height: 8),
+            MobileNumberField(
+              fieldKey: _mobileKey,
+              controller: _mobile,
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 16),
+            _FieldLabel('Password'),
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _password,
+              obscureText: !_showPassword,
+              autofillHints: const [AutofillHints.password],
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) => _logIn(),
+              style: GeoText.input,
+              decoration: InputDecoration(
+                hintText: 'Enter your password',
+                contentPadding: const EdgeInsets.fromLTRB(16, 17, 8, 17),
+                suffixIcon: Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Semantics(
+                    button: true,
+                    label: _showPassword ? 'Hide password' : 'Show password',
+                    excludeSemantics: true,
+                    child: TextButton(
+                      onPressed: () =>
+                          setState(() => _showPassword = !_showPassword),
+                      style: TextButton.styleFrom(
+                        foregroundColor: GeoColors.grey,
+                      ),
+                      child: Text(_showPassword ? 'Hide' : 'Show'),
+                    ),
+                  ),
+                ),
+              ),
+              validator: (value) => (value == null || value.isEmpty)
+                  ? 'Enter your password.'
+                  : null,
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () =>
+                    _message('Password reset: ${DemoCopy.unavailable}'),
+                style: TextButton.styleFrom(foregroundColor: GeoColors.grey),
+                child: const Text(
+                  'Forgot password?',
+                  style: TextStyle(
+                    decoration: TextDecoration.underline,
+                    decorationColor: GeoColors.grey,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            PrimaryPillButton(
+              label: 'Log in',
+              loading: _busy,
+              onPressed: _logIn,
+            ),
+            const SizedBox(height: 12),
+            OutlinePillButton(
+              label: 'Log in with a one-time code',
+              icon: Icons.smartphone_outlined,
+              onPressed: _busy ? null : _logInWithCode,
+            ),
+            const Spacer(),
+            const SizedBox(height: 24),
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  'New to GEOPOST?',
+                  style: GeoText.body.copyWith(
+                    fontSize: 14,
+                    color: GeoColors.grey,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => context.push(AppRoutes.regAddress),
+                  child: Text(
+                    'Register your home',
+                    style: GeoText.label.copyWith(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            const Center(
+              child: LockNote(
+                'Your house location is never shown to anyone without your '
+                'permission.',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(text, style: GeoText.label);
+}
+
+/// +91 mobile number field from the Login and AddMember designs.
+class MobileNumberField extends StatelessWidget {
+  const MobileNumberField({
+    super.key,
+    required this.controller,
+    this.fieldKey,
+    this.textInputAction,
+  });
+
+  final TextEditingController controller;
+  final GlobalKey<FormFieldState<String>>? fieldKey;
+  final TextInputAction? textInputAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      key: fieldKey,
+      controller: controller,
+      keyboardType: TextInputType.phone,
+      textInputAction: textInputAction,
+      autofillHints: const [AutofillHints.telephoneNumberNational],
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(10),
+      ],
+      style: GeoText.input,
+      decoration: InputDecoration(
+        hintText: '98765 43210',
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+        prefixIcon: Container(
+          margin: const EdgeInsets.only(right: 4),
+          padding: const EdgeInsets.fromLTRB(16, 0, 14, 0),
+          decoration: const BoxDecoration(
+            border: Border(right: BorderSide(color: GeoColors.stone)),
+          ),
+          child: Text(
+            '+91',
+            style: GeoText.input.copyWith(fontWeight: FontWeight.w500),
+          ),
+        ),
+        prefixIconConstraints: const BoxConstraints(minHeight: 24),
+      ),
+      validator: validateIndianMobile,
+    );
+  }
+}

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Design spec</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 640px; height: 844px; box-sizing: border-box; background: #FAF8F4; color: #1A1A18; font-family: 'Inter', system-ui, sans-serif; padding: 40px; display: flex; flex-direction: column">
+
+  <div style="display: flex; align-items: center; gap: 8px">
+    <span style="width: 7px; height: 7px; border-radius: 4px; background: #C93D1B"></span>
+    <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.22em">GEOPOST</span>
+    <span style="font-size: 12px; color: #6B675F; letter-spacing: 0.04em">· Design spec</span>
+  </div>
+  <h1 style="margin: 14px 0 0; font-family: 'Newsreader', Georgia, serif; font-size: 40px; font-weight: 400; line-height: 1.05; letter-spacing: -0.02em">Quiet, editorial, trustworthy</h1>
+  <p style="margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: #6B675F; max-width: 460px">A warm paper ground, one serif voice, black actions and a single coral accent. Fonts are open source (Newsreader, Inter), so the pilot stays zero-budget.</p>
+
+  <div style="margin-top: 28px; display: flex; gap: 36px">
+
+    <div style="flex: 1; min-width: 0">
+      <div style="font-size: 11px; font-weight: 500; letter-spacing: 0.16em; color: #6B675F">COLOUR</div>
+      <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 10px">
+        <sc-for list="{{colors}}" as="c" hint-placeholder-count="7">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <span style="flex: none; width: 40px; height: 40px; box-sizing: border-box; border-radius: 12px; border: 1px solid #DDD8CE; background: {{ c.hex }}"></span>
+            <div style="min-width: 0">
+              <div style="font-size: 13.5px; font-weight: 500">{{ c.name }}</div>
+              <div style="margin-top: 1px; font-size: 12px; color: #6B675F">{{ c.note }}</div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="flex: 1; min-width: 0">
+      <div style="font-size: 11px; font-weight: 500; letter-spacing: 0.16em; color: #6B675F">TYPE</div>
+      <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 14px">
+        <div>
+          <div style="font-family: 'Newsreader', Georgia, serif; font-size: 40px; font-weight: 400; line-height: 1.05; letter-spacing: -0.02em">Rose Cottage</div>
+          <div style="margin-top: 4px; font-size: 12px; color: #6B675F">Newsreader 400 · 44 / 46 · −2%</div>
+        </div>
+        <div>
+          <div style="font-size: 18px; font-weight: 500; letter-spacing: 0.06em; font-variant-numeric: tabular-nums">GP-7K4-92M-Q31</div>
+          <div style="margin-top: 4px; font-size: 12px; color: #6B675F">Inter 500 · 18 · +6% tracking, tabular</div>
+        </div>
+        <div>
+          <div style="font-size: 15px; line-height: 1.45; color: #6B675F">Kozhithai Road, Mongam, Manjeri</div>
+          <div style="margin-top: 4px; font-size: 12px; color: #6B675F">Inter 400 · 15 / 22 · grey</div>
+        </div>
+        <div>
+          <div style="font-size: 11px; font-weight: 500; letter-spacing: 0.16em; color: #6B675F">DIGITAL HOUSE ID</div>
+          <div style="margin-top: 4px; font-size: 12px; color: #6B675F">Inter 500 · 11 · caps +16%</div>
+        </div>
+      </div>
+
+      <div style="margin-top: 26px; font-size: 11px; font-weight: 500; letter-spacing: 0.16em; color: #6B675F">SHAPE AND SPACE</div>
+      <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.4">
+        <div style="display: flex; justify-content: space-between"><span>Card radius</span><span style="color: #6B675F">28 px</span></div>
+        <div style="display: flex; justify-content: space-between"><span>QR tile radius</span><span style="color: #6B675F">20 px</span></div>
+        <div style="display: flex; justify-content: space-between"><span>Buttons</span><span style="color: #6B675F">56 px, full pill</span></div>
+        <div style="display: flex; justify-content: space-between"><span>Card padding</span><span style="color: #6B675F">24 px</span></div>
+        <div style="display: flex; justify-content: space-between"><span>Touch target</span><span style="color: #6B675F">48 px minimum</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="margin-top: auto; border-top: 1px solid #DDD8CE; padding-top: 20px">
+    <div style="font-size: 11px; font-weight: 500; letter-spacing: 0.16em; color: #6B675F">RULES</div>
+    <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 10px">
+      <sc-for list="{{rules}}" as="r" hint-placeholder-count="4">
+        <div style="display: flex; gap: 10px; font-size: 13.5px; line-height: 1.45">
+          <span style="flex: none; width: 5px; height: 5px; margin-top: 8px; border-radius: 3px; background: #1A1A18"></span>
+          <span>{{ r.text }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+colors: [
+{ name: 'Paper', hex: '#FAF8F4', note: '#FAF8F4 · screen ground' },
+{ name: 'Card white', hex: '#FFFFFF', note: '#FFFFFF · card, QR tile' },
+{ name: 'Stone', hex: '#DDD8CE', note: '#DDD8CE · 1 px borders, dividers' },
+{ name: 'Ink', hex: '#141413', note: '#141413 · primary button, text #1A1A18' },
+{ name: 'Grey', hex: '#6B675F', note: '#6B675F · secondary text, 5.6:1 on white' },
+{ name: 'Verified', hex: '#E6F0E8', note: '#E6F0E8 chip, #1D5F34 text, 6.6:1' },
+{ name: 'Coral', hex: '#C93D1B', note: '#C93D1B · accent, 5.0:1 on white' }
+],
+rules: [
+{ text: 'Coral appears at most twice per screen: the wordmark dot and the lock icon. Never on buttons or text.' },
+{ text: 'The QR carries an opaque token only. Coordinates, address and name are never encoded in it.' },
+{ text: '“Verified” means the ID record was checked by the pilot team. It does not prove ownership, and a resident-confirmed entrance is labelled as such.' },
+{ text: 'Every icon button and link keeps a 48 px target and an accessible label.' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Delivery: today</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a.job:hover{background:#FDFCFA}
+a.round:hover{background:#F1EDE5}
+a.btn-dark:hover{background:#000000}
+input{font-family:'Inter',system-ui,sans-serif}
+input::placeholder{color:#8A857B}
+input:focus{outline:none}
+.field:focus-within{border-color:#141413}
+</style>
+</helmet>
+<div style="width: 442px; height: 1010px; box-sizing: border-box; background: #FAF8F4; color: #1A1A18; font-family: 'Inter', system-ui, sans-serif; padding: 20px 20px 24px; display: flex; flex-direction: column">
+
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 44px">
+    <div style="display: flex; align-items: center; gap: 8px">
+      <span style="width: 7px; height: 7px; border-radius: 4px; background: #C93D1B"></span>
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.22em">GEOPOST</span>
+      <span style="font-size: 12px; color: #6B675F">· Delivery</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px">
+      <a class="round" href="History.dc.html" aria-label="Delivery history" style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #DDD8CE; background: #FFFFFF; display: flex; align-items: center; justify-content: center; text-decoration: none">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1A1A18" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>
+      </a>
+      <a class="round" href="Login.dc.html" aria-label="Log out" style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #DDD8CE; background: #FFFFFF; display: flex; align-items: center; justify-content: center; text-decoration: none">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1A1A18" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H10M15 8l4 4-4 4M19 12H9"></path></svg>
+      </a>
+    </div>
+  </div>
+
+  <div style="margin-top: 18px; font-size: 11px; font-weight: 500; letter-spacing: 0.16em; color: #6B675F">TODAY · 17 NOVEMBER</div>
+  <h1 style="margin: 8px 0 0; font-family: 'Newsreader', Georgia, serif; font-size: 36px; font-weight: 400; line-height: 1.06; letter-spacing: -0.02em">Your deliveries</h1>
+  <p style="margin: 6px 0 0; font-size: 14.5px; color: #6B675F">{{ summary }}</p>
+
+  <a class="btn-dark" href="ScanLabel.dc.html" style="margin-top: 16px; display: flex; align-items: center; justify-content: center; gap: 10px; height: 56px; border-radius: 28px; background: #141413; color: #FFFFFF; font-size: 16px; font-weight: 500; text-decoration: none">
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.3-2h6.4l1.3 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"></path><circle cx="12" cy="13" r="3.3"></circle></svg>
+    Scan parcel label
+  </a>
+  <p style="margin: 8px 0 0; font-size: 12.5px; line-height: 1.45; color: #6B675F">Take a photo of the address. We find the registered house for you.</p>
+
+  <div style="margin-top: 16px">
+    <label for="lookup" style="display: block; font-size: 13px; font-weight: 500">Or look up a House ID</label>
+    <div class="field" style="margin-top: 8px; height: 52px; box-sizing: border-box; display: flex; align-items: center; border: 1px solid #DDD8CE; border-radius: 26px; background: #FFFFFF; padding-left: 18px">
+      <input id="lookup" type="text" placeholder="GP-XXX-XXX-XXX" style="flex: 1; min-width: 0; height: 50px; border: none; background: transparent; font-size: 16px; letter-spacing: 0.04em; color: #1A1A18">
+      <span style="flex: none; width: 44px; height: 44px; margin-right: 4px; display: flex; align-items: center; justify-content: center" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A1A18" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"></path></svg>
+      </span>
+    </div>
+    <p style="margin: 8px 0 0; font-size: 12.5px; line-height: 1.45; color: #6B675F">Scan the QR or type the ID. You can only open houses assigned to you.</p>
+  </div>
+
+  <div style="margin-top: 16px; background: #FFFFFF; border: 1px solid #DDD8CE; border-radius: 24px; overflow: hidden">
+    <sc-for list="{{jobs}}" as="j" hint-placeholder-count="4">
+      <a class="job" href="{{ j.href }}" style="display: flex; align-items: center; gap: 12px; min-height: 72px; box-sizing: border-box; padding: 12px 16px; text-decoration: none; color: inherit; border-top: {{ j.divider }}">
+        <span style="flex: none; width: 32px; height: 32px; border-radius: 16px; background: {{ j.badgeBg }}; color: {{ j.badgeFg }}; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600">{{ j.n }}</span>
+        <span style="flex: 1; min-width: 0">
+          <span style="display: block; font-size: 15px; font-weight: 500; line-height: 1.3">{{ j.name }}</span>
+          <span style="display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.35; color: #6B675F">{{ j.sub }}</span>
+        </span>
+        <span style="flex: none; display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 12px; font-size: 11.5px; font-weight: 600; background: {{ j.chipBg }}; color: {{ j.chipFg }}">{{ j.status }}</span>
+      </a>
+    </sc-for>
+  </div>
+
+  <div style="margin-top: auto; padding-top: 16px; display: flex; align-items: flex-start; gap: 8px">
+    <svg aria-hidden="true" style="flex: none; margin-top: 1px" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C93D1B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5"></rect><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"></path></svg>
+    <p style="margin: 0; font-size: 12.5px; line-height: 1.45; color: #6B675F">Entrance access ends when you mark a delivery done or its link expires.</p>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":442,"height":1010}}'>
+class Component extends DCLogic {
+renderVals() {
+const raw = [
+{ name: 'Rose Cottage', sub: 'Mongam · Parcel · Link ends 10:42 tomorrow', status: 'Next', href: 'DeliveryHouse.dc.html' },
+{ name: 'Palliyal House', sub: 'Olamathil · Food order', status: 'Queued', href: 'DeliveryList.dc.html' },
+{ name: 'Kunnath Villa', sub: 'Kozhithai Road · Parcel', status: 'Queued', href: 'DeliveryList.dc.html' },
+{ name: 'Thekkan Home', sub: 'Mongam · Medicine', status: 'Done', href: 'DeliveryList.dc.html' }
+];
+const jobs = raw.map((j, i) => {
+const next = j.status === 'Next';
+const done = j.status === 'Done';
+return {
+n: String(i + 1),
+name: j.name,
+sub: j.sub,
+status: j.status,
+href: j.href,
+badgeBg: next ? '#141413' : '#F1EDE5',
+badgeFg: next ? '#FFFFFF' : '#3F3C36',
+chipBg: done ? '#E6F0E8' : next ? '#141413' : '#F1EDE5',
+chipFg: done ? '#1D5F34' : next ? '#FFFFFF' : '#5C5850',
+divider: i === 0 ? 'none' : '1px solid #EEE9DF'
+};
+});
+return { jobs, summary: '1 done · 3 to go' };
+}
+}
+</script>
+</body>
+</html>

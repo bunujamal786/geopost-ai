@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin: verification queue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+button.row:hover{background:#FDFCFA}
+button.solid:hover{background:#000000}
+button.pill:hover{background:#F1EDE5}
+a.nav:hover{background:#F1EDE5}
+</style>
+</helmet>
+<div style="width: 1280px; height: 820px; box-sizing: border-box; display: flex; background: #FAF8F4; color: #1A1A18; font-family: 'Inter', system-ui, sans-serif">
+
+  <aside style="flex: none; width: 232px; box-sizing: border-box; padding: 24px 16px; border-right: 1px solid #DDD8CE; background: #FFFFFF; display: flex; flex-direction: column">
+    <div style="display: flex; align-items: center; gap: 8px; padding: 0 8px; height: 32px">
+      <span style="width: 7px; height: 7px; border-radius: 4px; background: #C93D1B"></span>
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.22em">GEOPOST</span>
+    </div>
+    <div style="margin-top: 2px; padding: 0 8px; font-size: 12px; color: #6B675F">Admin · Pilot team</div>
+    <nav aria-label="Admin" style="margin-top: 24px; display: flex; flex-direction: column; gap: 4px">
+      <sc-for list="{{nav}}" as="n" hint-placeholder-count="6">
+        <a class="nav" href="{{ n.href }}" style="display: flex; align-items: center; justify-content: space-between; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 12px; text-decoration: none; font-size: 14px; font-weight: {{ n.weight }}; background: {{ n.bg }}; color: #1A1A18">
+          {{ n.label }}
+          <span style="font-size: 12px; font-weight: 500; color: #6B675F">{{ n.count }}</span>
+        </a>
+      </sc-for>
+    </nav>
+    <div style="margin-top: auto; padding: 0 8px; font-size: 12.5px; line-height: 1.45; color: #6B675F">Signed in as Anita Menon<br>Reviewer</div>
+  </aside>
+
+  <main style="flex: 1; min-width: 0; box-sizing: border-box; padding: 32px 36px; display: flex; flex-direction: column">
+
+    <div style="font-size: 11px; font-weight: 500; letter-spacing: 0.16em; color: #6B675F">VERIFICATION</div>
+    <h1 style="margin: 8px 0 0; font-family: 'Newsreader', Georgia, serif; font-size: 40px; font-weight: 400; line-height: 1.06; letter-spacing: -0.02em">Pending registrations</h1>
+
+    <div style="margin-top: 20px; display: flex; gap: 12px">
+      <sc-for list="{{stats}}" as="s" hint-placeholder-count="3">
+        <div style="flex: 1; box-sizing: border-box; background: #FFFFFF; border: 1px solid #DDD8CE; border-radius: 20px; padding: 16px 20px">
+          <div style="font-size: 12.5px; color: #6B675F">{{ s.label }}</div>
+          <div style="margin-top: 4px; font-family: 'Newsreader', Georgia, serif; font-size: 34px; font-weight: 400; letter-spacing: -0.02em">{{ s.value }}</div>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="margin-top: 20px; flex: 1; min-height: 0; display: flex; gap: 20px">
+
+      <div style="flex: 1; min-width: 0; background: #FFFFFF; border: 1px solid #DDD8CE; border-radius: 24px; overflow: hidden; display: flex; flex-direction: column">
+        <div style="display: flex; align-items: center; height: 44px; box-sizing: border-box; padding: 0 20px; border-bottom: 1px solid #EEE9DF; font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; color: #6B675F">
+          <span style="flex: 2">HOUSE</span><span style="flex: 1.4">AREA</span><span style="flex: 1">ACCURACY</span><span style="flex: 1">SUBMITTED</span>
+        </div>
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+          <button class="row" onClick="{{ r.pick }}" aria-pressed="{{ r.selected }}" style="display: flex; align-items: center; min-height: 64px; box-sizing: border-box; padding: 0 20px; width: 100%; border: none; border-bottom: 1px solid #EEE9DF; border-left: 3px solid {{ r.bar }}; background: {{ r.bg }}; font-family: inherit; text-align: left; cursor: pointer; color: #1A1A18">
+            <span style="flex: 2; min-width: 0"><span style="display: block; font-size: 14.5px; font-weight: 500">{{ r.name }}</span><span style="display: block; margin-top: 1px; font-size: 12px; color: #6B675F">{{ r.id }}</span></span>
+            <span style="flex: 1.4; font-size: 13.5px">{{ r.area }}</span>
+            <span style="flex: 1"><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 12px; font-size: 12px; font-weight: 600; background: {{ r.chipBg }}; color: {{ r.chipFg }}">{{ r.acc }}</span></span>
+            <span style="flex: 1; font-size: 13px; color: #6B675F">{{ r.when }}</span>
+          </button>
+        </sc-for>
+      </div>
+
+      <div style="flex: none; width: 380px; box-sizing: border-box; background: #FFFFFF; border: 1px solid #DDD8CE; border-radius: 24px; padding: 22px; display: flex; flex-direction: column">
+        <div style="font-size: 11px; font-weight: 500; letter-spacing: 0.16em; color: #6B675F">REVIEWING</div>
+        <div style="margin-top: 8px; font-family: 'Newsreader', Georgia, serif; font-size: 30px; font-weight: 400; line-height: 1.08; letter-spacing: -0.02em">{{ sel.name }}</div>
+        <div style="margin-top: 4px; font-size: 13.5px; color: #6B675F">{{ sel.id }} · {{ sel.area }}</div>
+
+        <svg role="img" aria-label="Map preview with the resident's entrance pin" style="margin-top: 16px; display: block" width="336" height="150" viewBox="0 0 336 150">
+          <rect width="336" height="150" rx="16" fill="#EFEBE3"/>
+          <rect x="20" y="20" width="80" height="44" rx="8" fill="#E6E1D5"/>
+          <rect x="220" y="86" width="90" height="44" rx="8" fill="#E6E1D5"/>
+          <g fill="none" stroke-linecap="round"><path d="M-10 100 C 80 90 180 70 350 80" stroke="#FFFFFF" stroke-width="14"/><path d="M150 -10 C 160 60 140 100 156 160" stroke="#FFFFFF" stroke-width="12"/></g>
+          <circle cx="204" cy="66" r="20" fill="#C93D1B" fill-opacity="0.16"/>
+          <circle cx="204" cy="66" r="9" fill="#C93D1B" stroke="#FFFFFF" stroke-width="3"/>
+          <circle cx="188" cy="84" r="5" fill="#FFFFFF" stroke="#6B675F" stroke-width="2"/>
+        </svg>
+
+        <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; line-height: 1.4">
+          <div style="display: flex; justify-content: space-between"><span style="color: #6B675F">Entrance GPS</span><span style="font-weight: 500">{{ sel.acc }}</span></div>
+          <div style="display: flex; justify-content: space-between"><span style="color: #6B675F">Pin vs GPS distance</span><span style="font-weight: 500">{{ sel.dist }}</span></div>
+          <div style="display: flex; justify-content: space-between"><span style="color: #6B675F">Pin source</span><span style="font-weight: 500">Resident-placed</span></div>
+        </div>
+
+        <p style="margin: 14px 0 0; font-size: 12.5px; line-height: 1.45; color: #6B675F">Approving confirms the record was reviewed. It does not prove property ownership.</p>
+
+        <div style="margin-top: auto; padding-top: 16px; display: flex; gap: 10px">
+          <button class="solid" onClick="{{ approve }}" style="flex: 1; height: 52px; border: none; border-radius: 26px; background: #141413; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">{{ approveLabel }}</button>
+          <button class="pill" onClick="{{ ask }}" style="flex: 1; height: 52px; box-sizing: border-box; border: 1.5px solid #141413; border-radius: 26px; background: transparent; color: #141413; font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">Ask to retake</button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":820}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { sel: 0, approved: {} };
+}
+renderVals() {
+const s = this.state;
+const raw = [
+{ name: 'Rose Cottage', id: 'GP-7K4-92M-Q31', area: 'Mongam', acc: '±4 m', tone: 'good', when: '10:58 today', dist: '9 m' },
+{ name: 'Palliyal House', id: 'GP-3H8-61T-K47', area: 'Olamathil', acc: '±12 m', tone: 'mid', when: '09:20 today', dist: '31 m' },
+{ name: 'Kunnath Villa', id: 'GP-9D2-44W-P18', area: 'Kozhithai Rd', acc: '±3 m', tone: 'good', when: 'Yesterday', dist: '5 m' },
+{ name: 'Thekkan Home', id: 'GP-5M7-08B-R92', area: 'Mongam', acc: '±26 m', tone: 'poor', when: 'Yesterday', dist: '74 m' }
+];
+const chip = (t) => t === 'good' ? ['#E6F0E8', '#1D5F34'] : t === 'mid' ? ['#F6EBD3', '#6B4A0B'] : ['#F6DDD6', '#8A2410'];
+const rows = raw.map((r, i) => {
+const c = chip(r.tone);
+const on = i === s.sel;
+return { ...r, chipBg: c[0], chipFg: c[1], selected: on, bar: on ? '#141413' : 'transparent', bg: on ? '#FAF8F4' : '#FFFFFF', pick: () => this.setState({ sel: i }) };
+});
+const cur = raw[s.sel];
+const done = !!s.approved[s.sel];
+const pending = raw.length - Object.keys(s.approved).length;
+return {
+rows,
+sel: cur,
+approveLabel: done ? 'Approved' : 'Approve',
+approve: () => this.setState({ approved: { ...s.approved, [s.sel]: true } }),
+ask: () => {},
+stats: [
+{ label: 'Waiting for review', value: String(pending) },
+{ label: 'Approved this week', value: String(18 + Object.keys(s.approved).length) },
+{ label: 'Average accuracy', value: '±7 m' }
+],
+nav: [
+{ label: 'Verification', count: String(pending), weight: '600', bg: '#F1EDE5', href: 'Admin.dc.html' },
+{ label: 'Houses', count: '142', weight: '500', bg: 'transparent', href: 'Admin.dc.html' },
+{ label: 'Citizens', count: '118', weight: '500', bg: 'transparent', href: 'Admin.dc.html' },
+{ label: 'Delivery staff', count: '9', weight: '500', bg: 'transparent', href: 'Admin.dc.html' },
+{ label: 'Audit log', count: '', weight: '500', bg: 'transparent', href: 'AdminAudit.dc.html' },
+{ label: 'Reports', count: '', weight: '500', bg: 'transparent', href: 'Admin.dc.html' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

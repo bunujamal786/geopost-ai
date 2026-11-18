@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a.tile:hover{background:#F6F2EA}
+a.card:hover{background:#FDFCFA}
+a.tab:hover{color:#000000}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FAF8F4; color: #1A1A18; font-family: 'Inter', system-ui, sans-serif; display: flex; flex-direction: column">
+
+  <div style="padding: 20px 20px 0; flex: 1; display: flex; flex-direction: column; min-height: 0">
+
+    <div style="display: flex; align-items: center; justify-content: space-between; height: 44px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span style="width: 7px; height: 7px; border-radius: 4px; background: #C93D1B"></span>
+        <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.22em">GEOPOST</span>
+      </div>
+      <a href="Settings.dc.html" aria-label="Your account" style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 22px; background: #F1EDE5; border: 1px solid #DDD8CE; display: flex; align-items: center; justify-content: center; font-family: 'Newsreader', Georgia, serif; font-size: 17px; font-weight: 500; color: #1A1A18; text-decoration: none">RA</a>
+    </div>
+
+    <div style="margin-top: 18px; font-size: 11px; font-weight: 500; letter-spacing: 0.16em; color: #6B675F">TUESDAY, 17 NOVEMBER</div>
+    <h1 style="margin: 8px 0 0; font-family: 'Newsreader', Georgia, serif; font-size: 38px; font-weight: 400; line-height: 1.06; letter-spacing: -0.02em">Good morning, Rashid</h1>
+
+    <a class="card" href="Main.dc.html" style="margin-top: 20px; display: block; box-sizing: border-box; background: #FFFFFF; border: 1px solid #DDD8CE; border-radius: 28px; padding: 20px; text-decoration: none; color: inherit">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <span style="font-size: 11px; font-weight: 500; letter-spacing: 0.16em; color: #6B675F">YOUR HOUSE</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px 0 8px; border-radius: 14px; background: #E6F0E8; color: #1D5F34; font-size: 12px; font-weight: 600">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1D5F34" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          Verified
+        </span>
+      </div>
+      <div style="margin-top: 10px; font-family: 'Newsreader', Georgia, serif; font-size: 32px; font-weight: 400; line-height: 1.08; letter-spacing: -0.02em">Rose Cottage</div>
+      <div style="margin-top: 4px; font-size: 14px; color: #6B675F">Kozhithai Road, Mongam, Manjeri</div>
+      <div style="margin-top: 16px; padding-top: 14px; border-top: 1px dashed #DDD8CE; display: flex; align-items: center; justify-content: space-between">
+        <span style="font-size: 15px; font-weight: 500; letter-spacing: 0.06em; font-variant-numeric: tabular-nums">GP-7K4-92M-Q31</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 500">
+          Open ID card
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1A1A18" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </span>
+      </div>
+    </a>
+
+    <div style="margin-top: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+      <sc-for list="{{tiles}}" as="t" hint-placeholder-count="4">
+        <a class="tile" href="{{ t.href }}" style="display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; height: 92px; background: #FFFFFF; border: 1px solid #DDD8CE; border-radius: 20px; padding: 14px 16px; text-decoration: none; color: inherit">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A1A18" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ t.icon }}"/></svg>
+          <span>
+            <span style="display: block; font-size: 14.5px; font-weight: 500">{{ t.label }}</span>
+            <span style="display: block; margin-top: 1px; font-size: 12px; color: #6B675F">{{ t.sub }}</span>
+          </span>
+        </a>
+      </sc-for>
+    </div>
+
+    <a href="RegAddress.dc.html" style="margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; height: 56px; box-sizing: border-box; border: 1.5px dashed #BDB8AD; border-radius: 20px; font-size: 14px; font-weight: 500; color: #3F3C36; text-decoration: none">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3F3C36" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+      Register another house
+    </a>
+
+  </div>
+
+  <nav aria-label="Main" style="display: flex; height: 76px; box-sizing: border-box; padding: 4px 8px 12px; background: #FFFFFF; border-top: 1px solid #DDD8CE">
+    <sc-for list="{{tabs}}" as="b" hint-placeholder-count="4">
+      <a class="tab" href="{{ b.href }}" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; font-size: 11.5px; color: {{ b.color }}; font-weight: {{ b.weight }}">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{ b.color }}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ b.icon }}"/></svg>
+        {{ b.label }}
+      </a>
+    </sc-for>
+  </nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const tiles = [
+{ label: 'Share ID', sub: 'Temporary access', href: 'Share.dc.html', icon: 'M12 15V4M8 8l4-4 4 4M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6' },
+{ label: 'Household', sub: '4 people', href: 'Household.dc.html', icon: 'M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11zM3.5 19c.5-3.2 2.8-5 5.5-5s5 1.8 5.5 5M16 5.2a3 3 0 0 1 0 5.6M17.5 14.3c1.7.6 2.7 2.2 3 4.7' },
+{ label: 'Activity', sub: '1 active link', href: 'Activity.dc.html', icon: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 7.5V12l3 2' },
+{ label: 'Navigate', sub: 'To your entrance', href: 'Navigate.dc.html', icon: 'M20 4L4 10.5l6.5 2.5L13 20z' }
+];
+const mk = (label, href, icon, active) => ({ label, href, icon, color: active ? '#141413' : '#6B675F', weight: active ? '600' : '500' });
+const tabs = [
+mk('Home', 'Home.dc.html', 'M4 11l8-7 8 7v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z', true),
+mk('My ID', 'Main.dc.html', 'M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5zM8 9h8M8 13h5', false),
+mk('Household', 'Household.dc.html', 'M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11zM3.5 19c.5-3.2 2.8-5 5.5-5s5 1.8 5.5 5M16 5.2a3 3 0 0 1 0 5.6M17.5 14.3c1.7.6 2.7 2.2 3 4.7', false),
+mk('Settings', 'Settings.dc.html', 'M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM19 12a7 7 0 0 0-.1-1.3l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2.2-1.3L14 3h-4l-.4 2.4a7 7 0 0 0-2.2 1.3l-2.3-.9-2 3.4 2 1.5a7 7 0 0 0 0 2.6l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2.2 1.3L10 21h4l.4-2.4a7 7 0 0 0 2.2-1.3l2.3.9 2-3.4-2-1.5c.1-.4.1-.9.1-1.3z', false)
+];
+return { tiles, tabs };
+}
+}
+</script>
+</body>
+</html>

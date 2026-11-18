@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Verify mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a.btn-dark:hover{background:#000000}
+a.round:hover{background:#F1EDE5}
+a.text-link:hover{color:#000000}
+input{font-family:'Inter',system-ui,sans-serif}
+input:focus{outline:none}
+.box:focus-within{border-color:#141413}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FAF8F4; color: #1A1A18; font-family: 'Inter', system-ui, sans-serif; padding: 20px 24px 24px; display: flex; flex-direction: column">
+
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 44px">
+    <a class="round" href="Login.dc.html" aria-label="Back to log in" style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #DDD8CE; background: #FFFFFF; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A1A18" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </a>
+    <div style="display: flex; align-items: center; gap: 8px">
+      <span style="width: 7px; height: 7px; border-radius: 4px; background: #C93D1B"></span>
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.22em">GEOPOST</span>
+    </div>
+    <div style="width: 44px"></div>
+  </div>
+
+  <div style="margin-top: 40px; font-size: 11px; font-weight: 500; letter-spacing: 0.16em; color: #6B675F">ONE-TIME CODE</div>
+  <h1 style="margin: 8px 0 0; font-family: 'Newsreader', Georgia, serif; font-size: 42px; font-weight: 400; line-height: 1.06; letter-spacing: -0.02em">Check your messages</h1>
+  <p style="margin: 10px 0 0; font-size: 15px; line-height: 1.45; color: #6B675F">We sent a 6-digit code to +91 98•••• 4521. It works for 10 minutes.</p>
+
+  <div style="margin-top: 32px; display: flex; gap: 8px" role="group" aria-label="6-digit code">
+    <sc-for list="{{digits}}" as="d" hint-placeholder-count="6">
+      <div class="box" style="flex: 1; min-width: 0; height: 60px; box-sizing: border-box; border: 1px solid #DDD8CE; border-radius: 16px; background: #FFFFFF">
+        <input type="text" inputmode="numeric" maxlength="1" aria-label="{{ d.label }}" style="width: 100%; height: 58px; box-sizing: border-box; border: none; background: transparent; text-align: center; font-size: 24px; font-weight: 500; color: #1A1A18">
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="margin-top: 16px; display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; color: #6B675F">
+    <span>Resend code in 0:42</span>
+    <a class="text-link" href="Otp.dc.html" style="display: flex; align-items: center; height: 44px; color: #6B675F; font-weight: 500; text-decoration: underline; text-underline-offset: 3px">Change number</a>
+  </div>
+
+  <div style="margin-top: auto">
+    <a class="btn-dark" href="Home.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 28px; background: #141413; color: #FFFFFF; font-size: 16px; font-weight: 500; text-decoration: none">Verify and continue</a>
+    <div style="margin-top: 16px; display: flex; align-items: flex-start; justify-content: center; gap: 8px">
+      <svg aria-hidden="true" style="flex: none; margin-top: 1px" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C93D1B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>
+      <p style="margin: 0; font-size: 12.5px; line-height: 1.45; color: #6B675F">GEOPOST never asks for this code by call or chat.</p>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { digits: [1, 2, 3, 4, 5, 6].map((n) => ({ label: 'Digit ' + n })) };
+}
+}
+</script>
+</body>
+</html>

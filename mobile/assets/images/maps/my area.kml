@@ -1,0 +1,986 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:ex="http://earth.google.com/kml/ext">
+<Document id="1MAXjNiEOik-8gUFjR4FpOLeDRRhmYFAD">
+	<ex:extension>base64;Co4BCoEBCn8KAggBEnkKdwokCiAKAwjQDxoHCNLtZRD_ASEAAAAAAADwPykAAAAAAAAAABgAEg8KCAitgO8HEP8BEKAfGAAaGgoHCP___wcQQBIICK2A7wcQ_wEYoB8gACgAIgkIARIFCP___wcqFwgBEggI____BxD_ARkAAAAAAADwPyAAEgQIARAAGgIIAA</ex:extension>
+	<name>my area</name>
+	<Schema name="__managed_schema" id="__managed_schema">
+		<SimpleField type="string" name="str:bmFtZQ==">
+			<displayName>name</displayName>
+		</SimpleField>
+		<SimpleField type="string" name="str:ZGVzY3JpcHRpb24=">
+			<displayName>description</displayName>
+		</SimpleField>
+	</Schema>
+	<StyleMap id="__managed_style_349D1A11AD42F65CFAC3">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#__managed_style_349D1A11AD42F65CFAC3_normal</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#__managed_style_349D1A11AD42F65CFAC3_highlight</styleUrl>
+		</Pair>
+	</StyleMap>
+	<gx:CascadingStyle kml:id="__managed_style_210118359342F65CFAC3_highlight">
+		<ex:extension>base64;Eq4BGAEiqQEKpgEKT2h0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL2NhcmRfdGVtcGxhdGUua21sI21haW4SUwpPaHR0cHM6Ly9lYXJ0aC5nb29nbGUuY29tL2JhbGxvb25fY29tcG9uZW50cy9iYXNlL2N1cnJlbnQvY2FyZF90ZW1wbGF0ZS5rbWwjbWFpbhgA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/card_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<scale>1.2</scale>
+				<Icon>
+					<href>data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABxklEQVR4AaySvUoDQRSFz6wRLKxMaoXkEWwkjb6AWoidFoIQUwiClZX4ADYiJAFBUCt/EBUUbNQmqCDGxi4pbGwSe8nPeM9kd5OdbMQFw5zszr3nfDM7uw7++dcXmMjqmXhGH45kdFlUd1Vmjb1+++gBJpb1eHxF37dauNDAggSTopirJGvs0UOv1AMjAOTKrQE8ao3JgCtkQg+9zHS3fSBXk5XPpMndyOVPI8YMs57bB+oYtqUYgBU3gVo+qM9dYGNanJ0Rc7OmYoDcNh/BVKy/7zpwXQKOn9o6fQZKH0ETs2SwaoC6hXlOwlRvAlevQHa/rdUD4Oat1+kx2kAg3WuJVpG3bxgGKNFRUegYHgJyS51zPF8LtbFoGB6QhVDZZ3j3Hmrzix7QOma/D/sMd247PevOMAxQAUWrGXnqMdpAByeRCVZAuQwDrObUpVJ4sDxIbwFj8hL4Ddq97jmzZLBmgLxRDazLtSGKOhpu1uR8YHVPvTgO5qQaBdpghlnJmeEDOeO2nSYm+Aic/yZ66GWm2xcAssHVank1JSvPyps7AlARcddUhTX26KFXeoHRA/S6XLlWUItfBZUSDbpKscae57OvPwAAAP//2ZRQLQAAAAZJREFUAwD/xLYpDuzCUQAAAABJRU5ErkJggg==</href>
+				</Icon>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff000000</color>
+				<width>0.9</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>4d000000</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<gx:CascadingStyle kml:id="__managed_style_210118359342F65CFAC3_normal">
+		<ex:extension>base64;Eq4BGAEiqQEKpgEKT2h0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL2NhcmRfdGVtcGxhdGUua21sI21haW4SUwpPaHR0cHM6Ly9lYXJ0aC5nb29nbGUuY29tL2JhbGxvb25fY29tcG9uZW50cy9iYXNlL2N1cnJlbnQvY2FyZF90ZW1wbGF0ZS5rbWwjbWFpbhgA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/card_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<Icon>
+					<href>data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABxklEQVR4AaySvUoDQRSFz6wRLKxMaoXkEWwkjb6AWoidFoIQUwiClZX4ADYiJAFBUCt/EBUUbNQmqCDGxi4pbGwSe8nPeM9kd5OdbMQFw5zszr3nfDM7uw7++dcXmMjqmXhGH45kdFlUd1Vmjb1+++gBJpb1eHxF37dauNDAggSTopirJGvs0UOv1AMjAOTKrQE8ao3JgCtkQg+9zHS3fSBXk5XPpMndyOVPI8YMs57bB+oYtqUYgBU3gVo+qM9dYGNanJ0Rc7OmYoDcNh/BVKy/7zpwXQKOn9o6fQZKH0ETs2SwaoC6hXlOwlRvAlevQHa/rdUD4Oat1+kx2kAg3WuJVpG3bxgGKNFRUegYHgJyS51zPF8LtbFoGB6QhVDZZ3j3Hmrzix7QOma/D/sMd247PevOMAxQAUWrGXnqMdpAByeRCVZAuQwDrObUpVJ4sDxIbwFj8hL4Ddq97jmzZLBmgLxRDazLtSGKOhpu1uR8YHVPvTgO5qQaBdpghlnJmeEDOeO2nSYm+Aic/yZ66GWm2xcAssHVank1JSvPyps7AlARcddUhTX26KFXeoHRA/S6XLlWUItfBZUSDbpKscae57OvPwAAAP//2ZRQLQAAAAZJREFUAwD/xLYpDuzCUQAAAABJRU5ErkJggg==</href>
+				</Icon>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff000000</color>
+				<width>0.6</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>4d000000</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<StyleMap id="__managed_style_210118359342F65CFAC3">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#__managed_style_210118359342F65CFAC3_normal</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#__managed_style_210118359342F65CFAC3_highlight</styleUrl>
+		</Pair>
+	</StyleMap>
+	<gx:CascadingStyle kml:id="__managed_style_349D1A11AD42F65CFAC3_normal">
+		<ex:extension>base64;Eq4BGAEiqQEKpgEKT2h0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL2NhcmRfdGVtcGxhdGUua21sI21haW4SUwpPaHR0cHM6Ly9lYXJ0aC5nb29nbGUuY29tL2JhbGxvb25fY29tcG9uZW50cy9iYXNlL2N1cnJlbnQvY2FyZF90ZW1wbGF0ZS5rbWwjbWFpbhgA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/card_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<Icon>
+					<href>data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAACU0lEQVR4AaySO2gUURSGv1lXUZQg2TWgoEIWUUtRUcRHChsLHxi1Mk0QYrawiJVgo4jYiGhhsmghaOMLTCy0EaKCaCAExKAWG9BCIewGUQM+Njue/87M7szGBAMu98y95z//+e69M5viP/9mBGa7/X2ZLv9mc5dftPgdRlGaajOdYxowe8zfmDnuD1ar9Ptw1BpbLdJhtEpTTR55TU+MBFA7V+fx0vfZlXD9JZFHXvXEyzWgdrOd71tRp7Hpn0ZaPeqN3DWgn+aiiQnYkS0wdAbGr0KpF0YvQH63uZIjHfY61QF1bF3BKeFjx1o4fQBWZuDZO3j8GpYshJ49cHBTaAon9Yqh1AH9KoeVxGPvBli+FAbfwqEr9nXshE9GwT4Kq5fFncE6YgRA2BbI9eeKZkh5dt2vda3zGqw5CZce1bVoZRs5hgOauMoiMRYvqKe6/ht7f+U+UFzuqNdiK8eIgDE9WE7+CmY9Rz7AqdvQP6xs9oiAHxttnyagavdoaYLvP+DhCHyzudEXyx3DAe1VvYgV3FKAz1+gbT3cOwGFTti5DqaqMPnTWRKPiBEAU9xNVC15/h7OPYDieABq3wxNiww+BOcHzNAwvJDhgKVeb8DzeNrg4c4r2H4WWvKQ7YZcD+Rv4F5B3KteMaQ5oBZeBftDUNF6jlEJe11bDVi67g2nUrSbOhdoRT3qtT43akBlOnZqiq26gvLZQh551RP3JYAqaLdyn9dmO++3L3cLGLPQqRVj0lSTR16rJcY0YFTVzuWC1zFR8HIW88PISVMt8jXOfwAAAP//EeJFoAAAAAZJREFUAwCLXsspgKTPBwAAAABJRU5ErkJggg==</href>
+				</Icon>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff000000</color>
+				<width>0.6</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>4d000000</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<gx:CascadingStyle kml:id="__managed_style_1F1EB0CAD742F65CFAC3_normal">
+		<ex:extension>base64;Eq4BGAEiqQEKpgEKT2h0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL2NhcmRfdGVtcGxhdGUua21sI21haW4SUwpPaHR0cHM6Ly9lYXJ0aC5nb29nbGUuY29tL2JhbGxvb25fY29tcG9uZW50cy9iYXNlL2N1cnJlbnQvY2FyZF90ZW1wbGF0ZS5rbWwjbWFpbhgA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/card_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<Icon>
+					<href>data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAACOElEQVR4AaySO2gUURSGv5lsMEga3YBEMWCCiIVaGCTYmFILH2gUBW1E2BV8IBaSxkKwkGChCO6C2GghvnCtLE0jIhHBQhFJlKAEIatNkEg2M57/zsxmZmLEEIdz7sw55/+/e4cZn/98LQjsOBnuKZbCOytL4ajlTJyj6mm20DnmATtOhFuL5fB5EFAL4agZuy0LcXarp5k00lo/Exmgdg5aeBmG7Mio/lBII6086XETqN1s50c21Gns9k9RkEfeRN0EhgWuWjMD29AJD8/AxA2oV2D8GlSOQ3ubKeeiEHtdxwF1bL2C68SLTFcOQ/9GePfVwK8MOgX7e+HivlgU3+QVQ6UDhgEHVaRz52bY0gVffsCFe1C6HUFnA9i0Nq2MnhNGBITtUXtuXb8K2lrh5y8Y+RT1L9eg8xTsGorq9Gpf3zEc0AZ2FluXFo6RAJeGSrkT4Hiq5x4/foPpGVi+DHrXuRaDu6MvXjsX1bnVMRzQgxe5Ic/ewpvPsGYFDB2Bqv0uh/qgxRwfJvJq8GKGja3weUDumpqGwfsw/B70Pw5sg2I7PB6BS09yYis9P2I44ORN76nnMWz9TOgkA9dh9WmDlaHrLJTt99FmaaG8YqjngHrwGpy3e8NysdGIvc7XBE7e8l77PgesuxhoQx55zeeiCVSlY/uz9OkVVP8tpZFWnrQuA9RAu9UrXr/tvNe+3F1gzFKnVo6pp5k00tosE/OAyVQ716vese9Vr8eyNc4e9TRLdPn7bwAAAP//Lnk0nwAAAAZJREFUAwAkt8Ap0Gv0sAAAAABJRU5ErkJggg==</href>
+				</Icon>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff000000</color>
+				<width>0.6</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>4d000000</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<StyleMap id="__managed_style_0070BDE8AD42F65CFAC3">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#__managed_style_0070BDE8AD42F65CFAC3_normal</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#__managed_style_0070BDE8AD42F65CFAC3_highlight</styleUrl>
+		</Pair>
+	</StyleMap>
+	<gx:CascadingStyle kml:id="__managed_style_076BDC728442F65CFAC0_normal">
+		<ex:extension>base64;Eq4BGAEiqQEKpgEKT2h0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL2NhcmRfdGVtcGxhdGUua21sI21haW4SUwpPaHR0cHM6Ly9lYXJ0aC5nb29nbGUuY29tL2JhbGxvb25fY29tcG9uZW50cy9iYXNlL2N1cnJlbnQvY2FyZF90ZW1wbGF0ZS5rbWwjbWFpbhgA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/card_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<Icon>
+					<href>data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAACCklEQVR4AayRPWsUURSGn7tOIIWFuAENimBWGy1SKCo22lmIWvjRqIUgJAGx0Ub/gFikESEJCBZaRS386rVQtBBJoYW6AUWJQlYsLAIZ53reuzND5iNrAi7n7L33nPd97pmZBv/5tyxwYMwfbY74O+tHfNtyMc22auotN0cFOHDe72qO+mdJwkMPZ8w4ZBmlOaSaetJIa/VCFIC6OVnDK+85UFDVHKSRVp6l7Ryo2+zmB9bUNLasKCJ55M3UOdBHjFsxh105AnM3oTPZTe2fXIbdW01VjCj1hmoAamw9QqiU/j5+h+nXMPMF9tjbHD8NrQ1FkbxiqBqAPuGkDnU59wvGbsOJG/DuG2wz2OHhqjJjdIGwvyopVn4vwPuv0N9XnVBK+/qBEYBW2GL5z4iTnpLAyIA9lVkzWoE6k9grz2z169p+2LEZFhah/aNWExgB6OBlrcSKg+tg4hzcvwg7N8Engz2dsUYpMkYX2OBeqZ8ft2+EU3th2N7Q289wdZraCV3KCMD5CffIOZ7nFNtcewyDF6A52k3tD12HFx+sWQp5xVA5ALVxMZdsjS1XG3HqDb4cOH/LvWk0OG7V1UBjeeQ1X4gcqJPGbvxhnx5B514pjbTyLNUVgGrots6kO2g3H7MvdxeYtdTUylnV1JNGWusVogLMurq5M+XO/pxyLcu+NFuqqZfpyutfAAAA///4tGSfAAAABklEQVQDAHEltCmZfNtMAAAAAElFTkSuQmCC</href>
+				</Icon>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff000000</color>
+				<width>0.6</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>4d000000</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<gx:CascadingStyle kml:id="__managed_style_076BDC728442F65CFAC0_highlight">
+		<ex:extension>base64;Eq4BGAEiqQEKpgEKT2h0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL2NhcmRfdGVtcGxhdGUua21sI21haW4SUwpPaHR0cHM6Ly9lYXJ0aC5nb29nbGUuY29tL2JhbGxvb25fY29tcG9uZW50cy9iYXNlL2N1cnJlbnQvY2FyZF90ZW1wbGF0ZS5rbWwjbWFpbhgA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/card_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<scale>1.2</scale>
+				<Icon>
+					<href>data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAACCklEQVR4AayRPWsUURSGn7tOIIWFuAENimBWGy1SKCo22lmIWvjRqIUgJAGx0Ub/gFikESEJCBZaRS386rVQtBBJoYW6AUWJQlYsLAIZ53reuzND5iNrAi7n7L33nPd97pmZBv/5tyxwYMwfbY74O+tHfNtyMc22auotN0cFOHDe72qO+mdJwkMPZ8w4ZBmlOaSaetJIa/VCFIC6OVnDK+85UFDVHKSRVp6l7Ryo2+zmB9bUNLasKCJ55M3UOdBHjFsxh105AnM3oTPZTe2fXIbdW01VjCj1hmoAamw9QqiU/j5+h+nXMPMF9tjbHD8NrQ1FkbxiqBqAPuGkDnU59wvGbsOJG/DuG2wz2OHhqjJjdIGwvyopVn4vwPuv0N9XnVBK+/qBEYBW2GL5z4iTnpLAyIA9lVkzWoE6k9grz2z169p+2LEZFhah/aNWExgB6OBlrcSKg+tg4hzcvwg7N8Engz2dsUYpMkYX2OBeqZ8ft2+EU3th2N7Q289wdZraCV3KCMD5CffIOZ7nFNtcewyDF6A52k3tD12HFx+sWQp5xVA5ALVxMZdsjS1XG3HqDb4cOH/LvWk0OG7V1UBjeeQ1X4gcqJPGbvxhnx5B514pjbTyLNUVgGrots6kO2g3H7MvdxeYtdTUylnV1JNGWusVogLMurq5M+XO/pxyLcu+NFuqqZfpyutfAAAA///4tGSfAAAABklEQVQDAHEltCmZfNtMAAAAAElFTkSuQmCC</href>
+				</Icon>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff000000</color>
+				<width>0.9</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>4d000000</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<gx:CascadingStyle kml:id="__managed_style_349D1A11AD42F65CFAC3_highlight">
+		<ex:extension>base64;Eq4BGAEiqQEKpgEKT2h0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL2NhcmRfdGVtcGxhdGUua21sI21haW4SUwpPaHR0cHM6Ly9lYXJ0aC5nb29nbGUuY29tL2JhbGxvb25fY29tcG9uZW50cy9iYXNlL2N1cnJlbnQvY2FyZF90ZW1wbGF0ZS5rbWwjbWFpbhgA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/card_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<scale>1.2</scale>
+				<Icon>
+					<href>data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAACU0lEQVR4AaySO2gUURSGv1lXUZQg2TWgoEIWUUtRUcRHChsLHxi1Mk0QYrawiJVgo4jYiGhhsmghaOMLTCy0EaKCaCAExKAWG9BCIewGUQM+Njue/87M7szGBAMu98y95z//+e69M5viP/9mBGa7/X2ZLv9mc5dftPgdRlGaajOdYxowe8zfmDnuD1ar9Ptw1BpbLdJhtEpTTR55TU+MBFA7V+fx0vfZlXD9JZFHXvXEyzWgdrOd71tRp7Hpn0ZaPeqN3DWgn+aiiQnYkS0wdAbGr0KpF0YvQH63uZIjHfY61QF1bF3BKeFjx1o4fQBWZuDZO3j8GpYshJ49cHBTaAon9Yqh1AH9KoeVxGPvBli+FAbfwqEr9nXshE9GwT4Kq5fFncE6YgRA2BbI9eeKZkh5dt2vda3zGqw5CZce1bVoZRs5hgOauMoiMRYvqKe6/ht7f+U+UFzuqNdiK8eIgDE9WE7+CmY9Rz7AqdvQP6xs9oiAHxttnyagavdoaYLvP+DhCHyzudEXyx3DAe1VvYgV3FKAz1+gbT3cOwGFTti5DqaqMPnTWRKPiBEAU9xNVC15/h7OPYDieABq3wxNiww+BOcHzNAwvJDhgKVeb8DzeNrg4c4r2H4WWvKQ7YZcD+Rv4F5B3KteMaQ5oBZeBftDUNF6jlEJe11bDVi67g2nUrSbOhdoRT3qtT43akBlOnZqiq26gvLZQh551RP3JYAqaLdyn9dmO++3L3cLGLPQqRVj0lSTR16rJcY0YFTVzuWC1zFR8HIW88PISVMt8jXOfwAAAP//EeJFoAAAAAZJREFUAwCLXsspgKTPBwAAAABJRU5ErkJggg==</href>
+				</Icon>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff000000</color>
+				<width>0.9</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>4d000000</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<gx:CascadingStyle kml:id="__managed_style_01D73DDAD142F65CFAC1_highlight">
+		<ex:extension>base64;Eq4BGAEiqQEKpgEKT2h0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL2NhcmRfdGVtcGxhdGUua21sI21haW4SUwpPaHR0cHM6Ly9lYXJ0aC5nb29nbGUuY29tL2JhbGxvb25fY29tcG9uZW50cy9iYXNlL2N1cnJlbnQvY2FyZF90ZW1wbGF0ZS5rbWwjbWFpbhgA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/card_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<scale>1.2</scale>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=e65100&amp;id=1899&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff0051e6</color>
+				<width>0.9</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>4d0051e6</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<StyleMap id="__managed_style_076BDC728442F65CFAC0">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#__managed_style_076BDC728442F65CFAC0_normal</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#__managed_style_076BDC728442F65CFAC0_highlight</styleUrl>
+		</Pair>
+	</StyleMap>
+	<gx:CascadingStyle kml:id="__managed_style_1F1EB0CAD742F65CFAC3_highlight">
+		<ex:extension>base64;Eq4BGAEiqQEKpgEKT2h0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL2NhcmRfdGVtcGxhdGUua21sI21haW4SUwpPaHR0cHM6Ly9lYXJ0aC5nb29nbGUuY29tL2JhbGxvb25fY29tcG9uZW50cy9iYXNlL2N1cnJlbnQvY2FyZF90ZW1wbGF0ZS5rbWwjbWFpbhgA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/card_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<scale>1.2</scale>
+				<Icon>
+					<href>data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAACOElEQVR4AaySO2gUURSGv5lsMEga3YBEMWCCiIVaGCTYmFILH2gUBW1E2BV8IBaSxkKwkGChCO6C2GghvnCtLE0jIhHBQhFJlKAEIatNkEg2M57/zsxmZmLEEIdz7sw55/+/e4cZn/98LQjsOBnuKZbCOytL4ajlTJyj6mm20DnmATtOhFuL5fB5EFAL4agZuy0LcXarp5k00lo/Exmgdg5aeBmG7Mio/lBII6086XETqN1s50c21Gns9k9RkEfeRN0EhgWuWjMD29AJD8/AxA2oV2D8GlSOQ3ubKeeiEHtdxwF1bL2C68SLTFcOQ/9GePfVwK8MOgX7e+HivlgU3+QVQ6UDhgEHVaRz52bY0gVffsCFe1C6HUFnA9i0Nq2MnhNGBITtUXtuXb8K2lrh5y8Y+RT1L9eg8xTsGorq9Gpf3zEc0AZ2FluXFo6RAJeGSrkT4Hiq5x4/foPpGVi+DHrXuRaDu6MvXjsX1bnVMRzQgxe5Ic/ewpvPsGYFDB2Bqv0uh/qgxRwfJvJq8GKGja3weUDumpqGwfsw/B70Pw5sg2I7PB6BS09yYis9P2I44ORN76nnMWz9TOgkA9dh9WmDlaHrLJTt99FmaaG8YqjngHrwGpy3e8NysdGIvc7XBE7e8l77PgesuxhoQx55zeeiCVSlY/uz9OkVVP8tpZFWnrQuA9RAu9UrXr/tvNe+3F1gzFKnVo6pp5k00tosE/OAyVQ716vese9Vr8eyNc4e9TRLdPn7bwAAAP//Lnk0nwAAAAZJREFUAwAkt8Ap0Gv0sAAAAABJRU5ErkJggg==</href>
+				</Icon>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff000000</color>
+				<width>0.9</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>4d000000</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<gx:CascadingStyle kml:id="__managed_style_0070BDE8AD42F65CFAC3_normal">
+		<ex:extension>base64;Eq4BGAEiqQEKpgEKT2h0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL2NhcmRfdGVtcGxhdGUua21sI21haW4SUwpPaHR0cHM6Ly9lYXJ0aC5nb29nbGUuY29tL2JhbGxvb25fY29tcG9uZW50cy9iYXNlL2N1cnJlbnQvY2FyZF90ZW1wbGF0ZS5rbWwjbWFpbhgA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/card_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<Icon>
+					<href>data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAB60lEQVR4AayRzyt0URzGn3PN9L6Ld/WOjY0FfwBSyIYthYUfK5RSKEpZWcnKygaFUgorPxKKssFGKGFjx8LGxthrxhzf59x7zzh3LpkynWfuPc/3+X7Oj+vhl39fAktHdHtqSK//H9IPokygB3qsfbWPAmDpoK5NDevTXA57GuiVxgpRIlAFPdaYYVZ8ZzhArpwrwYXWaHJSMRNmmGXP57IFcjVZeUeK3I08fjQS7GFvmLZAncCsmA7sfApIL7l6XgAm2ySZH4mg1zgGyG3zCMaJ/L1lgMNbYPPS1/YVcPvkhthLBl0D1Dl0cxKnzDtwcAOMrPoaWwOO7gqTIcMHAo2FkeIc+fqGYYDSWi6KHf/+AosD+XvcHY+N0TSMEEgjVtE7PLmPjVkzBEau2dYRvcO543wt8mYYBqiA80jRTpMlQFuNf2wefb4faKmyZfsSMnyghy1bibz8SQKt1UBPva+uOqDa3JYbVAHDAF8W1b5SOHMj8umngdSwq7JRYObATbKXDLoGyBeVxYQ8s6JiRzboNX0W+LKirj0PneIWA82yh73SZ4YFcsZte+9o4BE4/07MMMuezzkHyAJXSy+pZlm5Q77cBoBHEXdNPdJjjRlmpeaMAmBY5crpZdX3uqwqRclAlfRYC3PR5wcAAAD//wQaaCwAAAAGSURBVAMA79m+KYLSL+UAAAAASUVORK5CYII=</href>
+				</Icon>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff000000</color>
+				<width>0.6</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>4d000000</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<StyleMap id="__managed_style_1F1EB0CAD742F65CFAC3">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#__managed_style_1F1EB0CAD742F65CFAC3_normal</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#__managed_style_1F1EB0CAD742F65CFAC3_highlight</styleUrl>
+		</Pair>
+	</StyleMap>
+	<gx:CascadingStyle kml:id="__managed_style_268A3DFA1D42F65CFAC1_normal">
+		<ex:extension>base64;Eq4BGAEiqQEKpgEKT2h0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL2NhcmRfdGVtcGxhdGUua21sI21haW4SUwpPaHR0cHM6Ly9lYXJ0aC5nb29nbGUuY29tL2JhbGxvb25fY29tcG9uZW50cy9iYXNlL2N1cnJlbnQvY2FyZF90ZW1wbGF0ZS5rbWwjbWFpbhgA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/card_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=1976d2&amp;id=2000&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff2dc0fb</color>
+				<width>2</width>
+			</LineStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<StyleMap id="__managed_style_1F2C95BD7742F65CFAC1">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#__managed_style_1F2C95BD7742F65CFAC1_normal</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#__managed_style_1F2C95BD7742F65CFAC1_highlight</styleUrl>
+		</Pair>
+	</StyleMap>
+	<StyleMap id="__managed_style_33C204549042F65CFAC1">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#__managed_style_33C204549042F65CFAC1_normal</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#__managed_style_33C204549042F65CFAC1_highlight</styleUrl>
+		</Pair>
+	</StyleMap>
+	<gx:CascadingStyle kml:id="__managed_style_1F2C95BD7742F65CFAC1_normal">
+		<ex:extension>base64;Eq4BGAEiqQEKpgEKT2h0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL2NhcmRfdGVtcGxhdGUua21sI21haW4SUwpPaHR0cHM6Ly9lYXJ0aC5nb29nbGUuY29tL2JhbGxvb25fY29tcG9uZW50cy9iYXNlL2N1cnJlbnQvY2FyZF90ZW1wbGF0ZS5rbWwjbWFpbhgA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/card_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<Icon>
+					<href>data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAACOElEQVR4AayTPWsUURSGn5ldFcT4tXELBdFdPzEEJFFUErSwsFJBBAXthCS1EPwJIlpKDNhpIYiFgp2FogQRrYyFyqZQUrmrjZWZ7HjeuzOzOx8rBrLcM3PvOe957jn3zvqs8q8vcHAqPFuZCB9snQgbZkuRNeRTrF8dOeDgtXCkMhm+bLd5GsIVS6yZlSOryaeYNNKaPzVSQO3cLvE2DDmZUhUspJFWOb3hBKjdbOcnFlQ19vqvUVaOcmN1AgzL3DFnDja+H+Zvwo8ZuHXJFPlRjnJdxAFVtlpwnsxjbB9UNoDvwRGdZiaupXLF0NwBwzYXtSiy4Z0QLMPiL9i+Bc4MF6kgZnSAcKJINrobDu6A5m+Y+wqb1ptwb5HSgBZSxAFtYnXYMzPG7PyqA/BpEd4vwFLQv21LdYwYaOv8GLUzK5VgYB0ct8r+WOu1av+2RYiB37TotcO74JC1WzaFKj0/AputZbV9tN6rTOaOYXKwC5wj8xu3261uhHcNu+XJjt1+bmdlf5UiYMzoAH0eZ3iuxbX2VX783o28+QItu6A91vbpoa5fMy9iOGBzxnvmebxSILbLd2HbFEw/ij3w+jMM3YAD0/BivutXrhjyOKAmXsB1e9s92nNlI4hyXVYCbN73Pvg+F8y7EmigHOVanhsJUCuV7S9zTC1o/S+TRlrl9OpSQAW0W+ued8p2Pmc39xCwTxpVLVuQTzFppLV4auSAcVQ7t2a9qz9nvbrZmsjq8ikW67LvvwAAAP//qNskuwAAAAZJREFUAwA//7IpNPPjIgAAAABJRU5ErkJggg==</href>
+				</Icon>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff000000</color>
+				<width>0.6</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>4d000000</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<gx:CascadingStyle kml:id="__managed_style_33C204549042F65CFAC1_normal">
+		<ex:extension>base64;Eq4BGAEiqQEKpgEKT2h0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL2NhcmRfdGVtcGxhdGUua21sI21haW4SUwpPaHR0cHM6Ly9lYXJ0aC5nb29nbGUuY29tL2JhbGxvb25fY29tcG9uZW50cy9iYXNlL2N1cnJlbnQvY2FyZF90ZW1wbGF0ZS5rbWwjbWFpbhgA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/card_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<Icon>
+					<href>data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAACKklEQVR4AayRO2gUURSGv5lsBC0kuotoihQJIoiNBFTEF9aigahVAopCYmFAbLSxE2xsBNkELMRHoUFQK0GLREG0CIoEQsAEH4ggu0EsFMzujOe/mRl3diYhgQznn8s9/+Oemeuzys+igaVz4dHiQHh340A4Y5iPMKOeuMXmyASWzobdxcFwLAh4EkKfGTsNhQid6omTRlrrpyoVqJODFt6EIQdTqpyNNNLK00gngTrNTn5kpKaxZVlVkEfeWJ0EhgWuWzMJ278NJq9BdXgBlTJ8NMXVE6ZKVyHyuq4L1Nj6BNdpev38DY8n4NkHaG2B/n1wpumHyKsMWX29woDsuSIMf/7C7ZfQZxO+/4wL3bTeiKaKM3z17eb2al0Kh7dDRwnm6/DjV1YZZ7hAozsMubWlzT75AowOQfsGeDEJD97mSl1GHJirUFPTXH4IQ3fg3Sc4shOu9IjJRxz4JZ+GegBT3+D+axifWthv3Zyrdhku0AOT54pYuwZOHYDyaejdhbuUr3NZbZzhi/J8RrXmoW0d9HTDyd32D+1/jtmUN59nlXGGC6yUvaeex3ij7NU07LgExcH/aD8Px2/A9PdGJcirDOxxgbbi1bhoa82w0qpFXudLAiu3vAnfp9e6KwmtySOv+VwlgdppbL/OHn2C9ktBGmnladSlAkXotOqwd8hOPmY3dw+YNWhqYVY9cdJIa1yqMoExq5OrI17/3IjXZWiN0KWeuFjXvP4DAAD//80LnNwAAAAGSURBVAMAgnXCKRh2ksUAAAAASUVORK5CYII=</href>
+				</Icon>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff000000</color>
+				<width>0.6</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>4d000000</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<StyleMap id="__managed_style_01D73DDAD142F65CFAC1">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#__managed_style_01D73DDAD142F65CFAC1_normal</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#__managed_style_01D73DDAD142F65CFAC1_highlight</styleUrl>
+		</Pair>
+	</StyleMap>
+	<gx:CascadingStyle kml:id="__managed_style_133E63ECD342F65CFAC0_highlight">
+		<ex:extension>base64;Eq4BGAEiqQEKpgEKT2h0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL2NhcmRfdGVtcGxhdGUua21sI21haW4SUwpPaHR0cHM6Ly9lYXJ0aC5nb29nbGUuY29tL2JhbGxvb25fY29tcG9uZW50cy9iYXNlL2N1cnJlbnQvY2FyZF90ZW1wbGF0ZS5rbWwjbWFpbhgA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/card_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<scale>1.2</scale>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=0288d1&amp;id=1899&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ffff6712</color>
+				<width>3.75</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>4d000000</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<StyleMap id="__managed_style_133E63ECD342F65CFAC0">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#__managed_style_133E63ECD342F65CFAC0_normal</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#__managed_style_133E63ECD342F65CFAC0_highlight</styleUrl>
+		</Pair>
+	</StyleMap>
+	<gx:CascadingStyle kml:id="__managed_style_33C204549042F65CFAC1_highlight">
+		<ex:extension>base64;Eq4BGAEiqQEKpgEKT2h0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL2NhcmRfdGVtcGxhdGUua21sI21haW4SUwpPaHR0cHM6Ly9lYXJ0aC5nb29nbGUuY29tL2JhbGxvb25fY29tcG9uZW50cy9iYXNlL2N1cnJlbnQvY2FyZF90ZW1wbGF0ZS5rbWwjbWFpbhgA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/card_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<scale>1.2</scale>
+				<Icon>
+					<href>data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAACKklEQVR4AayRO2gUURSGv5lsBC0kuotoihQJIoiNBFTEF9aigahVAopCYmFAbLSxE2xsBNkELMRHoUFQK0GLREG0CIoEQsAEH4ggu0EsFMzujOe/mRl3diYhgQznn8s9/+Oemeuzys+igaVz4dHiQHh340A4Y5iPMKOeuMXmyASWzobdxcFwLAh4EkKfGTsNhQid6omTRlrrpyoVqJODFt6EIQdTqpyNNNLK00gngTrNTn5kpKaxZVlVkEfeWJ0EhgWuWzMJ278NJq9BdXgBlTJ8NMXVE6ZKVyHyuq4L1Nj6BNdpev38DY8n4NkHaG2B/n1wpumHyKsMWX29woDsuSIMf/7C7ZfQZxO+/4wL3bTeiKaKM3z17eb2al0Kh7dDRwnm6/DjV1YZZ7hAozsMubWlzT75AowOQfsGeDEJD97mSl1GHJirUFPTXH4IQ3fg3Sc4shOu9IjJRxz4JZ+GegBT3+D+axifWthv3Zyrdhku0AOT54pYuwZOHYDyaejdhbuUr3NZbZzhi/J8RrXmoW0d9HTDyd32D+1/jtmUN59nlXGGC6yUvaeex3ij7NU07LgExcH/aD8Px2/A9PdGJcirDOxxgbbi1bhoa82w0qpFXudLAiu3vAnfp9e6KwmtySOv+VwlgdppbL/OHn2C9ktBGmnladSlAkXotOqwd8hOPmY3dw+YNWhqYVY9cdJIa1yqMoExq5OrI17/3IjXZWiN0KWeuFjXvP4DAAD//80LnNwAAAAGSURBVAMAgnXCKRh2ksUAAAAASUVORK5CYII=</href>
+				</Icon>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff000000</color>
+				<width>0.9</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>4d000000</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<gx:CascadingStyle kml:id="__managed_style_133E63ECD342F65CFAC0_normal">
+		<ex:extension>base64;Eq4BGAEiqQEKpgEKT2h0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL2NhcmRfdGVtcGxhdGUua21sI21haW4SUwpPaHR0cHM6Ly9lYXJ0aC5nb29nbGUuY29tL2JhbGxvb25fY29tcG9uZW50cy9iYXNlL2N1cnJlbnQvY2FyZF90ZW1wbGF0ZS5rbWwjbWFpbhgA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/card_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=0288d1&amp;id=1899&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ffff6712</color>
+				<width>2.5</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>4d000000</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<StyleMap id="__managed_style_268A3DFA1D42F65CFAC1">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#__managed_style_268A3DFA1D42F65CFAC1_normal</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#__managed_style_268A3DFA1D42F65CFAC1_highlight</styleUrl>
+		</Pair>
+	</StyleMap>
+	<gx:CascadingStyle kml:id="__managed_style_01D73DDAD142F65CFAC1_normal">
+		<ex:extension>base64;Eq4BGAEiqQEKpgEKT2h0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL2NhcmRfdGVtcGxhdGUua21sI21haW4SUwpPaHR0cHM6Ly9lYXJ0aC5nb29nbGUuY29tL2JhbGxvb25fY29tcG9uZW50cy9iYXNlL2N1cnJlbnQvY2FyZF90ZW1wbGF0ZS5rbWwjbWFpbhgA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/card_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=e65100&amp;id=1899&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff0051e6</color>
+				<width>0.6</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>4d0051e6</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<gx:CascadingStyle kml:id="__managed_style_1F2C95BD7742F65CFAC1_highlight">
+		<ex:extension>base64;Eq4BGAEiqQEKpgEKT2h0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL2NhcmRfdGVtcGxhdGUua21sI21haW4SUwpPaHR0cHM6Ly9lYXJ0aC5nb29nbGUuY29tL2JhbGxvb25fY29tcG9uZW50cy9iYXNlL2N1cnJlbnQvY2FyZF90ZW1wbGF0ZS5rbWwjbWFpbhgA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/card_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<scale>1.2</scale>
+				<Icon>
+					<href>data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAACOElEQVR4AayTPWsUURSGn5ldFcT4tXELBdFdPzEEJFFUErSwsFJBBAXthCS1EPwJIlpKDNhpIYiFgp2FogQRrYyFyqZQUrmrjZWZ7HjeuzOzOx8rBrLcM3PvOe957jn3zvqs8q8vcHAqPFuZCB9snQgbZkuRNeRTrF8dOeDgtXCkMhm+bLd5GsIVS6yZlSOryaeYNNKaPzVSQO3cLvE2DDmZUhUspJFWOb3hBKjdbOcnFlQ19vqvUVaOcmN1AgzL3DFnDja+H+Zvwo8ZuHXJFPlRjnJdxAFVtlpwnsxjbB9UNoDvwRGdZiaupXLF0NwBwzYXtSiy4Z0QLMPiL9i+Bc4MF6kgZnSAcKJINrobDu6A5m+Y+wqb1ptwb5HSgBZSxAFtYnXYMzPG7PyqA/BpEd4vwFLQv21LdYwYaOv8GLUzK5VgYB0ct8r+WOu1av+2RYiB37TotcO74JC1WzaFKj0/AputZbV9tN6rTOaOYXKwC5wj8xu3261uhHcNu+XJjt1+bmdlf5UiYMzoAH0eZ3iuxbX2VX783o28+QItu6A91vbpoa5fMy9iOGBzxnvmebxSILbLd2HbFEw/ij3w+jMM3YAD0/BivutXrhjyOKAmXsB1e9s92nNlI4hyXVYCbN73Pvg+F8y7EmigHOVanhsJUCuV7S9zTC1o/S+TRlrl9OpSQAW0W+ued8p2Pmc39xCwTxpVLVuQTzFppLV4auSAcVQ7t2a9qz9nvbrZmsjq8ikW67LvvwAAAP//qNskuwAAAAZJREFUAwA//7IpNPPjIgAAAABJRU5ErkJggg==</href>
+				</Icon>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff000000</color>
+				<width>0.9</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>4d000000</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<gx:CascadingStyle kml:id="__managed_style_0070BDE8AD42F65CFAC3_highlight">
+		<ex:extension>base64;Eq4BGAEiqQEKpgEKT2h0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL2NhcmRfdGVtcGxhdGUua21sI21haW4SUwpPaHR0cHM6Ly9lYXJ0aC5nb29nbGUuY29tL2JhbGxvb25fY29tcG9uZW50cy9iYXNlL2N1cnJlbnQvY2FyZF90ZW1wbGF0ZS5rbWwjbWFpbhgA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/card_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<scale>1.2</scale>
+				<Icon>
+					<href>data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAB60lEQVR4AayRzyt0URzGn3PN9L6Ld/WOjY0FfwBSyIYthYUfK5RSKEpZWcnKygaFUgorPxKKssFGKGFjx8LGxthrxhzf59x7zzh3LpkynWfuPc/3+X7Oj+vhl39fAktHdHtqSK//H9IPokygB3qsfbWPAmDpoK5NDevTXA57GuiVxgpRIlAFPdaYYVZ8ZzhArpwrwYXWaHJSMRNmmGXP57IFcjVZeUeK3I08fjQS7GFvmLZAncCsmA7sfApIL7l6XgAm2ySZH4mg1zgGyG3zCMaJ/L1lgMNbYPPS1/YVcPvkhthLBl0D1Dl0cxKnzDtwcAOMrPoaWwOO7gqTIcMHAo2FkeIc+fqGYYDSWi6KHf/+AosD+XvcHY+N0TSMEEgjVtE7PLmPjVkzBEau2dYRvcO543wt8mYYBqiA80jRTpMlQFuNf2wefb4faKmyZfsSMnyghy1bibz8SQKt1UBPva+uOqDa3JYbVAHDAF8W1b5SOHMj8umngdSwq7JRYObATbKXDLoGyBeVxYQ8s6JiRzboNX0W+LKirj0PneIWA82yh73SZ4YFcsZte+9o4BE4/07MMMuezzkHyAJXSy+pZlm5Q77cBoBHEXdNPdJjjRlmpeaMAmBY5crpZdX3uqwqRclAlfRYC3PR5wcAAAD//wQaaCwAAAAGSURBVAMA79m+KYLSL+UAAAAASUVORK5CYII=</href>
+				</Icon>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff000000</color>
+				<width>0.9</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>4d000000</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<gx:CascadingStyle kml:id="__managed_style_268A3DFA1D42F65CFAC1_highlight">
+		<ex:extension>base64;Eq4BGAEiqQEKpgEKT2h0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL2NhcmRfdGVtcGxhdGUua21sI21haW4SUwpPaHR0cHM6Ly9lYXJ0aC5nb29nbGUuY29tL2JhbGxvb25fY29tcG9uZW50cy9iYXNlL2N1cnJlbnQvY2FyZF90ZW1wbGF0ZS5rbWwjbWFpbhgA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/card_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<scale>1.2</scale>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=1976d2&amp;id=2000&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff2dc0fb</color>
+				<width>3</width>
+			</LineStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<Folder id="341d42aa_0">
+		<name>my area</name>
+		<open>1</open>
+		<styleUrl>#__managed_style_268A3DFA1D42F65CFAC1</styleUrl>
+		<Placemark id="341d42aa_5D5FCB7057620FC6">
+			<name>olamathil  valamngalam kozhithayi cherupathur</name>
+			<description><![CDATA[<div><b>name</b>: olamathil  valamngalam kozhithayi cherupathur</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_01D73DDAD142F65CFAC1</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">olamathil  valamngalam kozhithayi cherupathur</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Polygon>
+				<outerBoundaryIs>
+					<LinearRing>
+						<coordinates>
+							76.032595,11.1493331,0 76.03101119999999,11.1444285,0 76.0330283,11.1427443,0 76.03491649999999,11.1397126,0 76.037513,11.1384915,0 76.0400664,11.1399442,0 76.0424053,11.1391336,0 76.0420405,11.1373335,0 76.0455576,11.1366489,0 76.045813,11.1394381,0 76.0496754,11.1414172,0 76.0530658,11.1402803,0 76.0542244,11.1414172,0 76.05589809999999,11.1428909,0 76.0542244,11.1458383,0 76.0518855,11.1472909,0 76.05079120000001,11.149712,0 76.0520787,11.1505541,0 76.0534949,11.1507226,0 76.05428879999999,11.1528699,0 76.0505337,11.1521752,0 76.0494394,11.1521515,0 76.04939640000001,11.1529068,0 76.0477657,11.1532804,0 76.0470469,11.1536436,0 76.046843,11.1546804,0 76.0449976,11.1543541,0 76.0441393,11.1535593,0 76.04319510000001,11.1535225,0 76.04242259999999,11.1534646,0 76.04212219999999,11.1529436,0 76.04171460000001,11.1516226,0 76.04001940000001,11.1514384,0 76.0393167,11.1513068,0 76.03852809999999,11.15147,0 76.0365218,11.1519647,0 76.0335821,11.1508489,0 76.032595,11.1493331,0 
+						</coordinates>
+					</LinearRing>
+				</outerBoundaryIs>
+			</Polygon>
+		</Placemark>
+	</Folder>
+	<Folder id="341d42aa_1">
+		<ex:extension>base64;GgA</ex:extension>
+		<name>Directions from Pookolathur Quarry Rd, Pulpatta, Kerala 676123, India to 42RM+VWW, KT House, 5, 41C, Thiruthiyad, Kozhikode, Kerala 673642, India</name>
+		<styleUrl>#__managed_style_268A3DFA1D42F65CFAC1</styleUrl>
+		<Placemark id="341d42aa_5D5FEDF3CD014239">
+			<name>Directions from Pookolathur Quarry Rd, Pulpatta, Kerala 676123, India to 42RM+VWW, KT House, 5, 41C, Thiruthiyad, Kozhikode, Kerala 673642, India</name>
+			<description><![CDATA[<div><b>name</b>: Directions from Pookolathur Quarry Rd, Pulpatta, Kerala 676123, India to 42RM+VWW, KT House, 5, 41C, Thiruthiyad, Kozhikode, Kerala 673642, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_133E63ECD342F65CFAC0</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">Directions from Pookolathur Quarry Rd, Pulpatta, Kerala 676123, India to 42RM+VWW, KT House, 5, 41C, Thiruthiyad, Kozhikode, Kerala 673642, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<LineString>
+				<coordinates>
+					76.0536,11.15239,0 76.05356999999999,11.1524,0 76.05355,11.15235,0 76.05354,11.15226,0 76.05349,11.1522,0 76.05346,11.15218,0 76.05338,11.15217,0 76.05334999999999,11.15218,0 76.05307999999999,11.15216,0 76.05295,11.15201,0 76.05288,11.15196,0 76.0528,11.15193,0 76.05239,11.15197,0 76.05231999999999,11.15194,0 76.05213000000001,11.15179,0 76.05188,11.15166,0 76.05132999999999,11.15148,0 76.05114,11.15138,0 76.05082,11.15107,0 76.05056,11.15096,0 76.05018,11.15088,0 76.04979,11.15076,0 76.04971999999999,11.15077,0 76.04939,11.15095,0 76.04921,11.15092,0 76.0491,11.15088,0 76.04902,11.15082,0 76.04895999999999,11.15073,0 76.04893,11.15057,0 76.04893,11.15045,0 76.04894,11.15041,0 76.04893,11.15028,0 76.04884,11.15015,0 76.04849,11.14995,0 76.04859,11.14958,0 76.04849,11.14995,0 76.04884,11.15015,0 76.04893,11.15028,0 76.04894,11.15041,0 76.04893,11.15045,0 76.04893,11.15057,0 76.04895999999999,11.15073,0 76.04902,11.15082,0 76.0491,11.15088,0 76.04921,11.15092,0 76.04939,11.15095,0 76.04971999999999,11.15077,0 76.04979,11.15076,0 76.05018,11.15088,0 76.05056,11.15096,0 76.05082,11.15107,0 76.05114,11.15138,0 76.05132999999999,11.15148,0 76.05188,11.15166,0 76.05213000000001,11.15179,0 76.05231999999999,11.15194,0 76.05239,11.15197,0 76.0528,11.15193,0 76.05288,11.15196,0 76.05295,11.15201,0 76.05303000000001,11.15211,0 76.05345,11.15145,0 76.0532,11.15125,0 76.05284,11.15108,0 76.0532,11.15125,0 76.05345,11.15145,0 76.05303000000001,11.15211,0 76.05295,11.15201,0 76.05288,11.15196,0 76.0528,11.15193,0 76.05239,11.15197,0 76.05231999999999,11.15194,0 76.05213000000001,11.15179,0 76.05189,11.15167,0 76.05225,11.15106,0 76.05226999999999,11.15092,0 76.05225,11.15106,0 76.05189,11.15167,0 76.05188,11.15166,0 76.05132999999999,11.15148,0 76.05116,11.15139,0 76.05149,11.15078,0 76.05116,11.15139,0 76.05114,11.15138,0 76.05082,11.15107,0 76.05056,11.15096,0 76.05018,11.15088,0 76.04983,11.15077,0 76.04987,11.15069,0 76.05001,11.15016,0 76.05005,11.15009,0 76.05015,11.14978,0 76.05019,11.14941,0 76.05007000000001,11.14926,0 76.05003000000001,11.14925,0 76.04998999999999,11.14922,0 76.04993,11.14912,0 76.04989999999999,11.14895,0 76.04989,11.14893,0 76.04961,11.14895,0 76.04946,11.1489,0 76.04927000000001,11.14891,0 76.04911,11.14895,0 76.04875,11.14909,0 76.04911,11.14895,0 76.04927000000001,11.14891,0 76.04946,11.1489,0 76.04961,11.14895,0 76.04989,11.14893,0 76.04975,11.14847,0 76.04977,11.1484,0 76.04993,11.14835,0 76.05002,11.14829,0 76.05002,11.14822,0 76.04987,11.14796,0 76.04979,11.14775,0 76.04967000000001,11.14763,0 76.04968,11.14756,0 76.04971999999999,11.14751,0 76.04978,11.1475,0 76.04967000000001,11.1474,0 76.04935,11.14736,0 76.0493,11.14739,0 76.04935,11.14736,0 76.04967000000001,11.1474,0 76.04978,11.1475,0 76.04971999999999,11.14751,0 76.04968,11.14756,0 76.04967000000001,11.14763,0 76.04979,11.14775,0 76.04987,11.14796,0 76.05001,11.1482,0 76.05073,11.14768,0 76.05001,11.1482,0 76.04987,11.14796,0 76.04979,11.14775,0 76.04967000000001,11.14763,0 76.04968,11.14756,0 76.04971999999999,11.14751,0 76.04982,11.1475,0 76.04993,11.14745,0 76.04995,11.14745,0 76.05002,11.14742,0 76.05011,11.14742,0 76.05032,11.14732,0 76.05037,11.14717,0 76.05052000000001,11.1469,0 76.05059,11.14681,0 76.05065999999999,11.14675,0 76.05105,11.14665,0 76.05168999999999,11.14632,0 76.05195000000001,11.14608,0 76.05202,11.14599,0 76.05217,11.14585,0 76.05240000000001,11.14574,0 76.05249999999999,11.14571,0 76.05257,11.14567,0 76.05262,11.1456,0 76.05262,11.14548,0 76.05259,11.1454,0 76.05259,11.14531,0 76.05251,11.14507,0 76.05239,11.14482,0 76.05240000000001,11.14472,0 76.05244,11.14468,0 76.05255,11.14461,0 76.05266,11.14447,0 76.05268,11.14421,0 76.05273,11.14413,0 76.05294000000001,11.14402,0 76.05306,11.14404,0 76.05307999999999,11.14405,0 76.05324,11.144,0 76.05364,11.14396,0 76.05374,11.14391,0 76.0538,11.14372,0 76.05381,11.14364,0 76.05391,11.14345,0 76.05392000000001,11.14336,0 76.05403,11.14311,0 76.05405,11.1431,0 76.05403,11.14311,0 76.05392000000001,11.14336,0 76.05391,11.14345,0 76.05381,11.14364,0 76.0538,11.14372,0 76.05374,11.14391,0 76.05364,11.14396,0 76.05324,11.144,0 76.05307999999999,11.14405,0 76.05306,11.14404,0 76.05294000000001,11.14402,0 76.05273,11.14413,0 76.05268,11.14421,0 76.05266,11.14447,0 76.05255,11.14461,0 76.05244,11.14468,0 76.05240000000001,11.14472,0 76.05239,11.14482,0 76.05251,11.14507,0 76.05259,11.14531,0 76.05259,11.1454,0 76.05262,11.14548,0 76.05262,11.1456,0 76.05257,11.14567,0 76.05249999999999,11.14571,0 76.05240000000001,11.14574,0 76.05217,11.14585,0 76.05202,11.14599,0 76.05195000000001,11.14608,0 76.05168999999999,11.14632,0 76.05105,11.14665,0 76.05065999999999,11.14675,0 76.05059,11.14681,0 76.05052000000001,11.1469,0 76.05037,11.14717,0 76.05032,11.14732,0 76.05011,11.14742,0 76.05002,11.14742,0 76.04995,11.14745,0 76.04993,11.14745,0 76.04982,11.1475,0 76.04971999999999,11.14751,0 76.04968,11.14756,0 76.04967000000001,11.14763,0 76.04979,11.14775,0 76.04987,11.14796,0 76.05002,11.14822,0 76.05002,11.14829,0 76.04993,11.14835,0 76.04977,11.1484,0 76.04975,11.14847,0 76.04989999999999,11.14895,0 76.04993,11.14912,0 76.04998999999999,11.14922,0 76.05003000000001,11.14925,0 76.05007000000001,11.14926,0 76.05019,11.14941,0 76.05015,11.14978,0 76.05005,11.15009,0 76.05001,11.15016,0 76.04987,11.15069,0 76.04983,11.15077,0 76.04979,11.15076,0 76.04971999999999,11.15077,0 76.04939,11.15095,0 76.04921,11.15092,0 76.0491,11.15088,0 76.04902,11.15082,0 76.04895999999999,11.15073,0 76.04893,11.15057,0 76.04893,11.15045,0 76.04894,11.15041,0 76.04893,11.15028,0 76.04884,11.15015,0 76.04837999999999,11.14989,0 76.04828999999999,11.14987,0 76.04810000000001,11.14986,0 76.04791,11.14988,0 76.04782,11.14987,0 76.04774999999999,11.14984,0 76.04747999999999,11.1496,0 76.04738,11.14954,0 76.04716999999999,11.14946,0 76.04704,11.14938,0 76.04683,11.14921,0 76.04679,11.14913,0 76.04673,11.14877,0 76.04676000000001,11.14862,0 76.04677,11.14861,0 76.04676000000001,11.1485,0 76.04669,11.14842,0 76.04656,11.14835,0 76.04648,11.14825,0 76.04646,11.14818,0 76.04644999999999,11.14805,0 76.04618000000001,11.1473,0 76.04604999999999,11.14702,0 76.04602,11.14699,0 76.04592,11.14679,0 76.04586999999999,11.14661,0 76.04577999999999,11.14645,0 76.04568999999999,11.14616,0 76.04553,11.14581,0 76.0455,11.1457,0 76.04549,11.14556,0 76.04559999999999,11.14517,0 76.04562,11.14484,0 76.04559,11.14467,0 76.0455,11.14442,0 76.04534,11.1441,0 76.04526,11.14369,0 76.04519999999999,11.14352,0 76.04512,11.14339,0 76.04477,11.1431,0 76.04472,11.14303,0 76.04456999999999,11.14247,0 76.04445,11.14254,0 76.04429,11.14256,0 76.04419,11.14261,0 76.04378,11.14268,0 76.04369,11.14262,0 76.04364,11.14251,0 76.04358000000001,11.14246,0 76.04351,11.14247,0 76.04342,11.14253,0 76.04342,11.14254,0 76.04335,11.14264,0 76.04331000000001,11.14273,0 76.04312,11.14293,0 76.04295,11.14304,0 76.04284,11.14304,0 76.04275,11.143,0 76.04264000000001,11.14286,0 76.04261,11.14271,0 76.04259999999999,11.14271,0 76.04252,11.14262,0 76.04234,11.14266,0 76.04228999999999,11.14269,0 76.04228000000001,11.14269,0 76.04197000000001,11.14286,0 76.04182,11.14297,0 76.04170999999999,11.1431,0 76.04163,11.14314,0 76.04159,11.14324,0 76.04158,11.14324,0 76.04158,11.14338,0 76.04161999999999,11.14356,0 76.04161000000001,11.14359,0 76.0416,11.14385,0 76.0412,11.14386,0 76.04093,11.14393,0 76.04006,11.14402,0 76.03952,11.14413,0 76.03932,11.14412,0 76.03928000000001,11.14413,0 76.03919,11.14413,0 76.03916,11.14412,0 76.03912,11.14412,0 76.03907,11.1441,0 76.03856,11.14417,0 76.03855,11.14392,0 76.03852000000001,11.14385,0 76.03849,11.14383,0 76.03834000000001,11.14382,0 76.03821000000001,11.14385,0 76.03816,11.14385,0 76.03815,11.14384,0 76.03813,11.14384,0 76.03806,11.14375,0 76.03797,11.14354,0 76.03794000000001,11.14316,0 76.03782,11.14313,0 76.03766,11.14314,0 76.03752,11.14318,0 76.03709000000001,11.1432,0 76.03684,11.14314,0 76.03677,11.1431,0 76.03659,11.14305,0 76.03636,11.14291,0 76.03612,11.14265,0 76.03587,11.14227,0 76.0356,11.14218,0 76.0355,11.14212,0 76.03557000000001,11.14204,0 76.03567,11.14183,0 76.03564,11.14158,0 76.03556,11.1413,0 76.03548000000001,11.1412,0 76.0354,11.14116,0 76.03528,11.14113,0 76.03516999999999,11.14104,0 76.03513,11.14096,0 76.03512000000001,11.14086,0 76.03518,11.14075,0 76.0352,11.14068,0 76.03515,11.14056,0 76.03509,11.14052,0 76.03545,11.14036,0 76.03574999999999,11.14048,0 76.03601999999999,11.1404,0 76.03603,11.14029,0 76.03617,11.14024,0 76.03628999999999,11.14016,0 76.03646000000001,11.14014,0 76.03658,11.1401,0 76.03697,11.14009,0 76.03735,11.13995,0 76.03758000000001,11.13979,0 76.03735,11.13995,0 76.03697,11.14009,0 76.03658,11.1401,0 76.03646000000001,11.14014,0 76.03628999999999,11.14016,0 76.03617,11.14024,0 76.03603,11.14029,0 76.03601999999999,11.1404,0 76.03574999999999,11.14048,0 76.03545,11.14036,0 76.03509,11.14052,0 76.03515,11.14056,0 76.0352,11.14068,0 76.03518,11.14075,0 76.03512000000001,11.14086,0 76.03513,11.14096,0 76.03516999999999,11.14104,0 76.03528,11.14113,0 76.0354,11.14116,0 76.03548000000001,11.1412,0 76.03556,11.1413,0 76.03564,11.14158,0 76.03567,11.14183,0 76.03557000000001,11.14204,0 76.0355,11.14212,0 76.0356,11.14218,0 76.03587,11.14227,0 76.03612,11.14265,0 76.03636,11.14291,0 76.03659,11.14305,0 76.03677,11.1431,0 76.03684,11.14314,0 76.03709000000001,11.1432,0 76.03752,11.14318,0 76.03766,11.14314,0 76.03762999999999,11.14277,0 76.03758000000001,11.14264,0 76.03762999999999,11.14277,0 76.03766,11.14314,0 76.03752,11.14318,0 76.03709000000001,11.1432,0 76.03684,11.14314,0 76.03677,11.1431,0 76.03659,11.14305,0 76.03636,11.14291,0 76.03612,11.14265,0 76.03599,11.14247,0 76.03622,11.14235,0 76.03643,11.14216,0 76.03660000000001,11.14206,0 76.03668999999999,11.14203,0 76.03686,11.14203,0 76.03695999999999,11.14206,0 76.03719,11.14207,0 76.03742,11.14203,0 76.03780999999999,11.14205,0 76.03794000000001,11.14212,0 76.03801,11.14214,0 76.03814,11.14214,0 76.03818,11.14215,0 76.03821000000001,11.14217,0 76.03825000000001,11.14229,0 76.03823,11.14233,0 76.03818,11.14238,0 76.03779,11.14251,0 76.03818,11.14238,0 76.03823,11.14233,0 76.03825000000001,11.14229,0 76.03821000000001,11.14217,0 76.03818,11.14215,0 76.03814,11.14214,0 76.03801,11.14214,0 76.03794000000001,11.14212,0 76.03780999999999,11.14205,0 76.03742,11.14203,0 76.03719,11.14207,0 76.03695999999999,11.14206,0 76.03686,11.14203,0 76.03668999999999,11.14203,0 76.03660000000001,11.14206,0 76.03643,11.14216,0 76.03622,11.14235,0 76.03599,11.14247,0 76.03612,11.14265,0 76.03636,11.14291,0 76.03659,11.14305,0 76.03677,11.1431,0 76.03684,11.14314,0 76.03709000000001,11.1432,0 76.03752,11.14318,0 76.03766,11.14314,0 76.03782,11.14313,0 76.03785000000001,11.14314,0 76.03788,11.14314,0 76.03794000000001,11.14316,0 76.03816,11.14305,0 76.03814,11.14295,0 76.03815,11.14294,0 76.03815,11.14292,0 76.03816999999999,11.14292,0 76.03819,11.14291,0 76.03846,11.14291,0 76.03879000000001,11.14279,0 76.03846,11.14291,0 76.03819,11.14291,0 76.03816999999999,11.14292,0 76.03815,11.14292,0 76.03815,11.14294,0 76.03814,11.14295,0 76.03816,11.14305,0 76.03794000000001,11.14316,0 76.03782,11.14313,0 76.03766,11.14314,0 76.03752,11.14318,0 76.03709000000001,11.1432,0 76.03684,11.14314,0 76.03677,11.1431,0 76.03659,11.14305,0 76.03636,11.14291,0 76.03612,11.14265,0 76.03599,11.14247,0 76.03622,11.14235,0 76.03643,11.14216,0 76.03660000000001,11.14206,0 76.03668999999999,11.14203,0 76.03686,11.14203,0 76.03706,11.14093,0 76.03707,11.14045,0 76.03700000000001,11.14017,0 76.03693,11.14009,0 76.03697,11.14009,0 76.03735,11.13995,0 76.03758000000001,11.13979,0 76.03735,11.13995,0 76.03697,11.14009,0 76.03693,11.14009,0 76.03700000000001,11.14017,0 76.03707,11.14045,0 76.03707,11.14048,0 76.03679,11.14056,0 76.03707,11.14048,0 76.03707,11.14045,0 76.03700000000001,11.14017,0 76.03693,11.14009,0 76.03658,11.1401,0 76.03646000000001,11.14014,0 76.03628999999999,11.14016,0 76.03617,11.14024,0 76.03603,11.14029,0 76.03601999999999,11.1404,0 76.03574999999999,11.14048,0 76.03545,11.14036,0 76.03509,11.14052,0 76.03515,11.14056,0 76.0352,11.14068,0 76.03518,11.14075,0 76.03512000000001,11.14086,0 76.03513,11.14096,0 76.03516999999999,11.14104,0 76.03528,11.14113,0 76.0354,11.14116,0 76.03548000000001,11.1412,0 76.03556,11.1413,0 76.03564,11.14158,0 76.03567,11.14183,0 76.03557000000001,11.14204,0 76.03543999999999,11.14217,0 76.03518,11.1422,0 76.03507,11.14225,0 76.03507,11.14226,0 76.03505,11.14227,0 76.03494999999999,11.14241,0 76.03494999999999,11.14242,0 76.03487,11.14255,0 76.03458000000001,11.1428,0 76.03457,11.14282,0 76.03434,11.14303,0 76.03413999999999,11.14328,0 76.0341,11.14341,0 76.0341,11.14353,0 76.0343,11.1437,0 76.03463000000001,11.14345,0 76.0343,11.1437,0 76.0341,11.14353,0 76.0341,11.14341,0 76.03413999999999,11.14328,0 76.03434,11.14303,0 76.03457,11.14282,0 76.03458000000001,11.1428,0 76.03487,11.14255,0 76.03494999999999,11.14242,0 76.03529,11.14279,0 76.03494999999999,11.14242,0 76.03494999999999,11.14241,0 76.03505,11.14227,0 76.03462,11.142,0 
+				</coordinates>
+			</LineString>
+		</Placemark>
+		<Placemark id="341d42aa_5D5FEDF3CDFF74A6">
+			<name>Pookolathur Quarry Rd, Pulpatta, Kerala 676123, India</name>
+			<description><![CDATA[<div><b>name</b>: Pookolathur Quarry Rd, Pulpatta, Kerala 676123, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_1F2C95BD7742F65CFAC1</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">Pookolathur Quarry Rd, Pulpatta, Kerala 676123, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.0535967,11.1523947,0</coordinates>
+			</Point>
+		</Placemark>
+		<Placemark id="341d42aa_5D5FEDF3CD4BE783">
+			<name>43W3+53P, Arakkod Rd, Valamangalam, Pulpatta, Kerala 673642, India</name>
+			<description><![CDATA[<div><b>name</b>: 43W3+53P, Arakkod Rd, Valamangalam, Pulpatta, Kerala 673642, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_33C204549042F65CFAC1</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">43W3+53P, Arakkod Rd, Valamangalam, Pulpatta, Kerala 673642, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.0526204,11.1456032,0</coordinates>
+			</Point>
+		</Placemark>
+		<Placemark id="341d42aa_5D5FEDF3CDD162A0">
+			<name>Jumamasjid, 43R3+QG4, Valamangalam, Kerala 673642, India</name>
+			<description><![CDATA[<div><b>name</b>: Jumamasjid, 43R3+QG4, Valamangalam, Kerala 673642, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_1F1EB0CAD742F65CFAC3</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">Jumamasjid, 43R3+QG4, Valamangalam, Kerala 673642, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.05404679999999,11.1430956,0</coordinates>
+			</Point>
+		</Placemark>
+		<Placemark id="341d42aa_5D5FEDF3CE60D04E">
+			<name>42VQ+Q93, Cheruputhoor, Mongam, Kerala 673642, India</name>
+			<description><![CDATA[<div><b>name</b>: 42VQ+Q93, Cheruputhoor, Mongam, Kerala 673642, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_076BDC728442F65CFAC0</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">42VQ+Q93, Cheruputhoor, Mongam, Kerala 673642, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.03855900000001,11.1440077,0</coordinates>
+			</Point>
+		</Placemark>
+		<Placemark id="341d42aa_5D5FEDF3CEEDC23A">
+			<name>42VQ+458, Cheruputhoor, Mongam, Kerala 673642, India</name>
+			<description><![CDATA[<div><b>name</b>: 42VQ+458, Cheruputhoor, Mongam, Kerala 673642, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_0070BDE8AD42F65CFAC3</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">42VQ+458, Cheruputhoor, Mongam, Kerala 673642, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.0375757,11.1426398,0</coordinates>
+			</Point>
+		</Placemark>
+		<Placemark id="341d42aa_5D5FEE6439034F0B">
+			<name>42RM+VWW, KT House, 5, 41C, Thiruthiyad, Kozhikode, Kerala 673642, India</name>
+			<description><![CDATA[<div><b>name</b>: 42RM+VWW, KT House, 5, 41C, Thiruthiyad, Kozhikode, Kerala 673642, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_210118359342F65CFAC3</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">42RM+VWW, KT House, 5, 41C, Thiruthiyad, Kozhikode, Kerala 673642, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.0346191,11.1420009,0</coordinates>
+			</Point>
+		</Placemark>
+	</Folder>
+	<Folder id="341d42aa_2">
+		<ex:extension>base64;GgA</ex:extension>
+		<name>Directions from Jumamasjid, 43R3+QG4, Valamangalam, Kerala 673642, India to 42QQ+WJ7, Kondotty, Kerala 673642, India</name>
+		<styleUrl>#__managed_style_268A3DFA1D42F65CFAC1</styleUrl>
+		<Placemark id="341d42aa_5D5FE8E523BBB845">
+			<name>Directions from Jumamasjid, 43R3+QG4, Valamangalam, Kerala 673642, India to 42QQ+WJ7, Kondotty, Kerala 673642, India</name>
+			<description><![CDATA[<div><b>name</b>: Directions from Jumamasjid, 43R3+QG4, Valamangalam, Kerala 673642, India to 42QQ+WJ7, Kondotty, Kerala 673642, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_133E63ECD342F65CFAC0</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">Directions from Jumamasjid, 43R3+QG4, Valamangalam, Kerala 673642, India to 42QQ+WJ7, Kondotty, Kerala 673642, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<LineString>
+				<coordinates>
+					76.05405,11.1431,0 76.05403,11.14311,0 76.05392000000001,11.14336,0 76.05391,11.14345,0 76.05381,11.14364,0 76.0538,11.14372,0 76.05374,11.14391,0 76.05364,11.14396,0 76.05324,11.144,0 76.05307999999999,11.14405,0 76.05306,11.14404,0 76.05294000000001,11.14402,0 76.05273,11.14413,0 76.05268,11.14421,0 76.05266,11.14447,0 76.05255,11.14461,0 76.05244,11.14468,0 76.05240000000001,11.14472,0 76.05239,11.14482,0 76.05251,11.14507,0 76.05259,11.14531,0 76.05259,11.1454,0 76.05262,11.14548,0 76.05262,11.1456,0 76.05257,11.14567,0 76.05249999999999,11.14571,0 76.05240000000001,11.14574,0 76.05217,11.14585,0 76.05202,11.14599,0 76.05195000000001,11.14608,0 76.05168999999999,11.14632,0 76.05105,11.14665,0 76.05065999999999,11.14675,0 76.05059,11.14681,0 76.05052000000001,11.1469,0 76.05037,11.14717,0 76.05032,11.14732,0 76.05011,11.14742,0 76.05002,11.14742,0 76.04995,11.14745,0 76.04993,11.14745,0 76.04982,11.1475,0 76.04971999999999,11.14751,0 76.04968,11.14756,0 76.04967000000001,11.14763,0 76.04979,11.14775,0 76.04987,11.14796,0 76.05002,11.14822,0 76.05002,11.14829,0 76.04993,11.14835,0 76.04977,11.1484,0 76.04975,11.14847,0 76.04989999999999,11.14895,0 76.04993,11.14912,0 76.04998999999999,11.14922,0 76.05003000000001,11.14925,0 76.05007000000001,11.14926,0 76.05019,11.14941,0 76.05015,11.14978,0 76.05005,11.15009,0 76.05001,11.15016,0 76.04987,11.15069,0 76.04983,11.15077,0 76.04979,11.15076,0 76.04971999999999,11.15077,0 76.04939,11.15095,0 76.04921,11.15092,0 76.0491,11.15088,0 76.04902,11.15082,0 76.04895999999999,11.15073,0 76.04893,11.15057,0 76.04893,11.15045,0 76.04894,11.15041,0 76.04893,11.15028,0 76.04884,11.15015,0 76.04837999999999,11.14989,0 76.04828999999999,11.14987,0 76.04810000000001,11.14986,0 76.04791,11.14988,0 76.04782,11.14987,0 76.04774999999999,11.14984,0 76.04747999999999,11.1496,0 76.04738,11.14954,0 76.04716999999999,11.14946,0 76.04704,11.14938,0 76.04683,11.14921,0 76.04679,11.14913,0 76.04673,11.14877,0 76.04676000000001,11.14862,0 76.04677,11.14861,0 76.04676000000001,11.1485,0 76.04669,11.14842,0 76.04656,11.14835,0 76.04648,11.14825,0 76.04646,11.14818,0 76.04644999999999,11.14805,0 76.04618000000001,11.1473,0 76.04604999999999,11.14702,0 76.04602,11.14699,0 76.04592,11.14679,0 76.04586999999999,11.14661,0 76.04579,11.14648,0 76.04586999999999,11.14661,0 76.0459,11.14653,0 76.04598,11.14641,0 76.04601,11.14639,0 76.04603,11.14639,0 76.04604999999999,11.14638,0 76.04611,11.14638,0 76.04613000000001,11.14637,0 76.04615,11.14637,0 76.04618000000001,11.14634,0 76.04631999999999,11.1459,0 76.04635,11.1457,0 76.04636000000001,11.14568,0 76.04640000000001,11.14545,0 76.04644999999999,11.14539,0 76.04644999999999,11.14538,0 76.04651,11.14531,0 76.04688,11.14506,0 76.04689,11.14506,0 76.04697,11.14496,0 76.04716000000001,11.14484,0 76.04734000000001,11.14486,0 76.04743000000001,11.1449,0 76.04756,11.14493,0 76.04788000000001,11.14494,0 76.04855999999999,11.14468,0 76.04858,11.14468,0 76.04868999999999,11.14463,0 76.04907,11.14439,0 76.04916,11.1443,0 76.04933,11.14403,0 76.04934,11.144,0 76.04934,11.14393,0 76.04939,11.14367,0 76.04944,11.14353,0 76.04953,11.14343,0 76.0496,11.14329,0 76.04962,11.14313,0 76.04968,11.14294,0 76.04969,11.14294,0 76.04969,11.14293,0 76.04971,11.14293,0 76.04973,11.14292,0 76.04996,11.14295,0 76.05006,11.14291,0 76.05018,11.14283,0 76.05029,11.14264,0 76.05034999999999,11.14245,0 76.05034000000001,11.14217,0 76.05034999999999,11.14213,0 76.05041,11.14206,0 76.05049,11.14203,0 76.05052000000001,11.14203,0 76.05068,11.14198,0 76.05141999999999,11.14199,0 76.05161,11.1419,0 76.05186999999999,11.14159,0 76.05209000000001,11.14139,0 76.05256,11.14118,0 76.05266,11.14109,0 76.05274,11.14099,0 76.05286,11.14094,0 76.05291,11.14108,0 76.05307999999999,11.14127,0 76.05307999999999,11.14128,0 76.05314,11.14135,0 76.05323,11.14153,0 76.05324,11.14153,0 76.05327,11.1416,0 76.05328,11.14161,0 76.05329,11.14161,0 76.05358,11.14195,0 76.05343999999999,11.14218,0 76.05341,11.14221,0 76.05347999999999,11.14247,0 76.05342,11.14264,0 76.05341,11.14265,0 76.05336,11.1434,0 76.05341,11.14265,0 76.05342,11.14264,0 76.05347999999999,11.14247,0 76.05396,11.1422,0 76.05412,11.14231,0 76.05428000000001,11.14239,0 76.05446000000001,11.14242,0 76.05455000000001,11.14247,0 76.05446000000001,11.14242,0 76.05428000000001,11.14239,0 76.05412,11.14231,0 76.05396,11.1422,0 76.05347999999999,11.14247,0 76.05341,11.14221,0 76.05343999999999,11.14218,0 76.05358,11.14195,0 76.05329,11.14161,0 76.05328,11.14161,0 76.05327,11.1416,0 76.05324,11.14153,0 76.05323,11.14153,0 76.05314,11.14135,0 76.05307999999999,11.14128,0 76.05307999999999,11.14127,0 76.05291,11.14108,0 76.05286,11.14094,0 76.05274,11.14099,0 76.05266,11.14109,0 76.05256,11.14118,0 76.05209000000001,11.14139,0 76.05186999999999,11.14159,0 76.05161,11.1419,0 76.05155999999999,11.14193,0 76.05172,11.14222,0 76.05155999999999,11.14193,0 76.05161,11.1419,0 76.05186999999999,11.14159,0 76.05209000000001,11.14139,0 76.05222000000001,11.14132,0 76.05231000000001,11.14129,0 76.05252,11.14189,0 76.05231000000001,11.14129,0 76.05222000000001,11.14132,0 76.05209000000001,11.14139,0 76.05186999999999,11.14159,0 76.05161,11.1419,0 76.05141999999999,11.14199,0 76.05068,11.14198,0 76.05052000000001,11.14203,0 76.05049,11.14203,0 76.05041,11.14206,0 76.05034999999999,11.14213,0 76.05034000000001,11.14217,0 76.05034999999999,11.14245,0 76.05029,11.14264,0 76.05018,11.14283,0 76.05006,11.14291,0 76.04996,11.14295,0 76.04973,11.14292,0 76.04971,11.14293,0 76.04969,11.14293,0 76.04969,11.14294,0 76.04968,11.14294,0 76.04962,11.14313,0 76.0496,11.14329,0 76.04953,11.14343,0 76.04944,11.14353,0 76.04939,11.14367,0 76.04934,11.14393,0 76.04934,11.144,0 76.04933,11.14403,0 76.04916,11.1443,0 76.04907,11.14439,0 76.04868999999999,11.14463,0 76.04858,11.14468,0 76.04855999999999,11.14468,0 76.04788000000001,11.14494,0 76.04756,11.14493,0 76.04743000000001,11.1449,0 76.04734000000001,11.14486,0 76.04716000000001,11.14484,0 76.04721000000001,11.14458,0 76.04734999999999,11.14438,0 76.04747999999999,11.144,0 76.04736,11.14377,0 76.04736,11.14375,0 76.04719,11.14374,0 76.04707999999999,11.14319,0 76.04689999999999,11.14297,0 76.04692,11.14279,0 76.047,11.14272,0 76.04736,11.14267,0 76.04825,11.14266,0 76.0483,11.1426,0 76.04866,11.14265,0 76.04877999999999,11.14263,0 76.04866,11.14265,0 76.0483,11.1426,0 76.04859,11.1422,0 76.04825,11.14266,0 76.04736,11.14267,0 76.047,11.14272,0 76.04692,11.14279,0 76.04689999999999,11.14297,0 76.04651,11.14302,0 76.04689999999999,11.14297,0 76.04692,11.14279,0 76.047,11.14272,0 76.04711,11.14235,0 76.047,11.14272,0 76.04692,11.14279,0 76.04689999999999,11.14297,0 76.04707999999999,11.14319,0 76.04719,11.14374,0 76.04736,11.14375,0 76.04736,11.14377,0 76.04747999999999,11.144,0 76.04734999999999,11.14438,0 76.04721000000001,11.14458,0 76.04716000000001,11.14484,0 76.04697,11.14496,0 76.04689,11.14506,0 76.04688,11.14506,0 76.04651,11.14531,0 76.04644999999999,11.14538,0 76.04644999999999,11.14539,0 76.04640000000001,11.14545,0 76.04636000000001,11.14568,0 76.04635,11.1457,0 76.04631999999999,11.1459,0 76.04618000000001,11.14634,0 76.04615,11.14637,0 76.04613000000001,11.14637,0 76.04611,11.14638,0 76.04604999999999,11.14638,0 76.04603,11.14639,0 76.04601,11.14639,0 76.04598,11.14641,0 76.0459,11.14653,0 76.04586999999999,11.14661,0 76.04577999999999,11.14645,0 76.04568999999999,11.14616,0 76.04553,11.14581,0 76.0455,11.1457,0 76.04549,11.14556,0 76.04557,11.14524,0 76.04559999999999,11.14517,0 76.04562,11.14484,0 76.04559,11.14467,0 76.0455,11.14442,0 76.04534,11.1441,0 76.04526,11.14369,0 76.04519999999999,11.14352,0 76.04512,11.14339,0 76.04477,11.1431,0 76.04472,11.14303,0 76.04437,11.14172,0 76.04437,11.1416,0 76.04436,11.14159,0 76.04441,11.14113,0 76.04436,11.14071,0 76.04395,11.13985,0 76.04376000000001,11.13962,0 76.04349999999999,11.13938,0 76.04349000000001,11.13938,0 76.04337,11.13925,0 76.04333,11.13914,0 76.04331000000001,11.13879,0 76.04324,11.13836,0 76.04358000000001,11.13823,0 76.04392,11.13797,0 76.04405,11.13807,0 76.04404,11.13831,0 76.04407999999999,11.13838,0 76.04456999999999,11.13859,0 76.04459,11.13862,0 76.04459,11.13863,0 76.0446,11.13864,0 76.0446,11.13866,0 76.04461000000001,11.13867,0 76.04455,11.13904,0 76.04461000000001,11.13867,0 76.0446,11.13866,0 76.0446,11.13864,0 76.04459,11.13863,0 76.04459,11.13862,0 76.04456999999999,11.13859,0 76.04407999999999,11.13838,0 76.04404,11.13831,0 76.04405,11.13807,0 76.04392,11.13797,0 76.04396,11.13793,0 76.04443000000001,11.13761,0 76.04452999999999,11.1376,0 76.04478,11.13746,0 76.04519999999999,11.13692,0 76.04478,11.13746,0 76.04452999999999,11.1376,0 76.04443000000001,11.13761,0 76.04358000000001,11.13823,0 76.04324,11.13836,0 76.04315,11.13811,0 76.04308,11.13778,0 76.04308,11.13774,0 76.04304,11.13766,0 76.04301,11.13764,0 76.04233000000001,11.13759,0 76.04232,11.13758,0 76.04231,11.13758,0 76.04228999999999,11.13755,0 76.04228000000001,11.13745,0 76.04228999999999,11.13755,0 76.04231,11.13758,0 76.04232,11.13758,0 76.04233000000001,11.13759,0 76.04301,11.13764,0 76.04304,11.13766,0 76.04308,11.13774,0 76.04308,11.13778,0 76.04315,11.13811,0 76.04324,11.13836,0 76.04331000000001,11.13879,0 76.04333,11.13914,0 76.04337,11.13925,0 76.04349000000001,11.13938,0 76.04349999999999,11.13938,0 76.04376000000001,11.13962,0 76.04395,11.13985,0 76.04398999999999,11.13992,0 76.04378,11.14002,0 76.04334,11.14036,0 76.0433,11.14038,0 76.04308,11.14043,0 76.04273000000001,11.14016,0 76.04179999999999,11.1403,0 76.04156999999999,11.14081,0 76.04132,11.14098,0 76.04051,11.14109,0 76.04038,11.14096,0 76.04006,11.14094,0 76.03977999999999,11.14103,0 76.03981,11.14109,0 76.03982000000001,11.14114,0 76.03979,11.14134,0 76.03981,11.14147,0 76.03986999999999,11.14154,0 76.03994,11.14208,0 76.03992,11.1421,0 76.03973000000001,11.14216,0 76.03964000000001,11.14221,0 76.03954,11.14232,0 76.03933000000001,11.14242,0 76.03928999999999,11.14245,0 76.03928000000001,11.14247,0 76.03928000000001,11.14251,0 76.03934,11.14273,0 76.0394,11.14286,0 76.03944,11.14308,0 76.03954,11.14336,0 76.03973000000001,11.14409,0 76.04006,11.14402,0 76.04093,11.14393,0 76.0412,11.14386,0 76.0416,11.14385,0 76.04183999999999,11.14422,0 76.04177,11.14461,0 76.04122,11.14467,0 76.04116,11.14442,0 76.04122,11.14467,0 76.04177,11.14461,0 76.04183999999999,11.14422,0 76.0416,11.14385,0 76.04161000000001,11.14359,0 76.04161999999999,11.14356,0 76.04158,11.14338,0 76.04158,11.14324,0 76.04159,11.14324,0 76.04163,11.14314,0 76.04170999999999,11.1431,0 76.04182,11.14297,0 76.04197000000001,11.14286,0 76.04228000000001,11.14269,0 76.04228999999999,11.14269,0 76.04234,11.14266,0 76.04252,11.14262,0 76.04259999999999,11.14271,0 76.04261,11.14271,0 76.04264000000001,11.14286,0 76.04275,11.143,0 76.04284,11.14304,0 76.04295,11.14304,0 76.04312,11.14293,0 76.04331000000001,11.14273,0 76.04335,11.14264,0 76.04342,11.14254,0 76.04342,11.14253,0 76.04351,11.14247,0 76.04358000000001,11.14246,0 76.04364,11.14251,0 76.04369,11.14262,0 76.04378,11.14268,0 76.04419,11.14261,0 76.04429,11.14256,0 76.04445,11.14254,0 76.04456999999999,11.14247,0 76.04472,11.14303,0 76.04477,11.1431,0 76.04512,11.14339,0 76.04519999999999,11.14352,0 76.04526,11.14369,0 76.04534,11.1441,0 76.0455,11.14442,0 76.04559,11.14467,0 76.04562,11.14484,0 76.04559999999999,11.14517,0 76.04557,11.14524,0 76.04549,11.14556,0 76.0455,11.1457,0 76.04553,11.14581,0 76.04568999999999,11.14616,0 76.04577999999999,11.14645,0 76.04586999999999,11.14661,0 76.04592,11.14679,0 76.04602,11.14699,0 76.04604999999999,11.14702,0 76.04618000000001,11.1473,0 76.04644999999999,11.14805,0 76.04646,11.14818,0 76.04648,11.14825,0 76.04656,11.14835,0 76.04669,11.14842,0 76.04676000000001,11.1485,0 76.04677,11.14861,0 76.04709,11.14866,0 76.04677,11.14861,0 76.04676000000001,11.1485,0 76.04669,11.14842,0 76.04656,11.14835,0 76.04648,11.14825,0 76.04646,11.14818,0 76.04644999999999,11.14805,0 76.04618000000001,11.1473,0 76.04604999999999,11.14702,0 76.04602,11.14699,0 76.04592,11.14679,0 76.04586999999999,11.14661,0 76.04577999999999,11.14645,0 76.04568999999999,11.14616,0 76.04553,11.14581,0 76.0455,11.1457,0 76.04549,11.14556,0 76.04557,11.14524,0 76.04559999999999,11.14517,0 76.04562,11.14484,0 76.04559,11.14467,0 76.0455,11.14442,0 76.04534,11.1441,0 76.04526,11.14369,0 76.04519999999999,11.14352,0 76.04512,11.14339,0 76.04477,11.1431,0 76.04472,11.14303,0 76.04456999999999,11.14247,0 76.04445,11.14254,0 76.04429,11.14256,0 76.04419,11.14261,0 76.04378,11.14268,0 76.04369,11.14262,0 76.04364,11.14251,0 76.04358000000001,11.14246,0 76.04351,11.14247,0 76.04342,11.14253,0 76.04342,11.14254,0 76.04335,11.14264,0 76.04331000000001,11.14273,0 76.04312,11.14293,0 76.04295,11.14304,0 76.04284,11.14304,0 76.04275,11.143,0 76.04264000000001,11.14286,0 76.04261,11.14271,0 76.04259999999999,11.14271,0 76.04252,11.14262,0 76.04234,11.14266,0 76.04228999999999,11.14269,0 76.04228000000001,11.14269,0 76.04197000000001,11.14286,0 76.04182,11.14297,0 76.04170999999999,11.1431,0 76.04163,11.14314,0 76.04159,11.14324,0 76.04158,11.14324,0 76.04158,11.14338,0 76.04161999999999,11.14356,0 76.04161000000001,11.14359,0 76.0416,11.14385,0 76.04183999999999,11.14422,0 76.04177,11.14461,0 76.04122,11.14467,0 76.04116,11.14442,0 76.04122,11.14467,0 76.04177,11.14461,0 76.04183999999999,11.14422,0 76.0416,11.14385,0 76.04161000000001,11.14359,0 76.04161999999999,11.14356,0 76.04158,11.14338,0 76.04158,11.14324,0 76.04159,11.14324,0 76.04163,11.14314,0 76.04170999999999,11.1431,0 76.04182,11.14297,0 76.04197000000001,11.14286,0 76.04228000000001,11.14269,0 76.04228999999999,11.14269,0 76.04234,11.14266,0 76.04252,11.14262,0 76.04259999999999,11.14271,0 76.04261,11.14271,0 76.04264000000001,11.14286,0 76.04275,11.143,0 76.04284,11.14304,0 76.04295,11.14304,0 76.04312,11.14293,0 76.04331000000001,11.14273,0 76.04335,11.14264,0 76.04342,11.14254,0 76.04342,11.14253,0 76.04351,11.14247,0 76.04358000000001,11.14246,0 76.04364,11.14251,0 76.04369,11.14262,0 76.04378,11.14268,0 76.04419,11.14261,0 76.04429,11.14256,0 76.04445,11.14254,0 76.04456999999999,11.14247,0 76.04437,11.14172,0 76.04437,11.1416,0 76.04436,11.14159,0 76.04441,11.14113,0 76.04436,11.14071,0 76.04398999999999,11.13992,0 76.04378,11.14002,0 76.04334,11.14036,0 76.0433,11.14038,0 76.04308,11.14043,0 76.04273000000001,11.14016,0 76.04179999999999,11.1403,0 76.04156999999999,11.14081,0 76.04132,11.14098,0 76.04051,11.14109,0 76.04038,11.14096,0 76.04006,11.14094,0 76.03977999999999,11.14103,0 76.03973999999999,11.14089,0 76.03973000000001,11.14068,0 76.0398,11.14053,0 76.03973000000001,11.14068,0 76.03973999999999,11.14089,0 76.03977999999999,11.14103,0 76.04006,11.14094,0 76.04038,11.14096,0 76.04039,11.1406,0 76.04038,11.14096,0 76.04051,11.14109,0 76.04132,11.14098,0 76.04156999999999,11.14081,0 76.04179999999999,11.1403,0 76.04151,11.14014,0 76.04179999999999,11.1403,0 76.04237999999999,11.14022,0 76.04214,11.13987,0 76.04237999999999,11.14022,0 76.04179999999999,11.1403,0 76.04156999999999,11.14081,0 76.04132,11.14098,0 76.04051,11.14109,0 76.04038,11.14096,0 76.04006,11.14094,0 76.03977999999999,11.14103,0 76.03981,11.14109,0 76.03962,11.14114,0 76.03951000000001,11.14114,0 76.03948,11.1411,0 76.03944,11.14082,0 76.0394,11.14079,0 76.03937999999999,11.14079,0 76.03916,11.14072,0 76.03906000000001,11.14065,0 76.03904,11.14058,0 76.03904,11.14054,0 76.03907,11.14046,0 76.03907,11.14037,0 76.03904,11.14029,0 76.03897000000001,11.14021,0 76.0389,11.14016,0 76.03883,11.14014,0 76.03878,11.14011,0 76.0386,11.13967,0 76.03854,11.13959,0 76.03854,11.13955,0 76.03843000000001,11.13924,0 76.03839000000001,11.13921,0 76.03830000000001,11.13921,0 76.03823,11.13923,0 76.03818,11.13926,0 76.038,11.13945,0 76.03789999999999,11.13951,0 76.03785999999999,11.13951,0 76.03783,11.13949,0 76.03767000000001,11.13911,0 76.03766,11.13884,0 76.03731000000001,11.13888,0 76.03766,11.13884,0 76.03767000000001,11.13911,0 76.03783,11.13949,0 76.03785999999999,11.13951,0 76.03789999999999,11.13951,0 76.038,11.13945,0 76.03818,11.13926,0 76.03823,11.13923,0 76.03830000000001,11.13921,0 76.03839000000001,11.13921,0 76.03843000000001,11.13924,0 76.03854,11.13955,0 76.03854,11.13959,0 76.0386,11.13967,0 76.03872,11.13996,0 
+				</coordinates>
+			</LineString>
+		</Placemark>
+		<Placemark id="341d42aa_5D5FE8E523EAA9F2">
+			<name>Jumamasjid, 43R3+QG4, Valamangalam, Kerala 673642, India</name>
+			<description><![CDATA[<div><b>name</b>: Jumamasjid, 43R3+QG4, Valamangalam, Kerala 673642, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_1F2C95BD7742F65CFAC1</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">Jumamasjid, 43R3+QG4, Valamangalam, Kerala 673642, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.05404679999999,11.1430956,0</coordinates>
+			</Point>
+		</Placemark>
+		<Placemark id="341d42aa_5D5FE8E5236039B3">
+			<name>POTTAMMAL SUPERMARKET, Olamathil Road, Mongam, Kerala</name>
+			<description><![CDATA[<div><b>name</b>: POTTAMMAL SUPERMARKET, Olamathil Road, Mongam, Kerala</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_33C204549042F65CFAC1</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">POTTAMMAL SUPERMARKET, Olamathil Road, Mongam, Kerala</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.0457938,11.1464757,0</coordinates>
+			</Point>
+		</Placemark>
+		<Placemark id="341d42aa_5D5FEC0297618B60">
+			<name>42PR+PQ4, Mongam-Pookolathur-Karaparamb Rd, Cheruputhoor, Pulpatta, Kerala 673642, India</name>
+			<description><![CDATA[<div><b>name</b>: 42PR+PQ4, Mongam-Pookolathur-Karaparamb Rd, Cheruputhoor, Pulpatta, Kerala 673642, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_1F1EB0CAD742F65CFAC3</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">42PR+PQ4, Mongam-Pookolathur-Karaparamb Rd, Cheruputhoor, Pulpatta, Kerala 673642, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.0422835,11.1374478,0</coordinates>
+			</Point>
+		</Placemark>
+		<Placemark id="341d42aa_5D5FEC3E0774CD17">
+			<name>M ( PT, Dr. Sharon, amlp school, Olamathil, Cheruputhoor, Mongam, Kerala 673642, India</name>
+			<description><![CDATA[<div><b>name</b>: M ( PT, Dr. Sharon, amlp school, Olamathil, Cheruputhoor, Mongam, Kerala 673642, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_076BDC728442F65CFAC0</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">M ( PT, Dr. Sharon, amlp school, Olamathil, Cheruputhoor, Mongam, Kerala 673642, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.0416039,11.1436655,0</coordinates>
+			</Point>
+		</Placemark>
+		<Placemark id="341d42aa_5D5FECBF67633781">
+			<name>42QQ+WJ7, Kondotty, Kerala 673642, India</name>
+			<description><![CDATA[<div><b>name</b>: 42QQ+WJ7, Kondotty, Kerala 673642, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_0070BDE8AD42F65CFAC3</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">42QQ+WJ7, Kondotty, Kerala 673642, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.03872389999999,11.1399647,0</coordinates>
+			</Point>
+		</Placemark>
+	</Folder>
+	<Folder id="341d42aa_3">
+		<ex:extension>base64;GgA</ex:extension>
+		<name>Directions from 42WM+549, Malappuram, Kerala 673642, India to 522R+M7Q, Kozhithayi, Kerala 673641, India</name>
+		<styleUrl>#__managed_style_268A3DFA1D42F65CFAC1</styleUrl>
+		<Placemark id="341d42aa_5D5FF752C08B691B">
+			<name>Directions from 42WM+549, Malappuram, Kerala 673642, India to 522R+M7Q, Kozhithayi, Kerala 673641, India</name>
+			<description><![CDATA[<div><b>name</b>: Directions from 42WM+549, Malappuram, Kerala 673642, India to 522R+M7Q, Kozhithayi, Kerala 673641, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_133E63ECD342F65CFAC0</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">Directions from 42WM+549, Malappuram, Kerala 673642, India to 522R+M7Q, Kozhithayi, Kerala 673641, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<LineString>
+				<coordinates>
+					76.03288000000001,11.14455,0 76.03287,11.14451,0 76.03274999999999,11.14466,0 76.03259,11.14474,0 76.03237,11.14479,0 76.03229,11.14483,0 76.03227,11.14487,0 76.03223,11.14527,0 76.03218,11.1454,0 76.03228,11.14559,0 76.0324,11.14615,0 76.03248000000001,11.14627,0 76.03251,11.14666,0 76.03245,11.14688,0 76.03263,11.1471,0 76.03283999999999,11.14706,0 76.03315000000001,11.14693,0 76.03366,11.14652,0 76.03422,11.14627,0 76.03427000000001,11.14613,0 76.03413999999999,11.14573,0 76.03451,11.14536,0 76.03484,11.14539,0 76.03557000000001,11.14512,0 76.03551,11.14504,0 76.03536,11.14492,0 76.03525,11.14474,0 76.0352,11.14472,0 76.03507,11.14472,0 76.03497,11.1447,0 76.03489999999999,11.14465,0 76.03485000000001,11.14457,0 76.03476000000001,11.14432,0 76.03473,11.14417,0 76.03444,11.14382,0 76.0343,11.1437,0 76.03463000000001,11.14345,0 76.0343,11.1437,0 76.03444,11.14382,0 76.03473,11.14417,0 76.03475,11.14427,0 76.03473,11.14417,0 76.03444,11.14382,0 76.0341,11.14353,0 76.03397,11.14369,0 76.03364000000001,11.14399,0 76.03287,11.14451,0 76.03288000000001,11.14455,0 76.03287,11.14451,0 76.03364000000001,11.14399,0 76.03397,11.14369,0 76.0341,11.14353,0 76.03444,11.14382,0 76.03471,11.14414,0 76.03488,11.14407,0 76.03489,11.14406,0 76.03534999999999,11.14394,0 76.03541,11.14394,0 76.03545,11.14393,0 76.03586,11.14395,0 76.03599,11.14399,0 76.03619,11.14402,0 76.03623,11.14404,0 76.03625,11.14406,0 76.03625,11.14411,0 76.03622,11.14424,0 76.03646000000001,11.14436,0 76.03651000000001,11.1444,0 76.03648,11.14455,0 76.0365,11.14457,0 76.03654,11.14459,0 76.03660000000001,11.1446,0 76.03663,11.14462,0 76.03664000000001,11.14466,0 76.03663,11.14475,0 76.03664000000001,11.14486,0 76.03667,11.1449,0 76.03668999999999,11.14491,0 76.03672,11.14491,0 76.03677,11.14493,0 76.03681,11.14496,0 76.03706,11.14507,0 76.0372,11.1451,0 76.03728,11.1448,0 76.0373,11.1448,0 76.03733,11.14478,0 76.03751,11.14477,0 76.03789,11.14485,0 76.03806,11.14468,0 76.03815,11.14456,0 76.03825999999999,11.1445,0 76.03842,11.14447,0 76.03858,11.14449,0 76.03858,11.14443,0 76.03858,11.14449,0 76.03842,11.14447,0 76.03825999999999,11.1445,0 76.03815,11.14456,0 76.03806,11.14468,0 76.03789,11.14485,0 76.03751,11.14477,0 76.03733,11.14478,0 76.0373,11.1448,0 76.03728,11.1448,0 76.03704999999999,11.14556,0 76.03688,11.14563,0 76.03684,11.14566,0 76.03666,11.14571,0 76.03658,11.14576,0 76.03651000000001,11.14578,0 76.03636,11.14579,0 76.03625,11.14578,0 76.0361,11.14584,0 76.03585,11.14581,0 76.03579999999999,11.14582,0 76.03581,11.14608,0 76.03574,11.14625,0 76.03552000000001,11.14662,0 76.03552000000001,11.14665,0 76.03542,11.14699,0 76.03527,11.14731,0 76.03527,11.14732,0 76.03519,11.14744,0 76.03485000000001,11.14776,0 76.03476000000001,11.14788,0 76.03466,11.14807,0 76.03393,11.14809,0 76.03375,11.14817,0 76.03393,11.14809,0 76.03466,11.14807,0 76.03476000000001,11.14788,0 76.03485000000001,11.14776,0 76.03519,11.14744,0 76.03527,11.14732,0 76.03527,11.14731,0 76.03542,11.14699,0 76.03552000000001,11.14665,0 76.03552000000001,11.14662,0 76.03568,11.14636,0 76.03534000000001,11.14631,0 76.03568,11.14636,0 76.03581,11.14608,0 76.03579999999999,11.14582,0 76.03567,11.14555,0 76.03558,11.14526,0 76.03557000000001,11.14512,0 76.03551,11.14504,0 76.03536,11.14492,0 76.03525,11.14474,0 76.0352,11.14472,0 76.03507,11.14472,0 76.03497,11.1447,0 76.03489999999999,11.14465,0 76.03485000000001,11.14457,0 76.03476000000001,11.14432,0 76.03473,11.14417,0 76.03444,11.14382,0 76.0341,11.14353,0 76.0341,11.14341,0 76.03413999999999,11.14328,0 76.03434,11.14303,0 76.03457,11.14282,0 76.03458000000001,11.1428,0 76.03467000000001,11.14271,0 76.03480999999999,11.14261,0 76.03487,11.14255,0 76.03494999999999,11.14242,0 76.03494999999999,11.14241,0 76.03505,11.14227,0 76.03507,11.14226,0 76.03507,11.14225,0 76.03518,11.1422,0 76.03543999999999,11.14217,0 76.0355,11.14212,0 76.0356,11.14218,0 76.03587,11.14227,0 76.03612,11.14265,0 76.03636,11.14291,0 76.03659,11.14305,0 76.03677,11.1431,0 76.03684,11.14314,0 76.03709000000001,11.1432,0 76.03752,11.14318,0 76.03766,11.14314,0 76.03782,11.14313,0 76.03785000000001,11.14314,0 76.03788,11.14314,0 76.03794000000001,11.14316,0 76.03797,11.14354,0 76.03806,11.14375,0 76.03813,11.14384,0 76.03815,11.14384,0 76.03816,11.14385,0 76.03821000000001,11.14385,0 76.03834000000001,11.14382,0 76.03849,11.14383,0 76.03852000000001,11.14385,0 76.03855,11.14392,0 76.03861000000001,11.14471,0 76.03869,11.14499,0 76.03879999999999,11.14502,0 76.0389,11.14523,0 76.03891,11.14524,0 76.039,11.14564,0 76.03891,11.14524,0 76.0389,11.14523,0 76.03879999999999,11.14502,0 76.03869,11.14499,0 76.03869,11.14507,0 76.03867,11.14512,0 76.03852000000001,11.14529,0 76.03848000000001,11.14545,0 76.0385,11.14571,0 76.0386,11.14603,0 76.03863,11.14607,0 76.03881,11.14618,0 76.03891,11.14627,0 76.03892,11.14629,0 76.03901999999999,11.14618,0 76.03928999999999,11.1461,0 76.03942000000001,11.14603,0 76.03928999999999,11.1461,0 76.03901999999999,11.14618,0 76.03892,11.14629,0 76.03898,11.14652,0 76.03899,11.14685,0 76.03895,11.14708,0 76.03901,11.14722,0 76.03906000000001,11.14727,0 76.03907,11.1473,0 76.03912,11.14737,0 76.03913,11.14755,0 76.03908,11.14772,0 76.03901999999999,11.14781,0 76.03894,11.14798,0 76.03891,11.14833,0 76.03888999999999,11.14839,0 76.03885,11.14845,0 76.03870999999999,11.14858,0 76.0386,11.14874,0 76.03859,11.14881,0 76.03807999999999,11.14925,0 76.03798999999999,11.14982,0 76.03807999999999,11.14925,0 76.03859,11.14881,0 76.0386,11.14874,0 76.03870999999999,11.14858,0 76.03885,11.14845,0 76.03888999999999,11.14839,0 76.03891,11.14833,0 76.03894,11.14798,0 76.03901999999999,11.14781,0 76.03908,11.14772,0 76.03913,11.14755,0 76.03912,11.14737,0 76.03907,11.1473,0 76.03906000000001,11.14727,0 76.03901,11.14722,0 76.03895,11.14708,0 76.03899,11.14685,0 76.03898,11.14652,0 76.03895,11.14637,0 76.03891,11.14627,0 76.03881,11.14618,0 76.03863,11.14607,0 76.03864,11.14618,0 76.03861000000001,11.14622,0 76.0386,11.14625,0 76.03858,11.14627,0 76.03852999999999,11.14629,0 76.03848000000001,11.14633,0 76.0381,11.14648,0 76.03785000000001,11.14661,0 76.03752,11.1464,0 76.03748,11.14633,0 76.03749000000001,11.14617,0 76.03748,11.14612,0 76.03749999999999,11.14604,0 76.03749999999999,11.14594,0 76.03748,11.14584,0 76.03748,11.14577,0 76.03745000000001,11.14573,0 76.03744,11.14573,0 76.03740999999999,11.14571,0 76.03735,11.1457,0 76.03728,11.14564,0 76.03704999999999,11.14556,0 76.03688,11.14563,0 76.03684,11.14566,0 76.03666,11.14571,0 76.03658,11.14576,0 76.03651000000001,11.14578,0 76.03636,11.14579,0 76.03625,11.14578,0 76.0361,11.14584,0 76.03585,11.14581,0 76.03579999999999,11.14582,0 76.03581,11.14608,0 76.03574,11.14625,0 76.03552000000001,11.14662,0 76.03552000000001,11.14665,0 76.03542,11.14699,0 76.03527,11.14731,0 76.03527,11.14732,0 76.03519,11.14744,0 76.03485000000001,11.14776,0 76.03476000000001,11.14788,0 76.03466,11.14807,0 76.03457,11.14841,0 76.03458999999999,11.14881,0 76.03492,11.1493,0 76.03492,11.14931,0 76.0355,11.15038,0 76.0356,11.15075,0 76.03564,11.151,0 76.03564,11.1511,0 76.03568,11.15126,0 76.03529,11.15129,0 76.03568,11.15126,0 76.03564,11.1511,0 76.03610999999999,11.15105,0 76.03615000000001,11.15108,0 76.03617,11.15112,0 76.03622,11.15115,0 76.03632,11.15118,0 76.03709000000001,11.15119,0 76.03821000000001,11.15114,0 76.03824,11.15113,0 76.03828,11.1511,0 76.03829,11.15107,0 76.03828,11.15105,0 76.03827,11.15093,0 76.03828,11.15092,0 76.03828,11.1509,0 76.03830000000001,11.15088,0 76.03834999999999,11.15088,0 76.03836,11.15089,0 76.0384,11.15089,0 76.03843000000001,11.1509,0 76.03913,11.15097,0 76.03922,11.14973,0 76.03931,11.14942,0 76.03865,11.14891,0 76.03859,11.14881,0 76.0386,11.14874,0 76.03870999999999,11.14858,0 76.03885,11.14845,0 76.03888999999999,11.14839,0 76.03891,11.14833,0 76.03894,11.14798,0 76.03901999999999,11.14781,0 76.03908,11.14772,0 76.03913,11.14755,0 76.03912,11.14737,0 76.03907,11.1473,0 76.03906000000001,11.14727,0 76.03872,11.14731,0 76.0381,11.14745,0 76.03815,11.14795,0 76.03813,11.14798,0 76.03813,11.14799,0 76.03802,11.1482,0 76.03758999999999,11.14864,0 76.03751,11.14875,0 76.03742,11.14894,0 76.03738,11.14897,0 76.03737,11.14897,0 76.03736000000001,11.14898,0 76.03718000000001,11.14897,0 76.03712,11.14899,0 76.03711,11.149,0 76.03706,11.14912,0 76.03702,11.14915,0 76.03691999999999,11.14913,0 76.03661,11.14912,0 76.03658,11.14913,0 76.03653,11.14919,0 76.03652,11.14923,0 76.03651000000001,11.14953,0 76.03655999999999,11.14984,0 76.03655000000001,11.14985,0 76.03655000000001,11.14986,0 76.03651000000001,11.14989,0 76.03651000000001,11.14991,0 76.0365,11.14992,0 76.0365,11.15008,0 76.03646999999999,11.15012,0 76.03645,11.15012,0 76.03641,11.15014,0 76.03610999999999,11.15018,0 76.03609,11.15021,0 76.03610999999999,11.15045,0 76.03609,11.15047,0 76.0355,11.15038,0 76.0356,11.15075,0 76.03564,11.151,0 76.03564,11.1511,0 76.03568,11.15126,0 76.03529,11.15129,0 76.03568,11.15126,0 76.03564,11.1511,0 76.03564,11.151,0 76.0356,11.15075,0 76.0355,11.15038,0 76.03609,11.15047,0 76.03610999999999,11.15045,0 76.03609,11.15021,0 76.03610999999999,11.15018,0 76.03641,11.15014,0 76.03645,11.15012,0 76.03646999999999,11.15012,0 76.0365,11.15008,0 76.0365,11.14992,0 76.03651000000001,11.14991,0 76.03651000000001,11.14989,0 76.03655000000001,11.14986,0 76.03655000000001,11.14985,0 76.03655999999999,11.14984,0 76.03651000000001,11.14953,0 76.03652,11.14923,0 76.03653,11.14919,0 76.03658,11.14913,0 76.03661,11.14912,0 76.03691999999999,11.14913,0 76.03702,11.14915,0 76.03706,11.14912,0 76.03711,11.149,0 76.03712,11.14899,0 76.03718000000001,11.14897,0 76.03736000000001,11.14898,0 76.03737,11.14897,0 76.03738,11.14897,0 76.03742,11.14894,0 76.03751,11.14875,0 76.03758999999999,11.14864,0 76.03802,11.1482,0 76.03813,11.14799,0 76.03813,11.14798,0 76.03815,11.14795,0 76.0381,11.14745,0 76.03794000000001,11.14676,0 76.03793,11.14675,0 76.03789,11.14665,0 76.03784,11.1466,0 76.03771999999999,11.14654,0 76.03752,11.1464,0 76.03748,11.14633,0 76.03749000000001,11.14617,0 76.03748,11.14612,0 76.03749999999999,11.14604,0 76.03749999999999,11.14594,0 76.03748,11.14584,0 76.03748,11.14577,0 76.03745000000001,11.14573,0 76.03744,11.14573,0 76.03740999999999,11.14571,0 76.03735,11.1457,0 76.03728,11.14564,0 76.0372,11.14562,0 76.03713999999999,11.14559,0 76.03702,11.14602,0 76.03713999999999,11.14559,0 76.0372,11.14562,0 76.03728,11.14564,0 76.03735,11.1457,0 76.03740999999999,11.14571,0 76.03744,11.14573,0 76.03745000000001,11.14573,0 76.03748,11.14577,0 76.03748,11.14584,0 76.03749999999999,11.14594,0 76.03749999999999,11.14604,0 76.03748,11.14612,0 76.03749000000001,11.14617,0 76.03748,11.14633,0 76.03752,11.1464,0 76.03785000000001,11.14661,0 76.0381,11.14648,0 76.03848000000001,11.14633,0 76.03852999999999,11.14629,0 76.03858,11.14627,0 76.0386,11.14625,0 76.03861000000001,11.14622,0 76.03864,11.14618,0 76.03863,11.14607,0 76.03881,11.14618,0 76.03891,11.14627,0 76.03895,11.14637,0 76.03898,11.14652,0 76.03899,11.14685,0 76.03895,11.14708,0 76.03901,11.14722,0 76.03906000000001,11.14727,0 76.03907,11.1473,0 76.03912,11.14737,0 76.03913,11.14755,0 76.03908,11.14772,0 76.03901999999999,11.14781,0 76.03894,11.14798,0 76.03891,11.14833,0 76.03888999999999,11.14839,0 76.03885,11.14845,0 76.03870999999999,11.14858,0 76.0386,11.14874,0 76.03859,11.14881,0 76.03865,11.14891,0 76.03931,11.14942,0 76.03952,11.14953,0 76.03968999999999,11.14958,0 76.0403,11.14985,0 76.04040000000001,11.14992,0 76.04051,11.15003,0 76.04088,11.15032,0 76.04071999999999,11.15068,0 76.0407,11.15076,0 76.04071999999999,11.15103,0 76.04055,11.15161,0 76.04071999999999,11.15162,0 
+				</coordinates>
+			</LineString>
+		</Placemark>
+		<Placemark id="341d42aa_5D5FF752C006F868">
+			<name>42WM+549, Malappuram, Kerala 673642, India</name>
+			<description><![CDATA[<div><b>name</b>: 42WM+549, Malappuram, Kerala 673642, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_1F2C95BD7742F65CFAC1</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">42WM+549, Malappuram, Kerala 673642, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.0328847,11.1445516,0</coordinates>
+			</Point>
+		</Placemark>
+		<Placemark id="341d42aa_5D5FF752C16CCFA0">
+			<name>42WM+JXJ, Cheruputhoor, Mongam, Kerala 673642, India</name>
+			<description><![CDATA[<div><b>name</b>: 42WM+JXJ, Cheruputhoor, Mongam, Kerala 673642, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_33C204549042F65CFAC1</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">42WM+JXJ, Cheruputhoor, Mongam, Kerala 673642, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.0342478,11.1460569,0</coordinates>
+			</Point>
+		</Placemark>
+		<Placemark id="341d42aa_5D5FF78A6235E097">
+			<name>42WP+43M, Cheruputhoor, Pulpatta, Kerala 673642, India</name>
+			<description><![CDATA[<div><b>name</b>: 42WP+43M, Cheruputhoor, Pulpatta, Kerala 673642, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_1F1EB0CAD742F65CFAC3</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">42WP+43M, Cheruputhoor, Pulpatta, Kerala 673642, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.03474850000001,11.144273,0</coordinates>
+			</Point>
+		</Placemark>
+		<Placemark id="341d42aa_5D5FF7CEE57BE4CB">
+			<name>42WM+549, Malappuram, Kerala 673642, India</name>
+			<description><![CDATA[<div><b>name</b>: 42WM+549, Malappuram, Kerala 673642, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_076BDC728442F65CFAC0</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">42WM+549, Malappuram, Kerala 673642, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.0328847,11.1445516,0</coordinates>
+			</Point>
+		</Placemark>
+		<Placemark id="341d42aa_5D5FF7FEF10849C8">
+			<name>42VQ+RFP, Cheruputhoor, Mongam, Kerala 673642, India</name>
+			<description><![CDATA[<div><b>name</b>: 42VQ+RFP, Cheruputhoor, Mongam, Kerala 673642, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_0070BDE8AD42F65CFAC3</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">42VQ+RFP, Cheruputhoor, Mongam, Kerala 673642, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.0385788,11.1444267,0</coordinates>
+			</Point>
+		</Placemark>
+		<Placemark id="341d42aa_5D5FF8FE7B43B4E6">
+			<name>522R+M7Q, Kozhithayi, Kerala 673641, India</name>
+			<description><![CDATA[<div><b>name</b>: 522R+M7Q, Kozhithayi, Kerala 673641, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_210118359342F65CFAC3</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">522R+M7Q, Kozhithayi, Kerala 673641, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.0407222,11.1516212,0</coordinates>
+			</Point>
+		</Placemark>
+	</Folder>
+	<Folder id="341d42aa_4">
+		<ex:extension>base64;GgA</ex:extension>
+		<name>Directions from 522V+F5R, Olamathil, Cheruputhoor, Kozhithayi, Kerala 673641, India to 523V+RQ, Kozhithayi, Kerala 673641, India</name>
+		<styleUrl>#__managed_style_268A3DFA1D42F65CFAC1</styleUrl>
+		<Placemark id="341d42aa_5D6000D6E835E741">
+			<name>Directions from 522V+F5R, Olamathil, Cheruputhoor, Kozhithayi, Kerala 673641, India to 523V+RQ, Kozhithayi, Kerala 673641, India</name>
+			<description><![CDATA[<div><b>name</b>: Directions from 522V+F5R, Olamathil, Cheruputhoor, Kozhithayi, Kerala 673641, India to 523V+RQ, Kozhithayi, Kerala 673641, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_133E63ECD342F65CFAC0</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">Directions from 522V+F5R, Olamathil, Cheruputhoor, Kozhithayi, Kerala 673641, India to 523V+RQ, Kozhithayi, Kerala 673641, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<LineString>
+				<coordinates>
+					76.04282000000001,11.15148,0 76.04279,11.15132,0 76.04279,11.15129,0 76.04276,11.15123,0 76.04273999999999,11.15119,0 76.04271,11.15117,0 76.04259999999999,11.15109,0 76.04255000000001,11.15107,0 76.04244,11.151,0 76.04237999999999,11.15097,0 76.04224000000001,11.15088,0 76.04208,11.15079,0 76.04194,11.1507,0 76.04192999999999,11.1507,0 76.04174999999999,11.15064,0 76.04165,11.15061,0 76.04141,11.15051,0 76.04133,11.15047,0 76.04124,11.15045,0 76.04123,11.15044,0 76.04105,11.15038,0 76.04123,11.15044,0 76.04124,11.15045,0 76.04133,11.15047,0 76.04141,11.15051,0 76.04165,11.15061,0 76.04174999999999,11.15064,0 76.04192999999999,11.1507,0 76.04194,11.1507,0 76.04208,11.15079,0 76.04224000000001,11.15088,0 76.04237999999999,11.15097,0 76.04244,11.151,0 76.04255000000001,11.15107,0 76.04259999999999,11.15109,0 76.04271,11.15117,0 76.04273999999999,11.15119,0 76.04276,11.15123,0 76.04279,11.15129,0 76.04279,11.15132,0 76.04286999999999,11.15176,0 76.04286,11.15188,0 76.04282000000001,11.15212,0 76.0428,11.15224,0 76.04276,11.1526,0 76.04273999999999,11.15283,0 76.04271,11.15319,0 76.0427,11.15328,0 76.04268999999999,11.1534,0 76.04268999999999,11.15341,0 76.04268,11.15341,0 76.04243,11.15339,0 76.04237000000001,11.15366,0 76.04243,11.15339,0 76.04268,11.15341,0 76.04268999999999,11.15341,0 76.04268999999999,11.1534,0 76.0427,11.15328,0 76.04271,11.15319,0 76.04273999999999,11.15283,0 76.04276,11.1526,0 76.0428,11.15224,0 76.04282000000001,11.15212,0 76.04286,11.15188,0 76.04286999999999,11.15176,0 76.04282000000001,11.15148,0 76.04279,11.15132,0 76.04279,11.15129,0 76.04276,11.15123,0 76.04273999999999,11.15119,0 76.04271,11.15117,0 76.04259999999999,11.15109,0 76.04255000000001,11.15107,0 76.04244,11.151,0 76.04237999999999,11.15097,0 76.04224000000001,11.15088,0 76.04208,11.15079,0 76.04194,11.1507,0 76.04192999999999,11.1507,0 76.04174999999999,11.15064,0 76.04177,11.15028,0 76.04178,11.1501,0 76.04179000000001,11.15002,0 76.04187,11.14973,0 76.04196,11.14965,0 76.04187,11.14973,0 76.04179000000001,11.15002,0 76.04178,11.1501,0 76.04177,11.15028,0 76.04174999999999,11.15064,0 76.04192999999999,11.1507,0 76.04194,11.1507,0 76.04208,11.15079,0 76.04224000000001,11.15088,0 76.04237999999999,11.15097,0 76.04244,11.151,0 76.04255000000001,11.15107,0 76.04259999999999,11.15109,0 76.04271,11.15117,0 76.04273999999999,11.15119,0 76.04276,11.15123,0 76.04279,11.15129,0 76.04279,11.15132,0 76.04286999999999,11.15176,0 76.04304,11.1518,0 76.04351,11.15186,0 76.04376999999999,11.15191,0 76.04378,11.15191,0 76.04388,11.15193,0 76.04396,11.15194,0 76.04397,11.15194,0 76.04407999999999,11.15194,0 76.04414,11.15193,0 76.04427,11.15192,0 76.04441,11.15188,0 76.04447,11.15185,0 76.04445,11.15179,0 76.04443000000001,11.1517,0 76.0444,11.15151,0 76.04465,11.15114,0 76.04470999999999,11.15101,0 76.04474,11.15097,0 76.04474999999999,11.15097,0 76.04476,11.15096,0 76.04477,11.15096,0 76.04482,11.15096,0 76.04486,11.15096,0 76.04487,11.15095,0 76.04489,11.15093,0 76.04489,11.15092,0 76.0449,11.15092,0 76.0449,11.15089,0 76.0449,11.15079,0 76.04489,11.15061,0 76.04489,11.15043,0 76.04489,11.15035,0 76.04489,11.15034,0 76.04488000000001,11.15032,0 76.04487,11.1503,0 76.04486,11.1503,0 76.04483999999999,11.15029,0 76.04454,11.15029,0 76.04431,11.15027,0 76.04425000000001,11.15026,0 76.04422,11.15024,0 76.04421000000001,11.15023,0 76.04418,11.15018,0 76.04416000000001,11.15016,0 76.04415,11.15013,0 76.04411,11.15003,0 76.0441,11.14997,0 76.04407999999999,11.14998,0 76.04406,11.14999,0 76.04405,11.15001,0 76.04404,11.15002,0 76.04402,11.15004,0 76.04401,11.15006,0 76.044,11.15007,0 76.04398999999999,11.15008,0 76.04397,11.1501,0 76.04394000000001,11.15011,0 76.04391,11.15011,0 76.04387,11.1501,0 76.04376999999999,11.15008,0 76.04344,11.15001,0 76.04340000000001,11.15,0 76.04338,11.15,0 76.04336000000001,11.15,0 76.04335,11.15,0 76.04333,11.15,0 76.04331000000001,11.15,0 76.04328,11.15,0 76.04326,11.15001,0 76.04324,11.15002,0 76.04322999999999,11.15003,0 76.04321,11.15005,0 76.04319,11.15007,0 76.04319,11.1501,0 76.04318000000001,11.15011,0 76.04318000000001,11.15012,0 76.04317,11.15013,0 76.04315,11.15013,0 76.04313999999999,11.15013,0 76.04308,11.15012,0 76.04297,11.15011,0 76.04281,11.15009,0 76.04277999999999,11.15009,0 76.04277,11.15009,0 76.04276,11.15009,0 76.04273999999999,11.15008,0 76.04273000000001,11.15008,0 76.04272,11.15008,0 76.0427,11.15007,0 76.0427,11.15006,0 76.04268999999999,11.15005,0 76.04268,11.15002,0 76.04267,11.14998,0 76.04266,11.14993,0 76.04264999999999,11.14986,0 76.04264000000001,11.14968,0 76.04264000000001,11.14966,0 76.04262,11.14962,0 76.04259,11.14962,0 76.0425,11.14961,0 76.04221,11.14961,0 76.0425,11.14961,0 76.04259,11.14962,0 76.04262,11.14962,0 76.04264000000001,11.14966,0 76.04264000000001,11.14968,0 76.04264999999999,11.14986,0 76.04266,11.14993,0 76.04267,11.14998,0 76.04268,11.15002,0 76.04268999999999,11.15005,0 76.0427,11.15006,0 76.0427,11.15007,0 76.04272,11.15008,0 76.04273000000001,11.15008,0 76.04273999999999,11.15008,0 76.04276,11.15009,0 76.04277,11.15009,0 76.04277999999999,11.15009,0 76.04281,11.15009,0 76.04297,11.15011,0 76.04308,11.15012,0 76.04313999999999,11.15013,0 76.04315,11.15013,0 76.04317,11.15013,0 76.04318000000001,11.15012,0 76.04318000000001,11.15011,0 76.04319,11.1501,0 76.04319,11.15007,0 76.04321,11.15005,0 76.04322999999999,11.15003,0 76.04324,11.15002,0 76.04326,11.15001,0 76.04328,11.15,0 76.04331000000001,11.15,0 76.04333,11.15,0 76.04335,11.15,0 76.04336000000001,11.15,0 76.04338,11.15,0 76.04340000000001,11.15,0 76.04344,11.15001,0 76.04376999999999,11.15008,0 76.04387,11.1501,0 76.04391,11.15011,0 76.04394000000001,11.15011,0 76.04397,11.1501,0 76.04398999999999,11.15008,0 76.044,11.15007,0 76.04401,11.15006,0 76.04402,11.15004,0 76.04404,11.15002,0 76.04405,11.15001,0 76.04406,11.14999,0 76.04407999999999,11.14998,0 76.0441,11.14997,0 76.04411,11.15003,0 76.04415,11.15013,0 76.04416000000001,11.15016,0 76.04418,11.15018,0 76.04421000000001,11.15023,0 76.04422,11.15024,0 76.04425000000001,11.15026,0 76.04431,11.15027,0 76.04454,11.15029,0 76.04483999999999,11.15029,0 76.04486,11.1503,0 76.04487,11.1503,0 76.04488000000001,11.15032,0 76.04489,11.15034,0 76.04489,11.15035,0 76.04494,11.14995,0 76.04495,11.14991,0 76.04498,11.14991,0 76.04518,11.14992,0 76.04519000000001,11.14992,0 76.04519999999999,11.14991,0 76.04517,11.14977,0 76.04517,11.14976,0 76.04519999999999,11.14944,0 76.04528000000001,11.14928,0 76.04528999999999,11.14921,0 76.04526,11.14916,0 76.04515000000001,11.14907,0 76.04514,11.14903,0 76.04516,11.14898,0 76.04519999999999,11.14892,0 76.04524000000001,11.14885,0 76.04531,11.14878,0 76.04557,11.14853,0 76.04567,11.14847,0 76.04585,11.14842,0 76.04588,11.14841,0 76.04615,11.14822,0 76.04625,11.14814,0 76.04644999999999,11.14805,0 76.04643,11.14799,0 76.04631999999999,11.14768,0 76.04631000000001,11.14765,0 76.04629,11.1476,0 76.04618000000001,11.1473,0 76.04604999999999,11.14702,0 76.04603,11.147,0 76.04602,11.14699,0 76.04600000000001,11.14695,0 76.04599,11.14694,0 76.04592,11.14679,0 76.04591000000001,11.14676,0 76.04586999999999,11.14661,0 76.04577999999999,11.14645,0 76.04568999999999,11.14616,0 76.04563,11.14603,0 76.04561,11.14597,0 76.04553,11.14581,0 76.04552,11.14577,0 76.0455,11.1457,0 76.04549,11.14559,0 76.04549,11.14556,0 76.04550999999999,11.14545,0 76.04552,11.14541,0 76.04554,11.14535,0 76.04557,11.14525,0 76.04557,11.14524,0 76.04559999999999,11.14517,0 76.04561,11.14507,0 76.04562,11.14498,0 76.04562,11.14484,0 76.04559,11.14467,0 76.0455,11.14442,0 76.04546999999999,11.14437,0 76.04543,11.14429,0 76.04539,11.1442,0 76.04534,11.1441,0 76.04533000000001,11.14404,0 76.04532,11.144,0 76.0453,11.14386,0 76.04528999999999,11.14383,0 76.04527,11.14374,0 76.04526,11.14369,0 76.04524000000001,11.14363,0 76.04519999999999,11.14353,0 76.04519999999999,11.14352,0 76.04512,11.14339,0 76.04510000000001,11.14337,0 76.04503,11.1433,0 76.04498,11.14326,0 76.04488000000001,11.14318,0 76.04482,11.14314,0 76.04477,11.1431,0 76.04472,11.14303,0 76.04469,11.14293,0 76.04467,11.14282,0 76.04456999999999,11.14247,0 76.04445,11.14254,0 76.04429,11.14256,0 76.04424,11.14259,0 76.04419,11.14261,0 76.04413,11.14262,0 76.04404,11.14264,0 76.04401,11.14264,0 76.04391,11.14266,0 76.04378,11.14268,0 76.04369,11.14262,0 76.04364,11.14251,0 76.04358000000001,11.14246,0 76.04351,11.14247,0 76.04342,11.14253,0 76.04342,11.14254,0 76.04335,11.14264,0 76.04334,11.14267,0 76.04331999999999,11.1427,0 76.04331000000001,11.14273,0 76.04321,11.14284,0 76.0432,11.14285,0 76.04312,11.14293,0 76.0431,11.14294,0 76.04297,11.14303,0 76.04295,11.14304,0 76.04292,11.14304,0 76.04284,11.14304,0 76.04275,11.143,0 76.04264000000001,11.14286,0 76.04261,11.14271,0 76.04259999999999,11.14271,0 76.04252,11.14262,0 76.04246000000001,11.14264,0 76.04234,11.14266,0 76.04228999999999,11.14269,0 76.04228000000001,11.14269,0 76.04217,11.14276,0 76.04197000000001,11.14286,0 76.04182,11.14297,0 76.04181,11.14298,0 76.04170999999999,11.1431,0 76.04163,11.14314,0 76.04159,11.14324,0 76.04158,11.14324,0 76.04158,11.14338,0 76.04161999999999,11.14356,0 76.04161000000001,11.14359,0 76.0416,11.14374,0 76.0416,11.14385,0 76.04183999999999,11.14422,0 76.04182,11.14431,0 76.04179000000001,11.14449,0 76.04177,11.14461,0 76.04152000000001,11.14464,0 76.04148000000001,11.14487,0 76.04146,11.14496,0 76.04125999999999,11.14512,0 76.04122,11.1452,0 76.04116,11.14529,0 76.04112000000001,11.14535,0 76.04106,11.14542,0 76.04109,11.14569,0 76.0411,11.14587,0 76.04122,11.1462,0 76.04129,11.14638,0 76.04159,11.14647,0 76.04174,11.14664,0 76.04183,11.14673,0 76.04206000000001,11.14682,0 76.04217,11.14695,0 76.04222,11.14702,0 76.04226,11.14775,0 76.04246999999999,11.14779,0 76.04259999999999,11.14779,0 76.04267,11.14779,0 76.04273000000001,11.14779,0 76.04285,11.14779,0 76.0429,11.1478,0 76.04282000000001,11.14801,0 76.04277999999999,11.14832,0 76.04282000000001,11.14801,0 76.0429,11.1478,0 76.04285,11.14779,0 76.04273000000001,11.14779,0 76.04267,11.14779,0 76.04259999999999,11.14779,0 76.04246999999999,11.14779,0 76.04226,11.14775,0 76.04222,11.14702,0 76.04217,11.14695,0 76.04179999999999,11.14696,0 76.04146,11.14698,0 76.04179999999999,11.14696,0 76.04217,11.14695,0 76.04222,11.14702,0 76.0424,11.14668,0 76.0427,11.14675,0 76.0424,11.14668,0 76.04222,11.14702,0 76.04226,11.14775,0 76.04246999999999,11.14779,0 76.04259999999999,11.14779,0 76.04267,11.14779,0 76.04273000000001,11.14779,0 76.04285,11.14779,0 76.0429,11.1478,0 76.04294,11.1478,0 76.04302,11.14782,0 76.04309000000001,11.14782,0 76.04315,11.14782,0 76.04319,11.1478,0 76.04321,11.14775,0 76.04324,11.14768,0 76.04325,11.14761,0 76.04327000000001,11.14751,0 76.04328,11.14745,0 76.04329,11.14743,0 76.04331000000001,11.14736,0 76.04335,11.14727,0 76.04343,11.14709,0 76.04348,11.147,0 76.04349999999999,11.14697,0 76.04351,11.14696,0 76.04358999999999,11.14688,0 76.04369,11.14684,0 76.04382,11.14679,0 76.04395,11.14677,0 76.04407999999999,11.14677,0 76.04416000000001,11.14677,0 76.04419,11.14677,0 76.04421000000001,11.14677,0 76.04425000000001,11.14675,0 76.04428,11.14673,0 76.04430000000001,11.14671,0 76.04431,11.14668,0 76.04432,11.14666,0 76.04434999999999,11.14648,0 76.04437,11.14636,0 76.04438,11.14628,0 76.04438,11.14615,0 76.04439000000001,11.14612,0 76.044,11.14615,0 76.04398,11.14614,0 76.04386,11.14609,0 76.04398,11.14614,0 76.044,11.14615,0 76.04439000000001,11.14612,0 76.04439000000001,11.14609,0 76.04439000000001,11.14604,0 76.0444,11.146,0 76.04434999999999,11.14569,0 76.04416999999999,11.1456,0 76.04418,11.14508,0 76.04416999999999,11.1456,0 76.04434999999999,11.14569,0 76.0444,11.146,0 76.04443999999999,11.14599,0 76.04451,11.14599,0 76.04495,11.14598,0 76.04499,11.14598,0 76.04513,11.14599,0 76.04546000000001,11.14601,0 76.04563,11.14603,0 76.04568999999999,11.14616,0 76.04577999999999,11.14645,0 76.04586999999999,11.14661,0 76.04591000000001,11.14676,0 76.04592,11.14679,0 76.04599,11.14694,0 76.04600000000001,11.14695,0 76.04602,11.14699,0 76.04603,11.147,0 76.04604999999999,11.14702,0 76.04618000000001,11.1473,0 76.04629,11.1476,0 76.04631000000001,11.14765,0 76.04631999999999,11.14768,0 76.04643,11.14799,0 76.04644999999999,11.14805,0 76.04625,11.14814,0 76.04615,11.14822,0 76.04588,11.14841,0 76.04585,11.14842,0 76.04598,11.1485,0 76.04604,11.14854,0 76.04619,11.14864,0 76.0462,11.14865,0 76.04627000000001,11.14868,0 76.04649999999999,11.14876,0 76.04653,11.14877,0 76.04649999999999,11.14876,0 76.04627000000001,11.14868,0 76.0462,11.14865,0 76.04619,11.14864,0 76.04604,11.14854,0 76.04598,11.1485,0 76.04585,11.14842,0 76.04588,11.14841,0 76.04615,11.14822,0 76.04625,11.14814,0 76.04644999999999,11.14805,0 76.04646,11.14818,0 76.04648,11.14825,0 76.04656,11.14835,0 76.04662999999999,11.14838,0 76.04669,11.14842,0 76.04673,11.14846,0 76.04676000000001,11.1485,0 76.04677,11.14857,0 76.04677,11.14861,0 76.04676000000001,11.14862,0 76.04674,11.14874,0 76.04673,11.14877,0 76.04674,11.14888,0 76.04676000000001,11.149,0 76.04679,11.14913,0 76.04683,11.14921,0 76.047,11.14935,0 76.04704,11.14938,0 76.04716999999999,11.14946,0 76.04738,11.14954,0 76.04738999999999,11.14955,0 76.04747999999999,11.1496,0 76.04759,11.14971,0 76.04764,11.14975,0 76.04770000000001,11.1498,0 76.04774999999999,11.14984,0 76.04782,11.14987,0 76.04791,11.14988,0 76.04799,11.14987,0 76.04805,11.14987,0 76.04810000000001,11.14986,0 76.04819000000001,11.14986,0 76.04828999999999,11.14987,0 76.04833000000001,11.14988,0 76.04837999999999,11.14989,0 76.04849,11.14995,0 76.04850999999999,11.14996,0 76.04862,11.15002,0 76.04867,11.15004,0 76.04877999999999,11.15011,0 76.04881,11.15013,0 76.04884,11.15015,0 76.04886999999999,11.15019,0 76.04891000000001,11.15024,0 76.04893,11.15028,0 76.04894,11.15034,0 76.04894,11.15041,0 76.04893,11.15045,0 76.04893,11.15046,0 76.04893,11.15047,0 76.04893,11.15057,0 76.04894,11.15064,0 76.04895999999999,11.15073,0 76.04902,11.15082,0 76.0491,11.15088,0 76.04921,11.15092,0 76.04931000000001,11.15094,0 76.04939,11.15095,0 76.04938,11.15096,0 76.04919,11.15109,0 76.04912,11.15114,0 76.04897,11.15124,0 76.04871,11.15134,0 76.04861,11.15136,0 76.04855999999999,11.15138,0 76.04845,11.15146,0 76.04837000000001,11.15156,0 76.0483,11.15164,0 76.04819000000001,11.1517,0 76.04813,11.15172,0 76.04796,11.15179,0 76.04782,11.15184,0 76.04777,11.15186,0 76.04768,11.15194,0 76.0475,11.15211,0 76.04746,11.15214,0 76.04738,11.15217,0 76.04719,11.15224,0 76.04706,11.15224,0 76.04689999999999,11.15223,0 76.04677,11.15224,0 76.04678,11.15231,0 76.04679,11.15264,0 76.04653999999999,11.15271,0 76.04640999999999,11.15278,0 76.04653999999999,11.15271,0 76.04679,11.15264,0 76.04678,11.15231,0 76.04677,11.15224,0 76.04673,11.15225,0 76.0466,11.15225,0 76.04647,11.15226,0 76.04636000000001,11.15225,0 76.04626,11.15222,0 76.04622999999999,11.1522,0 76.04618000000001,11.15217,0 76.04609000000001,11.15211,0 76.04608,11.1521,0 76.04603,11.15207,0 76.04588,11.15206,0 76.04573000000001,11.15207,0 76.04562,11.15211,0 76.04559,11.15212,0 76.04543,11.15217,0 76.04522,11.15215,0 76.04509,11.15208,0 76.045,11.15203,0 76.04483999999999,11.15196,0 76.04478,11.15193,0 76.04491,11.15147,0 76.04507,11.15144,0 76.04491,11.15147,0 76.04478,11.15193,0 76.04467,11.15187,0 76.04452999999999,11.15185,0 76.04447,11.15185,0 76.04445,11.15179,0 76.04443000000001,11.1517,0 76.0444,11.15151,0 76.04465,11.15114,0 76.04470999999999,11.15101,0 76.04474,11.15097,0 76.04474999999999,11.15097,0 76.04476,11.15096,0 76.04477,11.15096,0 76.04482,11.15096,0 76.04486,11.15096,0 76.04487,11.15095,0 76.04489,11.15093,0 76.04489,11.15092,0 76.0449,11.15092,0 76.0449,11.15089,0 76.0449,11.15079,0 76.04489,11.15061,0 76.04489,11.15043,0 76.04489,11.15035,0 76.04494,11.14995,0 76.04495,11.14991,0 76.04498,11.14991,0 76.04518,11.14992,0 76.04519000000001,11.14992,0 76.04519999999999,11.14991,0 76.04517,11.14977,0 76.04603,11.15002,0 76.04608,11.15004,0 76.04609000000001,11.15008,0 76.04604999999999,11.15034,0 76.04604999999999,11.15042,0 76.0461,11.15047,0 76.04621,11.15052,0 76.04638,11.15059,0 76.04649999999999,11.15064,0 76.04722,11.15084,0 76.04727,11.15086,0 76.04728,11.15089,0 76.04729,11.15097,0 76.04730000000001,11.15101,0 76.04731,11.15101,0 76.04737,11.15103,0 76.04776,11.15117,0 76.04774,11.15124,0 76.04771,11.15133,0 76.04765,11.15159,0 76.04777,11.15186,0 76.04768,11.15194,0 76.0475,11.15211,0 76.04746,11.15214,0 76.04741,11.15196,0 76.04746,11.15214,0 76.0475,11.15211,0 76.04768,11.15194,0 76.04777,11.15186,0 76.04765,11.15159,0 76.04764,11.15156,0 76.04734000000001,11.15157,0 76.04725000000001,11.15162,0 76.04734000000001,11.15157,0 76.04764,11.15156,0 76.04765,11.15159,0 76.04777,11.15186,0 76.04768,11.15194,0 76.0475,11.15211,0 76.04746,11.15214,0 76.04738,11.15217,0 76.04719,11.15224,0 76.04706,11.15224,0 76.04689999999999,11.15223,0 76.04677,11.15224,0 76.04667000000001,11.15211,0 76.04666,11.1521,0 76.04666,11.15209,0 76.04666,11.15208,0 76.04665,11.15193,0 76.04662999999999,11.1517,0 76.04662999999999,11.15169,0 76.04662999999999,11.15168,0 76.04662999999999,11.15167,0 76.04664,11.15167,0 76.04664,11.15166,0 76.04665,11.15166,0 76.04674,11.15165,0 76.04675,11.15165,0 76.04675,11.15164,0 76.04675,11.15163,0 76.04679,11.1515,0 76.04675,11.15163,0 76.04675,11.15164,0 76.04675,11.15165,0 76.04674,11.15165,0 76.04665,11.15166,0 76.04664,11.15166,0 76.04664,11.15167,0 76.04662999999999,11.15167,0 76.04662999999999,11.15168,0 76.04662999999999,11.15169,0 76.04662999999999,11.1517,0 76.04665,11.15193,0 76.04666,11.15208,0 76.04666,11.15209,0 76.04666,11.1521,0 76.04667000000001,11.15211,0 76.04677,11.15224,0 76.04689999999999,11.15223,0 76.04706,11.15224,0 76.04719,11.15224,0 76.04738,11.15217,0 76.04746,11.15214,0 76.0475,11.15211,0 76.04768,11.15194,0 76.04777,11.15186,0 76.04782,11.15184,0 76.04796,11.15179,0 76.04813,11.15172,0 76.04819000000001,11.1517,0 76.04819999999999,11.15179,0 76.04821,11.1519,0 76.04821,11.15201,0 76.04821,11.15211,0 76.04819999999999,11.15218,0 76.04819000000001,11.15224,0 76.04818,11.15231,0 76.04818,11.1525,0 76.04819000000001,11.15258,0 76.04821,11.15263,0 76.04825,11.15269,0 76.0483,11.15274,0 76.04834,11.15277,0 76.04841,11.1528,0 76.04852,11.15284,0 76.04868999999999,11.1529,0 76.04886,11.15259,0 76.04889,11.15255,0 76.04892,11.15252,0 76.04899,11.15248,0 76.04908,11.15245,0 76.04899,11.15248,0 76.04892,11.15252,0 76.04889,11.15255,0 76.04886,11.15259,0 76.04868999999999,11.1529,0 76.04852,11.15284,0 76.04841,11.1528,0 76.04834,11.15277,0 76.0483,11.15274,0 76.04825,11.15269,0 76.04821,11.15263,0 76.04819000000001,11.15258,0 76.04818,11.1525,0 76.04818,11.15231,0 76.04819000000001,11.15224,0 76.04819999999999,11.15218,0 76.04821,11.15211,0 76.04821,11.15201,0 76.04821,11.1519,0 76.04819999999999,11.15179,0 76.04819000000001,11.1517,0 76.04813,11.15172,0 76.04796,11.15179,0 76.04782,11.15184,0 76.04777,11.15186,0 76.04768,11.15194,0 76.0475,11.15211,0 76.04746,11.15214,0 76.04738,11.15217,0 76.04719,11.15224,0 76.04706,11.15224,0 76.04689999999999,11.15223,0 76.04677,11.15224,0 76.04678,11.15231,0 76.04679,11.15264,0 76.04693,11.15292,0 76.04694000000001,11.15297,0 76.04695,11.15315,0 76.04695,11.15317,0 76.04679,11.15321,0 76.04662,11.15326,0 76.0466,11.15327,0 76.04658999999999,11.15343,0 76.04658999999999,11.15348,0 76.04651,11.15358,0 76.04634,11.15384,0 76.0463,11.15387,0 76.04616,11.15399,0 76.04589,11.15423,0 76.04575,11.15435,0 76.04574,11.15436,0 76.04564999999999,11.15439,0 76.04562,11.1544,0 76.04555000000001,11.15442,0 76.04550999999999,11.15442,0 76.04549,11.15442,0 76.04545,11.1544,0 
+				</coordinates>
+			</LineString>
+		</Placemark>
+		<Placemark id="341d42aa_5D6000D6E8F397AA">
+			<name>522V+F5R, Olamathil, Cheruputhoor, Kozhithayi, Kerala 673641, India</name>
+			<description><![CDATA[<div><b>name</b>: 522V+F5R, Olamathil, Cheruputhoor, Kozhithayi, Kerala 673641, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_1F2C95BD7742F65CFAC1</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">522V+F5R, Olamathil, Cheruputhoor, Kozhithayi, Kerala 673641, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.042822,11.1514797,0</coordinates>
+			</Point>
+		</Placemark>
+		<Placemark id="341d42aa_5D6000D6E8E411B1">
+			<name>19/154, Kozhithayil South, South Trippanachi, Kozhithayi, Kerala 673641, India</name>
+			<description><![CDATA[<div><b>name</b>: 19/154, Kozhithayil South, South Trippanachi, Kozhithayi, Kerala 673641, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_33C204549042F65CFAC1</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">19/154, Kozhithayil South, South Trippanachi, Kozhithayi, Kerala 673641, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.0410481,11.1503806,0</coordinates>
+			</Point>
+		</Placemark>
+		<Placemark id="341d42aa_5D6000D6E870DCAA">
+			<name>522V+F5R, Olamathil, Cheruputhoor, Kozhithayi, Kerala 673641, India</name>
+			<description><![CDATA[<div><b>name</b>: 522V+F5R, Olamathil, Cheruputhoor, Kozhithayi, Kerala 673641, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_1F1EB0CAD742F65CFAC3</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">522V+F5R, Olamathil, Cheruputhoor, Kozhithayi, Kerala 673641, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.042822,11.1514797,0</coordinates>
+			</Point>
+		</Placemark>
+		<Placemark id="341d42aa_5D6000D6E89467B7">
+			<name>19/154, Kozhithayil South, South Trippanachi, Kozhithayi, Kerala 673641, India</name>
+			<description><![CDATA[<div><b>name</b>: 19/154, Kozhithayil South, South Trippanachi, Kozhithayi, Kerala 673641, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_076BDC728442F65CFAC0</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">19/154, Kozhithayil South, South Trippanachi, Kozhithayi, Kerala 673641, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.0422083,11.1496108,0</coordinates>
+			</Point>
+		</Placemark>
+		<Placemark id="341d42aa_5D6000D6E8920D11">
+			<name>M ( PT, Dr. Sharon, amlp school, Olamathil, Cheruputhoor, Mongam, Kerala 673642, India</name>
+			<description><![CDATA[<div><b>name</b>: M ( PT, Dr. Sharon, amlp school, Olamathil, Cheruputhoor, Mongam, Kerala 673642, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_0070BDE8AD42F65CFAC3</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">M ( PT, Dr. Sharon, amlp school, Olamathil, Cheruputhoor, Mongam, Kerala 673642, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.0414782,11.1448694,0</coordinates>
+			</Point>
+		</Placemark>
+		<Placemark id="341d42aa_5D6000D6E92DAD9D">
+			<name>523W+6R8, Olamathil, Cheruputhoor, Kerala 673642, India</name>
+			<description><![CDATA[<div><b>name</b>: 523W+6R8, Olamathil, Cheruputhoor, Kerala 673642, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_210118359342F65CFAC3</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">523W+6R8, Olamathil, Cheruputhoor, Kerala 673642, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.0465975,11.1532672,0</coordinates>
+			</Point>
+		</Placemark>
+		<Placemark id="341d42aa_5D6000EB6FABAEF0">
+			<name>523V+RQ, Kozhithayi, Kerala 673641, India</name>
+			<description><![CDATA[<div><b>name</b>: 523V+RQ, Kozhithayi, Kerala 673641, India</div><div><b>description</b>: <i>empty</i></div>]]></description>
+			<styleUrl>#__managed_style_349D1A11AD42F65CFAC3</styleUrl>
+			<ExtendedData>
+				<SchemaData schemaUrl="#__managed_schema">
+					<SimpleData name="str:bmFtZQ==">523V+RQ, Kozhithayi, Kerala 673641, India</SimpleData>
+				</SchemaData>
+			</ExtendedData>
+			<Point>
+				<coordinates>76.04544850000001,11.1544003,0</coordinates>
+			</Point>
+		</Placemark>
+	</Folder>
+	<Folder id="341d42aa_5">
+		<name>Untitled layer</name>
+		<open>1</open>
+		<styleUrl>#__managed_style_268A3DFA1D42F65CFAC1</styleUrl>
+	</Folder>
+</Document>
+</kml>

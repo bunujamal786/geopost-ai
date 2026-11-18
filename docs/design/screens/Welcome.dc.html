@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Welcome</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a.btn-dark:hover{background:#000000}
+a.btn-line:hover{background:#F1EDE5}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FAF8F4; color: #1A1A18; font-family: 'Inter', system-ui, sans-serif; padding: 28px 24px 24px; display: flex; flex-direction: column">
+
+  <div style="display: flex; align-items: center; gap: 8px; height: 24px">
+    <span style="width: 7px; height: 7px; border-radius: 4px; background: #C93D1B"></span>
+    <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.22em">GEOPOST</span>
+  </div>
+
+  <svg role="img" aria-label="Illustration of a house with a dotted path from the lane to its gate and a pin at the entrance" style="margin-top: 26px; display: block" width="342" height="250" viewBox="0 0 342 250">
+    <rect x="0.5" y="0.5" width="341" height="249" rx="28" fill="#F1EDE5" stroke="#DDD8CE"/>
+    <g fill="none" stroke-linecap="round">
+      <path d="M-10 196 C 80 176 170 188 352 150" stroke="#DDD8CE" stroke-width="17"/>
+      <path d="M-10 196 C 80 176 170 188 352 150" stroke="#FFFFFF" stroke-width="14"/>
+      <path d="M118 183 C 130 160 160 150 190 142" stroke="#141413" stroke-width="3" stroke-dasharray="0.5 8"/>
+    </g>
+    <g fill="#FFFFFF" stroke="#1A1A18" stroke-width="2" stroke-linejoin="round">
+      <path d="M150 128 V74 L214 36 L278 74 V128 Z"/>
+    </g>
+    <path d="M214 36 L278 74 M214 36 L150 74" fill="none" stroke="#1A1A18" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="198" y="94" width="32" height="34" rx="4" fill="#F1EDE5" stroke="#1A1A18" stroke-width="2"/>
+    <rect x="164" y="88" width="20" height="18" rx="3" fill="#F1EDE5" stroke="#1A1A18" stroke-width="2"/>
+    <rect x="244" y="88" width="20" height="18" rx="3" fill="#F1EDE5" stroke="#1A1A18" stroke-width="2"/>
+    <circle cx="190" cy="142" r="20" fill="#C93D1B" fill-opacity="0.16"/>
+    <circle cx="190" cy="142" r="8" fill="#C93D1B" stroke="#FFFFFF" stroke-width="3"/>
+    <circle cx="118" cy="183" r="6" fill="#141413" stroke="#FFFFFF" stroke-width="3"/>
+  </svg>
+
+  <div style="margin-top: 26px; font-size: 11px; font-weight: 500; letter-spacing: 0.16em; color: #6B675F">POSTAL ADDRESS INTELLIGENCE</div>
+  <h1 style="margin: 10px 0 0; font-family: 'Newsreader', Georgia, serif; font-size: 42px; font-weight: 400; line-height: 1.06; letter-spacing: -0.02em">Every home, found at the right door.</h1>
+  <p style="margin: 12px 0 0; font-size: 15px; line-height: 1.5; color: #6B675F">Register your house once. Delivery partners reach your entrance, and your location stays private.</p>
+
+  <div style="margin-top: auto; display: flex; flex-direction: column; gap: 12px">
+    <a class="btn-dark" href="RegAddress.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 28px; background: #141413; color: #FFFFFF; font-size: 16px; font-weight: 500; text-decoration: none">Register your home</a>
+    <a class="btn-line" href="Login.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; box-sizing: border-box; border-radius: 28px; border: 1.5px solid #141413; color: #141413; font-size: 16px; font-weight: 500; text-decoration: none">Log in</a>
+    <p style="margin: 4px 0 0; text-align: center; font-size: 12.5px; color: #6B675F">Pilot area · Mongam, Manjeri, Malappuram</p>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

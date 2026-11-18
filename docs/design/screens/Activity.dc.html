@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Access activity</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a.round:hover{background:#F1EDE5}
+button.pill:hover{background:#F1EDE5}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FAF8F4; color: #1A1A18; font-family: 'Inter', system-ui, sans-serif; padding: 20px 20px 28px; display: flex; flex-direction: column">
+
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 44px">
+    <a class="round" href="Household.dc.html" aria-label="Back to household" style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #DDD8CE; background: #FFFFFF; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A1A18" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </a>
+    <div style="display: flex; align-items: center; gap: 8px">
+      <span style="width: 7px; height: 7px; border-radius: 4px; background: #C93D1B"></span>
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.22em">GEOPOST</span>
+    </div>
+    <div style="width: 44px"></div>
+  </div>
+
+  <h1 style="margin: 22px 0 0; font-family: 'Newsreader', Georgia, serif; font-size: 38px; font-weight: 400; line-height: 1.05; letter-spacing: -0.02em">Access activity</h1>
+  <p style="margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: #6B675F">See who opened your house ID or entrance, and cut off access any time.</p>
+
+  <div style="margin-top: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #FFFFFF; border: 1px solid #DDD8CE; border-radius: 20px; padding: 14px 16px">
+    <div>
+      <div style="font-size: 15px; font-weight: 500">{{ activeLine }}</div>
+      <div style="margin-top: 2px; font-size: 12.5px; color: #6B675F">Delivery partner, expires in 23 hours</div>
+    </div>
+    <button class="pill" onClick="{{ revokeAll }}" style="flex: none; height: 44px; padding: 0 18px; border-radius: 22px; border: 1.5px solid #141413; background: transparent; color: #141413; font-family: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer">{{ revokeWord }}</button>
+  </div>
+
+  <div style="margin-top: 16px; background: #FFFFFF; border: 1px solid #DDD8CE; border-radius: 24px; padding: 6px 18px 10px">
+    <sc-for list="{{rows}}" as="e" hint-placeholder-count="6">
+      <div>
+        <sc-if value="{{ e.isHeader }}" hint-placeholder-val="{{ false }}">
+          <div style="padding-top: 14px; font-size: 11px; font-weight: 500; letter-spacing: 0.16em; color: #6B675F">{{ e.title }}</div>
+        </sc-if>
+        <sc-if value="{{ e.isEvent }}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: {{ e.divider }}">
+            <span style="flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 5px; background: {{ e.dot }}"></span>
+            <div style="flex: 1; min-width: 0">
+              <div style="font-size: 14.5px; font-weight: 500; line-height: 1.35">{{ e.title }}</div>
+              <div style="margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: #6B675F">{{ e.meta }}</div>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="margin-top: auto; padding-top: 16px; display: flex; align-items: flex-start; gap: 8px">
+    <svg aria-hidden="true" style="flex: none; margin-top: 1px" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C93D1B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>
+    <p style="margin: 0; font-size: 12.5px; line-height: 1.45; color: #6B675F">Every view of your entrance is logged. Coordinates are never shown in this list.</p>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { revoked: false };
+}
+renderVals() {
+const revoked = this.state.revoked;
+const raw = [
+{ header: 'TODAY' },
+{ title: revoked ? 'Delivery link revoked by you' : 'Delivery partner opened the entrance', meta: '10:42 · ' + (revoked ? 'Access ended' : 'Link still active'), dot: revoked ? '#8A857B' : '#1D5F34' },
+{ title: 'Sameera Rashid viewed the House ID', meta: '09:15 · Household member', dot: '#8A857B' },
+{ header: 'YESTERDAY' },
+{ title: 'Invite sent to Moideen Haji', meta: '20:05 · Waiting for him to accept', dot: '#8A857B' },
+{ title: 'Delivery link expired', meta: '18:30 · 24 hour link ended on its own', dot: '#8A857B' }
+];
+const rows = raw.map((r, i) => r.header
+? { isHeader: true, isEvent: false, title: r.header }
+: { isHeader: false, isEvent: true, title: r.title, meta: r.meta, dot: r.dot, divider: (raw[i - 1] && raw[i - 1].header) ? 'none' : '1px solid #EEE9DF' });
+return {
+rows,
+activeLine: revoked ? 'No active links' : '1 active link',
+revokeWord: revoked ? 'Revoked' : 'Revoke all',
+revokeAll: () => this.setState({ revoked: true })
+};
+}
+}
+</script>
+</body>
+</html>
