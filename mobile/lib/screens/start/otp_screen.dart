@@ -246,10 +246,9 @@ class _CodeBoxes extends StatelessWidget {
                       child: FittedBox(
                         child: Text(
                           i < code.length ? code[i] : '',
-                          style: GeoText.input.copyWith(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w500,
-                          ),
+                          style: GeoText.input
+                              .withWeight(FontWeight.w500)
+                              .copyWith(fontSize: 24),
                         ),
                       ),
                     ),

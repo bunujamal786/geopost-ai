@@ -62,6 +62,18 @@ void main() {
           expect(find.text('Welcome home'), findsOneWidget);
         case 'Otp':
           expect(find.text('Check your messages'), findsOneWidget);
+        case 'Home':
+          expect(find.text('YOUR HOUSE'), findsOneWidget);
+        case 'Notifications':
+          expect(find.text('Mark all read'), findsOneWidget);
+        case 'Main':
+          expect(find.text('DIGITAL HOUSE ID'), findsOneWidget);
+        case 'Share':
+          expect(find.text('WHO IS IT FOR'), findsOneWidget);
+        case 'Navigate':
+          expect(find.text('Start navigation'), findsOneWidget);
+        case 'Photo':
+          expect(find.text('Help them find you'), findsOneWidget);
         case 'RegAddress':
           // Existing registration flow until build step 5.
           expect(find.text('Citizen Registration'), findsOneWidget);
@@ -83,41 +95,41 @@ void main() {
     _tallView(tester);
     await _open(tester, AppRoutes.home);
 
-    for (final (tab, title) in [
-      ('My ID', 'House ID card'),
-      ('Household', 'Household'),
-      ('Settings', 'Settings'),
-      ('Home', 'Home'),
-    ]) {
+    Future<void> tab(String label) async {
       await tester.tap(find.descendant(
         of: find.byType(NavigationBar),
-        matching: find.text(tab),
+        matching: find.text(label),
       ));
       await tester.pumpAndSettle();
-      expect(find.textContaining('PLACEHOLDER'), findsOneWidget);
-      expect(
-        find.descendant(of: find.byType(Semantics), matching: find.text(title)),
-        findsWidgets,
-      );
+    }
+
+    for (final (label, marker) in [
+      ('My ID', 'DIGITAL HOUSE ID'),
+      ('Household', 'PLACEHOLDER · BUILT IN STEP 6'),
+      ('Settings', 'PLACEHOLDER · BUILT IN STEP 6'),
+      ('Home', 'YOUR HOUSE'),
+    ]) {
+      await tab(label);
+      expect(find.text(marker), findsOneWidget, reason: label);
     }
 
     // Open Share inside My ID, switch away and back: Share is still shown.
-    await tester.tap(find.text('My ID'));
+    await tab('My ID');
+    final share = find.widgetWithText(FilledButton, 'Share securely');
+    await tester.ensureVisible(share);
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('Go to Share securely'));
+    await tester.tap(share);
     await tester.pumpAndSettle();
-    expect(find.text('Share securely'), findsOneWidget);
+    expect(find.text('WHO IS IT FOR'), findsOneWidget);
 
-    await tester.tap(find.text('Home'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('My ID'));
-    await tester.pumpAndSettle();
-    expect(find.text('Share securely'), findsOneWidget);
+    await tab('Home');
+    await tab('My ID');
+    expect(find.text('WHO IS IT FOR'), findsOneWidget);
 
     // Back returns to the House ID card.
-    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.tap(find.bySemanticsLabel('Back to House ID'));
     await tester.pumpAndSettle();
-    expect(find.text('House ID card'), findsWidgets);
+    expect(find.text('DIGITAL HOUSE ID'), findsOneWidget);
   });
 
   testWidgets('Register your home opens the existing registration and back returns', (

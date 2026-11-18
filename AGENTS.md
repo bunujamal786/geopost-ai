@@ -136,6 +136,18 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - **Fixed during build:** the hidden OTP input was excluded from the accessibility tree by `Opacity(0)`; now `alwaysIncludeSemantics: true`.
 - **NOT TESTED:** Otp screen on the emulator; keyboard/SMS-code autofill on a device; TalkBack; real phone; iOS.
 
+## UI build Step 4 — Home, House ID, Share, Navigate, Photo, Notifications (2026-11-18)
+
+- **Branch:** `step-4-home-id` (not pushed). Backups: `backups/2026-11-18-step4-home-before-edit/`.
+- **Package added:** `qr_flutter ^4.1.0` (BSD-3; brings `qr 3.0.3`), draws the QR offline.
+- **Added:** `mobile/lib/screens/home/{home,house_id,share,navigate,photo,notifications}_screen.dart`, `home_widgets.dart`; `mobile/lib/data/house_repository.dart` (`HouseRepository`, models, `LandmarkRules`); `mobile/lib/maps/osm_tiles.dart` (same tile URL/app ID as the picker; picker unchanged); `mobile/test/home_screens_test.dart` (40 tests).
+- **Demo data:** all in `demo_data.dart` (`DemoHouseRepository`, in memory). QR payload is an opaque random token `gpt1_demo_…` only — no ID, name, address or coordinates (tested). Demo entrance = rounded vertex-average centre of the pilot polygon (11.1477, 76.0447), not a KML point record; used only to place the Navigate pin, never shown as text (tested on all six routes). Share never creates a link; Start navigation and Take a photo say they are not connected (visible demo notices).
+- **Navigate:** OSM tiles, visible "© OpenStreetMap contributors", pilot boundary from the KML, zoom 15–18, no rotation, no prefetch. Entrance labelled "Entrance confirmed by the resident" (never as GPS).
+- **Design deviations:** Notifications unread dots are ink, not coral (coral-twice rule); a 48 px notifications bell was added on Home (no entry point in the design); House ID "More options" opens Photo and landmarks / Copy House ID; House ID has no Back (it is a tab root).
+- **Fixes to earlier steps:** `withWeight()` helper — `copyWith(fontWeight:)` did not change the rendered variable-font weight (Login "Register your home", OTP digits, +91, wordmark suffix were affected); `ScreenScaffold` header gave the wordmark only half the free space (overflow with two trailing buttons).
+- **Results:** `flutter test` 140/140 PASS. `flutter analyze`: only the 2 pre-existing `unnecessary_underscores` infos. Emulator (Pixel_7): Home, House ID, Share, Navigate render with Newsreader/Inter; OSM tiles load; no crash. On this screen size the House ID Navigate button and Share's Create button need a scroll.
+- **NOT TESTED:** Photo and Notifications on the emulator; QR scanning with a real scanner; TalkBack; real phone; iOS.
+
 ## Development roadmap (Stages 1–10)
 
 | Stage | Scope | Status |

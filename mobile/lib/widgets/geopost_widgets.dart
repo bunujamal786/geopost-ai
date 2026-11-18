@@ -28,15 +28,22 @@ class WordmarkDot extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Text('GEOPOST', style: GeoText.wordmark),
+          Flexible(
+            child: Text(
+              'GEOPOST',
+              style: GeoText.wordmark,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.fade,
+            ),
+          ),
           if (suffix != null) ...[
             const SizedBox(width: 8),
             Flexible(
               child: Text(
                 suffix!,
                 overflow: TextOverflow.ellipsis,
-                style: GeoText.wordmark.copyWith(
-                  fontWeight: FontWeight.w400,
+                style: GeoText.wordmark.withWeight(FontWeight.w400).copyWith(
                   letterSpacing: 0.04 * 12,
                   color: GeoColors.grey,
                 ),
@@ -390,8 +397,16 @@ class ScreenScaffold extends StatelessWidget {
       child: onBack == null
           ? Row(
               children: [
-                if (showWordmark) const Flexible(child: WordmarkDot()),
-                const Spacer(),
+                // The wordmark takes all space left by [trailing] (a
+                // Flexible + Spacer pair would split it in half).
+                Expanded(
+                  child: showWordmark
+                      ? const Align(
+                          alignment: Alignment.centerLeft,
+                          child: WordmarkDot(),
+                        )
+                      : const SizedBox.shrink(),
+                ),
                 ?trailing,
               ],
             )

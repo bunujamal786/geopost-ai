@@ -6,7 +6,10 @@
 // Nothing here is sent anywhere, stored on disk or logged.
 // =====================================================================
 
+import 'package:latlong2/latlong.dart';
+
 import 'auth_repository.dart';
+import 'house_repository.dart';
 
 /// Demo sign-in. Accepts any valid-format mobile number, any non-empty
 /// password and any 6-digit code. No account is checked and no SMS is sent.
@@ -67,4 +70,111 @@ abstract final class DemoCopy {
       'No account is checked and no code is sent. '
       'Any valid mobile number, any password and any 6 digits will work.';
   static const unavailable = 'Not available in the demo.';
+  static const shareNotCreated =
+      'Demo: no link was created. Secure sharing needs the backend.';
+  static const navigationUnavailable =
+      'Demo: turn-by-turn directions are not connected yet.';
+  static const cameraUnavailable = 'Demo: the camera is not connected yet.';
+}
+
+/// Fictional resident shown on Home ("Good morning, Rashid").
+abstract final class DemoResident {
+  static const firstName = 'Rashid';
+  static const initials = 'RA';
+}
+
+/// Fictional house from the approved design.
+///
+/// The QR token is random characters with no meaning (generated once with a
+/// cryptographic random source). It holds no coordinates, address, name or
+/// House ID.
+///
+/// The entrance point is the vertex-average centre of the Manjeri–Mongam
+/// pilot polygon, rounded. It is not a real house or a KML point record; it
+/// only places the demo pin on the Navigate map and is never shown as text.
+const demoHouse = HouseSummary(
+  name: 'Rose Cottage',
+  shortAddress: 'Kozhithai Road, Mongam, Manjeri',
+  fullAddress: 'Kozhithai Road, Mongam, Manjeri, Malappuram, Kerala 676121',
+  houseId: 'GP-7K4-92M-Q31',
+  qrToken: 'gpt1_demo_dg6BPpp1RMPJVnfuqm8gvUcE',
+  reviewedByPilotTeam: true,
+  entranceSource: EntranceSource.residentConfirmed,
+  entrance: LatLng(11.1477, 76.0447),
+  householdCount: 4,
+  activeLinks: 1,
+);
+
+const demoLandmarks = ['India Post, Olamathil', 'Blue gate', 'Opposite the mosque'];
+
+const demoNotifications = [
+  HouseNotification(
+    id: 'n1',
+    title: 'Delivery partner opened your entrance',
+    body: 'Link for Rose Cottage, valid until tomorrow 10:42.',
+    when: '10:42',
+    unread: true,
+  ),
+  HouseNotification(
+    id: 'n2',
+    title: 'Moideen Haji has not accepted yet',
+    body: 'Invite sent yesterday. Resend it if needed.',
+    when: 'Mon',
+    unread: true,
+  ),
+  HouseNotification(
+    id: 'n3',
+    title: 'Your House ID was verified',
+    body: 'The pilot team reviewed Rose Cottage.',
+    when: 'Sun',
+    unread: false,
+  ),
+  HouseNotification(
+    id: 'n4',
+    title: 'Delivery link expired',
+    body: 'The 24 hour link ended on its own.',
+    when: 'Sat',
+    unread: false,
+  ),
+];
+
+/// In-memory demo house. Changes (landmarks, read state) last until the app
+/// closes. Sharing always fails with a clear demo message.
+class DemoHouseRepository extends HouseRepository {
+  DemoHouseRepository({this.house = demoHouse});
+
+  @override
+  final HouseSummary house;
+  List<String> _landmarks = List.of(demoLandmarks);
+  List<HouseNotification> _notifications = List.of(demoNotifications);
+
+  @override
+  bool get isDemo => true;
+
+  @override
+  bool get hasEntrancePhoto => false;
+
+  @override
+  List<String> get landmarks => List.unmodifiable(_landmarks);
+
+  @override
+  Future<void> saveLandmarks(List<String> landmarks) async {
+    _landmarks = List.of(landmarks);
+    notifyListeners();
+  }
+
+  @override
+  List<HouseNotification> get notifications =>
+      List.unmodifiable(_notifications);
+
+  @override
+  Future<void> markAllNotificationsRead() async {
+    _notifications = [for (final n in _notifications) n.markRead()];
+    notifyListeners();
+  }
+
+  @override
+  Future<void> createShareLink(ShareRequest request) async {
+    throw const HouseUnavailableException(DemoCopy.shareNotCreated);
+  }
 }

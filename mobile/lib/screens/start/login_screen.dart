@@ -237,9 +237,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: () => context.push(AppRoutes.regAddress),
                   child: Text(
                     'Register your home',
-                    style: GeoText.label.copyWith(
+                    style: GeoText.label.withWeight(FontWeight.w600).copyWith(
                       fontSize: 14,
-                      fontWeight: FontWeight.w600,
                       decoration: TextDecoration.underline,
                     ),
                   ),
@@ -317,7 +316,7 @@ class MobileNumberField extends StatelessWidget {
           ),
           child: Text(
             '+91',
-            style: GeoText.input.copyWith(fontWeight: FontWeight.w500),
+            style: GeoText.input.withWeight(FontWeight.w500),
           ),
         ),
         prefixIconConstraints: const BoxConstraints(minHeight: 24),

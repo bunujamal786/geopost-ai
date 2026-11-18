@@ -191,7 +191,7 @@ void main() {
       await tester.enterText(_field('Enter your password'), 'anything');
       await _tapVisible(tester, find.text('Log in'));
       await tester.pumpAndSettle();
-      expect(find.text('House ID card'), findsWidgets);
+      expect(find.text('DIGITAL HOUSE ID'), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
     });
 

@@ -3,7 +3,14 @@ import 'package:go_router/go_router.dart';
 
 import '../data/auth_repository.dart';
 import '../data/demo_data.dart';
+import '../data/house_repository.dart';
 import '../main.dart' show RegistrationScreen;
+import '../screens/home/home_screen.dart';
+import '../screens/home/house_id_screen.dart';
+import '../screens/home/navigate_screen.dart';
+import '../screens/home/notifications_screen.dart';
+import '../screens/home/photo_screen.dart';
+import '../screens/home/share_screen.dart';
 import '../screens/start/login_screen.dart';
 import '../screens/start/otp_screen.dart';
 import '../screens/start/welcome_screen.dart';
@@ -25,13 +32,16 @@ GoRoute _placeholder(String path, String name, {List<RouteBase> routes = const [
 ///
 /// Until build step 5 replaces it, `/register/address` shows the existing
 /// RegistrationScreen (GPS capture + OSM map picker), so that flow is
-/// unchanged. Sign-in uses [auth]; by default the in-memory demo.
+/// unchanged. Sign-in uses [auth] and house data uses [house]; by default
+/// both are the in-memory demo (lib/data/demo_data.dart).
 GoRouter createRouter({
   String? initialLocation,
   bool includeDevRoutes = kDebugMode,
   AuthRepository? auth,
+  HouseRepository? house,
 }) {
   final authRepository = auth ?? DemoAuthRepository();
+  final houseRepository = house ?? DemoHouseRepository();
   return GoRouter(
     initialLocation: initialLocation,
     errorBuilder: (context, state) =>
@@ -79,16 +89,44 @@ GoRouter createRouter({
         builder: (context, state, shell) => AppShell(navigationShell: shell),
         branches: [
           StatefulShellBranch(routes: [
-            _placeholder(AppRoutes.home, 'Home', routes: [
-              _placeholder('notifications', 'Notifications'),
-            ]),
+            GoRoute(
+              path: AppRoutes.home,
+              name: 'Home',
+              builder: (context, state) => HomeScreen(repo: houseRepository),
+              routes: [
+                GoRoute(
+                  path: 'notifications',
+                  name: 'Notifications',
+                  builder: (context, state) =>
+                      NotificationsScreen(repo: houseRepository),
+                ),
+              ],
+            ),
           ]),
           StatefulShellBranch(routes: [
-            _placeholder(AppRoutes.houseId, 'Main', routes: [
-              _placeholder('share', 'Share'),
-              _placeholder('navigate', 'Navigate'),
-              _placeholder('photo', 'Photo'),
-            ]),
+            GoRoute(
+              path: AppRoutes.houseId,
+              name: 'Main',
+              builder: (context, state) => HouseIdScreen(repo: houseRepository),
+              routes: [
+                GoRoute(
+                  path: 'share',
+                  name: 'Share',
+                  builder: (context, state) => ShareScreen(repo: houseRepository),
+                ),
+                GoRoute(
+                  path: 'navigate',
+                  name: 'Navigate',
+                  builder: (context, state) =>
+                      NavigateScreen(repo: houseRepository),
+                ),
+                GoRoute(
+                  path: 'photo',
+                  name: 'Photo',
+                  builder: (context, state) => PhotoScreen(repo: houseRepository),
+                ),
+              ],
+            ),
           ]),
           StatefulShellBranch(routes: [
             _placeholder(AppRoutes.household, 'Household', routes: [

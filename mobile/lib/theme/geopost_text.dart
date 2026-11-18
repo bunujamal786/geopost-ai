@@ -38,6 +38,19 @@ TextStyle geoFont({
   );
 }
 
+extension GeoTextStyleWeight on TextStyle {
+  /// Changes weight on a bundled variable-font style. Use this instead of
+  /// `copyWith(fontWeight: …)`, which leaves the `wght` variation unchanged
+  /// so the rendered weight would not change.
+  TextStyle withWeight(FontWeight weight) => copyWith(
+    fontWeight: weight,
+    fontVariations: [
+      FontVariation.weight(weight.value.toDouble()),
+      ...?fontVariations?.where((v) => v.axis != 'wght'),
+    ],
+  );
+}
+
 /// Type scale taken from the design screens.
 abstract final class GeoText {
   /// Welcome headline: Newsreader 400, 42 / 1.06, -2 %.
