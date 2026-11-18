@@ -168,7 +168,11 @@ void main() {
         .pop(const LatLng(11.1002000, 76.1003000));
     await tester.pumpAndSettle();
     expect(find.text('Citizen Registration'), findsOneWidget);
-    expect(find.textContaining('11.1002000, 76.1003000'), findsOneWidget);
+    expect(
+      find.textContaining('Resident-confirmed entrance set on the map'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('11.1002000'), findsNothing);
   });
 
   testWidgets('unknown route shows not-found with a way back', (tester) async {

@@ -218,7 +218,6 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     }
 
     final locationCapture = _houseLocationCapture;
-    final confirmedEntrance = locationCapture.confirmedEntrance!;
 
     showDialog(
       context: context,
@@ -261,8 +260,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 reviewRow(
                   'Final resident-confirmed entrance (placed by the '
                   'resident; not a GPS fix)',
-                  '${confirmedEntrance.latitude.toStringAsFixed(7)}, '
-                      '${confirmedEntrance.longitude.toStringAsFixed(7)}',
+                  'Pin set on the map. Location saved (not shown: coordinates never appear in the app).',
                 ),
                 reviewRow(
                   'Entrance confirmation time',
@@ -312,8 +310,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     final status = gpsAccuracyStatus(reading.accuracyMeters);
     return reviewRow(
       title,
-      '${reading.latitude.toStringAsFixed(7)}, '
-          '${reading.longitude.toStringAsFixed(7)}\n'
+      'Location saved (not shown: coordinates never appear in the app).\n'
           'Accuracy: ±${reading.accuracyMeters.toStringAsFixed(1)} m '
           '(${status.label})\n'
           'Status: GPS captured; not independently verified.\n'
@@ -368,10 +365,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
             Text(description),
             if (reading != null) ...[
               const SizedBox(height: 10),
-              Text(
-                'Coordinates: ${reading.latitude.toStringAsFixed(7)}, '
-                '${reading.longitude.toStringAsFixed(7)}',
-              ),
+              const Text('Location saved (not shown: coordinates never appear in the app).'),
               Text(
                 'Accuracy: ±${reading.accuracyMeters.toStringAsFixed(1)} m '
                 '— ${accuracy!.label} (${accuracy.rangeLabel})',
@@ -571,9 +565,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     Text(
                       confirmedHouseLocation == null
                           ? 'No entrance pin confirmed yet.'
-                          : 'Resident-confirmed entrance (not a GPS fix): '
-                              '${confirmedHouseLocation!.latitude.toStringAsFixed(7)}, '
-                              '${confirmedHouseLocation!.longitude.toStringAsFixed(7)}\n'
+                          : 'Resident-confirmed entrance set on the map '
+                              '(not a GPS fix).\n'
                               'Confirmed at: '
                               '${_formatTimestamp(entranceConfirmationTimestamp!)}',
                     ),

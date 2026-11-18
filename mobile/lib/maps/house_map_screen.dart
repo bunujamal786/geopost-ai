@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
@@ -489,16 +488,7 @@ class _HouseMapScreenState extends State<HouseMapScreen> {
     }
   }
 
-  Future<void> _copyCoordinates() async {
-    final coordinates =
-        '${_selectedLocation.latitude.toStringAsFixed(7)}, '
-        '${_selectedLocation.longitude.toStringAsFixed(7)}';
-    await Clipboard.setData(ClipboardData(text: coordinates));
-    if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('House coordinates copied.')));
-  }
+
 
   Future<void> _showPilotPoints(KmlPilotData data) async {
     await showModalBottomSheet<void>(
@@ -903,11 +893,6 @@ class _HouseMapScreenState extends State<HouseMapScreen> {
                 ),
               ),
             ],
-            const SizedBox(height: 3),
-            Text('Latitude: ${_selectedLocation.latitude.toStringAsFixed(7)}'),
-            Text(
-              'Longitude: ${_selectedLocation.longitude.toStringAsFixed(7)}',
-            ),
             const SizedBox(height: 4),
             // Pin source: a hand-placed pin is never shown as a GPS fix.
             Text(
@@ -924,15 +909,7 @@ class _HouseMapScreenState extends State<HouseMapScreen> {
                 '${describeReading(_entranceGpsReading!)}',
                 style: const TextStyle(fontSize: 11.5, color: Colors.black54),
               ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                onPressed: _copyCoordinates,
-                icon: const Icon(Icons.copy, size: 16),
-                label: const Text('Copy coordinates'),
-              ),
-            ),
+            const SizedBox(height: 6),
             const Text(
               'Tap or long-press the map to place the entrance. To drag the '
               'red pin, enable Move entrance pin in the top bar. Pinch or use '

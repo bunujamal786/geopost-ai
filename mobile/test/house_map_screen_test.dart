@@ -72,10 +72,9 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
 
-    final latitudeLabel = tester
-        .widget<Text>(find.textContaining('Latitude: '))
-        .data!;
-    expect(latitudeLabel, isNot('Latitude: 11.1001000'));
+    expect(find.textContaining('Latitude'), findsNothing);
+    final tappedPin = _pinPoint(tester);
+    expect(tappedPin, isNot(initial));
 
     await tester.tap(find.byTooltip('Move entrance pin'));
     await tester.pump();
@@ -85,10 +84,7 @@ void main() {
     await tester.pump();
     await markerDrag.up();
     await tester.pump();
-    final draggedLatitude = tester
-        .widget<Text>(find.textContaining('Latitude: '))
-        .data!;
-    expect(draggedLatitude, isNot(latitudeLabel));
+    expect(_pinPoint(tester), isNot(tappedPin));
 
     await tester.tap(find.text('Confirm House Location'));
     await tester.pump();
@@ -98,3 +94,10 @@ void main() {
     expect(returnedEntrance!.latitude, isNot(initial.latitude));
   });
 }
+
+/// The entrance pin's position (coordinates are not shown as text).
+LatLng _pinPoint(WidgetTester tester) => tester
+    .widget<MarkerLayer>(find.byType(MarkerLayer))
+    .markers
+    .firstWhere((m) => m.key == const ValueKey<String>('selected-house-entrance'))
+    .point;

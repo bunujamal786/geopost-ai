@@ -159,14 +159,16 @@ void main() {
     await tester.ensureVisible(find.text('Capture Initial Location'));
     await tester.tap(find.text('Capture Initial Location'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('11.1000000, 76.1000000'), findsOneWidget);
+    // FLOW.md: coordinates are never shown in the UI.
+    expect(find.textContaining('11.1000000'), findsNothing);
+    expect(find.textContaining('Location saved (not shown'), findsOneWidget);
     expect(find.textContaining('±4.0 m — Excellent'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Capture Entrance GPS Location'));
     await tester.tap(find.text('Capture Entrance GPS Location'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('11.1000000, 76.1000000'), findsOneWidget);
-    expect(find.textContaining('11.1001000, 76.1001000'), findsOneWidget);
+    expect(find.textContaining('11.1001000'), findsNothing);
+    expect(find.textContaining('Location saved (not shown'), findsNWidgets(2));
     expect(find.textContaining('±12.0 m — Moderate'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Select or Adjust Entrance on Map'));
@@ -181,7 +183,11 @@ void main() {
         .state<NavigatorState>(find.byType(Navigator))
         .pop(const LatLng(11.1002000, 76.1003000));
     await tester.pumpAndSettle();
-    expect(find.textContaining('11.1002000, 76.1003000'), findsOneWidget);
+    expect(find.textContaining('11.1002000'), findsNothing);
+    expect(
+      find.textContaining('Resident-confirmed entrance set on the map'),
+      findsOneWidget,
+    );
 
     await tester.ensureVisible(find.text('Review Registration'));
     await tester.tap(find.text('Review Registration'));

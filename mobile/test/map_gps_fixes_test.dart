@@ -189,6 +189,9 @@ void main() {
       expect(options.initialCameraFit, isNull);
       expect(options.minZoom, OsmTiles.pickerMinZoom);
       expect(options.maxZoom, OsmTiles.maxZoom);
+      // FLOW.md: coordinates are never shown in the UI.
+      expect(find.text('Copy coordinates'), findsNothing);
+      expect(find.textContaining(RegExp(r'\d{1,3}\.\d{4,}')), findsNothing);
     });
 
     testWidgets('tile errors show a friendly banner; pin stays usable', (
@@ -201,11 +204,11 @@ void main() {
       await tester.pump();
       expect(find.text(OsmTiles.tilesFailedMessage), findsOneWidget);
 
-      final before = tester.widget<Text>(find.textContaining('Latitude: ')).data;
+      final before = _pinPoint(tester);
       final rect = tester.getRect(find.byType(FlutterMap));
       await tester.tapAt(rect.center + const Offset(30, 60));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(tester.widget<Text>(find.textContaining('Latitude: ')).data, isNot(before));
+      expect(_pinPoint(tester), isNot(before));
 
       await tester.tap(find.text('Retry'));
       await tester.pump();
@@ -266,3 +269,10 @@ void main() {
 /// Stand-in for the TileImage passed to errorTileCallback; the picker
 /// ignores the tile argument.
 class _FakeTile extends Fake implements TileImage {}
+
+/// The entrance pin's position (coordinates are not shown as text).
+LatLng _pinPoint(WidgetTester tester) => tester
+    .widget<MarkerLayer>(find.byType(MarkerLayer))
+    .markers
+    .firstWhere((m) => m.key == const ValueKey<String>('selected-house-entrance'))
+    .point;
