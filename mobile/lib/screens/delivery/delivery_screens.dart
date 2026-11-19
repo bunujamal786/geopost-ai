@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
@@ -362,6 +363,21 @@ class _LabelReadScreenState extends State<LabelReadScreen> {
     for (final f in LabelField.values) f: TextEditingController(text: _read.value(f)),
   };
 
+  /// Check fields the partner has edited (no longer amber).
+  final Set<LabelField> _edited = {};
+
+  @override
+  void initState() {
+    super.initState();
+    for (final f in LabelField.values) {
+      _c[f]!.addListener(() {
+        if (_c[f]!.text != _read.value(f) && !_edited.contains(f)) {
+          setState(() => _edited.add(f));
+        }
+      });
+    }
+  }
+
   @override
   void dispose() {
     for (final c in _c.values) {
@@ -369,6 +385,8 @@ class _LabelReadScreenState extends State<LabelReadScreen> {
     }
     super.dispose();
   }
+
+  bool _needsCheck(LabelField f) => _read.check.contains(f) && !_edited.contains(f);
 
   void _find() {
     final label = LabelFields(
@@ -383,25 +401,111 @@ class _LabelReadScreenState extends State<LabelReadScreen> {
     context.push(r.band == MatchBand.none ? AppRoutes.noMatch : AppRoutes.labelMatch);
   }
 
+  void _scanAgain() => context.canPop() ? context.pop() : context.go(AppRoutes.scanLabel);
+
+  Widget _field(LabelField f) {
+    final scanned = _read.value(f).isNotEmpty;
+    final check = _needsCheck(f);
+    final original = _read.original[f];
+    final amber = const OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(GeoRadii.field)),
+      borderSide: BorderSide(color: GeoColors.amberFg, width: 2),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(f.label, style: GeoText.label)),
+              if (_edited.contains(f) && _read.check.contains(f))
+                const ToneChip(label: 'Edited', tone: ChipTone.neutral, icon: Icons.edit_outlined)
+              else if (check)
+                const ToneChip(label: 'Check', tone: ChipTone.amber, icon: Icons.warning_amber_rounded)
+              else if (scanned)
+                const ToneChip(label: 'High', tone: ChipTone.green, icon: Icons.check),
+            ],
+          ),
+          const SizedBox(height: 6),
+          TextField(
+            key: ValueKey('label-${f.name}'),
+            controller: _c[f],
+            style: GeoText.input,
+            keyboardType: f == LabelField.phone || f == LabelField.pin ? TextInputType.number : TextInputType.text,
+            inputFormatters: switch (f) {
+              LabelField.phone => [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+              LabelField.pin => [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+              _ => null,
+            },
+            decoration: InputDecoration(
+              hintText: switch (f) {
+                LabelField.name => 'Name on the label',
+                LabelField.house => 'House name',
+                LabelField.area => 'Road, area or landmark',
+                LabelField.pin => '6 digits',
+                LabelField.phone => 'Last 4 digits only',
+              },
+              enabledBorder: check ? amber : null,
+              focusedBorder: check ? amber : null,
+            ),
+          ),
+          if (original != null) ...[
+            const SizedBox(height: 4),
+            Text('Label says: $original', style: GeoText.note),
+          ] else if (f == LabelField.phone) ...[
+            const SizedBox(height: 4),
+            Text('Only the last 4 digits are read. Full numbers are never shown.', style: GeoText.note),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final scanned = !_read.isEmpty;
+    final checks = LabelField.values.where(_needsCheck).length;
+    final clear = _read.clearCount;
+    final line = !scanned
+        ? 'Type what the label says.'
+        : checks == 0
+        ? 'Everything looks clear. Find the house.'
+        : checks == 1
+        ? 'Fix only the yellow one.'
+        : 'Fix only the yellow ones.';
     return ScreenScaffold(
-      onBack: () => context.canPop() ? context.pop() : context.go(AppRoutes.scanLabel),
+      onBack: _scanAgain,
       backLabel: 'Back to camera',
       fillViewport: true,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (scanned)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ToneChip(
+                label: '$clear of 5 clear',
+                tone: clear == 5 ? ChipTone.green : ChipTone.amber,
+                icon: clear == 5 ? Icons.check : Icons.warning_amber_rounded,
+              ),
+            ),
+          const SizedBox(height: 10),
           Semantics(header: true, child: Text('Check what we read', style: GeoText.headline.copyWith(fontSize: 34))),
-          const SizedBox(height: 14),
-          for (final f in LabelField.values) ...[
-            Text(f.label, style: GeoText.label),
-            const SizedBox(height: 6),
-            TextField(controller: _c[f], style: GeoText.input),
-            const SizedBox(height: 12),
-          ],
+          const SizedBox(height: 4),
+          Text(line, style: GeoText.bodyGrey.copyWith(fontSize: 15)),
+          const SizedBox(height: 16),
+          for (final f in LabelField.values) _field(f),
           const Spacer(),
-          PrimaryPillButton(label: 'Find the house', icon: Icons.search, onPressed: _find),
+          const SizedBox(height: 8),
+          PrimaryPillButton(
+            label: 'Find the house',
+            icon: Icons.search,
+            height: GeoSizes.mainButtonHeight,
+            onPressed: _find,
+          ),
+          const SizedBox(height: 12),
+          OutlinePillButton(label: 'Scan again', icon: Icons.document_scanner_outlined, onPressed: _scanAgain),
         ],
       ),
     );
