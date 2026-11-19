@@ -186,6 +186,14 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - `AdminRepository` + `DemoAdminRepository`; `AdminQueueScreen` (`/admin`) and `AdminAuditScreen` (`/admin/audit`), responsive (side nav >= 900 px, stacked below), clearly marked "ADMIN · PILOT TEAM · DEMO (no reviewer sign-in yet)". Approve is worded "Approve as reviewed" with "does not prove property ownership"; Ask to retake; both write audit entries. Audit log filters (all / entrance views / admin actions / changes); no coordinates anywhere (pin-vs-GPS shown as rounded metres).
 - Not linked from the resident or delivery screens (pilot-team web later); reachable by route and the debug screen index.
 
+## S23 feedback fixes (2026-11-19, branch `full-structure`)
+
+- **Search cause (from code; S23 logs not available):** the app called `http://10.0.2.2:8000` (emulator-only alias for the Mac), so on a real phone it could not connect; no backend was running; the error was swallowed. **Fix (`5d4679a`):** `NominatimClient` (OSM Nominatim over HTTPS, app User-Agent, max 1 request/s shared with the road lookup, in-memory cache, typed failures, no key). Search on submit only (Nominatim policy forbids search-as-you-type). Messages: "No result found" / "Search failed. Move the map instead." Debug logs show only the error type. Live check: "OLAMATHIL" returns 3 results. `geocoding_backend.dart` is kept but no longer used by the router.
+- **No road on the map (`76192b4`):** road lookup now via Nominatim; at the pilot centre OSM has no road/village (chip "Road name not on the map here"); registration completes with only a house name. Nominatim returned PIN 676500 at the pilot centre (design says 676121) — pre-filled PINs must be checked.
+- **Satellite (`06ffdb2`):** Esri terms checked first: free ArcGIS Location Platform tier without a card (~2M tiles per billing cycle, then usage stops; account stays active with use in the last 12 months); commercial-use terms not fully clear publicly. Owner chose key-optional. Toggle on RegPin only when `ESRI_API_KEY` is given at build time (`flutter run --dart-define-from-file=.env`, `mobile/.env` gitignored); key sent in `X-Esri-Authorization` header, never in URLs/code/logs; Esri credit shown. OSM stays default. No Google Maps.
+- **Household:** already built in Part C (`86a6423`); the S23 was running an older build.
+- **NOT TESTED on the S23:** all of the above.
+
 ## Development roadmap (Stages 1–10)
 
 | Stage | Scope | Status |
