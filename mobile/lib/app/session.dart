@@ -1,0 +1,60 @@
+import 'package:flutter/foundation.dart';
+
+enum AppLanguage { english, malayalam }
+
+/// In-memory app session (demo; no backend). Drives the FLOW.md order:
+/// Welcome -> Login/Otp -> Consent -> HomeNew (not registered, no tabs)
+/// -> registration -> tabs (registered).
+class AppSession extends ChangeNotifier {
+  AppSession({
+    this._consentGiven = false,
+    this._registered = false,
+    this._language = AppLanguage.english,
+  });
+
+  /// A session that has already consented and registered (tests, demos of
+  /// the registered tabs).
+  factory AppSession.registeredDemo() =>
+      AppSession(consentGiven: true, registered: true);
+
+  bool _consentGiven;
+  bool _registered;
+  AppLanguage _language;
+
+  /// The single consent (Consent screen): store the house location and let
+  /// an assigned delivery partner see the entrance and open directions.
+  /// Withdrawable later in Settings > Privacy.
+  bool get consentGiven => _consentGiven;
+
+  /// True once a House ID has been issued.
+  bool get registered => _registered;
+
+  AppLanguage get language => _language;
+
+  void giveConsent() {
+    _consentGiven = true;
+    notifyListeners();
+  }
+
+  void withdrawConsent() {
+    _consentGiven = false;
+    notifyListeners();
+  }
+
+  void markRegistered() {
+    _registered = true;
+    notifyListeners();
+  }
+
+  void setLanguage(AppLanguage language) {
+    if (language == _language) return;
+    _language = language;
+    notifyListeners();
+  }
+
+  void signOut() {
+    _consentGiven = false;
+    _registered = false;
+    notifyListeners();
+  }
+}

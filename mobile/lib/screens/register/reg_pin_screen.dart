@@ -1,0 +1,537 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
+
+import '../../app/routes.dart';
+import '../../data/registration_repository.dart';
+import '../../location/location_capture.dart';
+import '../../maps/osm_tiles.dart';
+import '../../theme/geopost_text.dart';
+import '../../theme/geopost_tokens.dart';
+import '../../widgets/geopost_widgets.dart';
+import '../start/consent_screen.dart';
+import 'reg_widgets.dart';
+
+/// Step 2 of 4: entrance pin (docs/design/screens/RegPin.dc.html and the
+/// FLOW.md "Map and navigation standard"): the pin stays fixed at the centre
+/// and the resident moves the map under it. The map centre at "Confirm
+/// entrance" becomes the resident-confirmed entrance. Coordinates are never
+/// shown.
+class RegPinScreen extends StatefulWidget {
+  const RegPinScreen({
+    super.key,
+    required this.registration,
+    required this.locationService,
+    required this.search,
+    required this.reverse,
+    this.editing = false,
+  });
+
+  final RegistrationRepository registration;
+  final LocationCaptureService locationService;
+  final AddressSearch search;
+  final ReverseGeocoder reverse;
+  final bool editing;
+
+  static const minZoom = 12.0;
+  static const maxZoom = 19.0; // street level
+  static const searchPause = Duration(milliseconds: 600);
+  static const lookupPause = Duration(milliseconds: 1100); // <= 1 request/s
+
+  @override
+  State<RegPinScreen> createState() => _RegPinScreenState();
+}
+
+class _RegPinScreenState extends State<RegPinScreen> {
+  final _map = MapController();
+  final _searchField = TextEditingController();
+  Timer? _searchTimer;
+  Timer? _lookupTimer;
+  int _lookupId = 0;
+  List<PlaceResult> _results = const [];
+  String? _searchError;
+  bool _searching = false;
+  bool _locating = false;
+  bool _placedMyself = false;
+  bool _tilesFailing = false;
+  int _tileGeneration = 0;
+  PlaceAddress? _chip;
+  late LatLng _centre;
+
+  RegistrationDraft get _draft => widget.registration.draft;
+
+  @override
+  void initState() {
+    super.initState();
+    _centre = _draft.confirmedEntrance ??
+        _draft.entranceReading?.latLng ??
+        _draft.insideReading?.latLng ??
+        OsmTiles.pilotAreaCentre;
+    _scheduleLookup();
+  }
+
+  @override
+  void dispose() {
+    _searchTimer?.cancel();
+    _lookupTimer?.cancel();
+    _searchField.dispose();
+    _map.dispose();
+    super.dispose();
+  }
+
+  void _onMapMoved(MapCamera camera, bool hasGesture) {
+    _centre = camera.center;
+    if (hasGesture && _placedMyself) setState(() => _placedMyself = false);
+    _scheduleLookup();
+  }
+
+  void _scheduleLookup() {
+    _lookupTimer?.cancel();
+    _lookupTimer = Timer(RegPinScreen.lookupPause, () async {
+      final id = ++_lookupId;
+      final address = await widget.reverse.lookup(_centre);
+      if (mounted && id == _lookupId) setState(() => _chip = address);
+    });
+  }
+
+  void _onSearchChanged(String value) {
+    _searchTimer?.cancel();
+    if (value.trim().length < 3) {
+      setState(() => _results = const []);
+      return;
+    }
+    _searchTimer = Timer(RegPinScreen.searchPause, _runSearch);
+  }
+
+  Future<void> _runSearch() async {
+    _searchTimer?.cancel();
+    final query = _searchField.text.trim();
+    if (query.length < 3) return;
+    setState(() {
+      _searching = true;
+      _searchError = null;
+    });
+    try {
+      final results = await widget.search.search(query);
+      if (!mounted) return;
+      setState(() {
+        _results = results;
+        if (results.isEmpty) _searchError = 'No places found. Try a road or landmark.';
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _searchError = 'Search is not available right now. Move the map instead.');
+      }
+    } finally {
+      if (mounted) setState(() => _searching = false);
+    }
+  }
+
+  void _pickResult(PlaceResult result) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _results = const [];
+      _searchError = null;
+      _placedMyself = false;
+      _searchField.text = result.label;
+    });
+    _move(result.point, 18);
+  }
+
+  void _move(LatLng point, double zoom) {
+    _centre = point;
+    _map.move(point, zoom);
+    _scheduleLookup();
+  }
+
+  void _zoom(double delta) {
+    final camera = _map.camera;
+    _map.move(
+      camera.center,
+      (camera.zoom + delta).clamp(RegPinScreen.minZoom, RegPinScreen.maxZoom),
+    );
+  }
+
+  Future<void> _centreOnMe() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    try {
+      final reading = await widget.locationService.capture();
+      if (!mounted) return;
+      setState(() => _placedMyself = false);
+      _move(reading.latLng, 18);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('Centred on your location: ${describeReading(reading)}.')));
+    } on LocationCaptureException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  void _confirm() {
+    final point = _centre;
+    widget.registration.update((d) {
+      d.confirmedEntrance = point;
+      d.confirmedAt = DateTime.now().toUtc();
+    });
+    if (widget.editing && context.canPop()) {
+      context.pop();
+    } else {
+      context.push(AppRoutes.regAddress);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final topInset = MediaQuery.paddingOf(context).top;
+    return Scaffold(
+      backgroundColor: GeoColors.paper,
+      body: Column(
+        children: [
+          Expanded(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: Semantics(
+                    label: 'Map. Move it so the centre pin sits on your entrance.',
+                    child: FlutterMap(
+                      mapController: _map,
+                      options: MapOptions(
+                        initialCenter: _centre,
+                        initialZoom: 18,
+                        minZoom: RegPinScreen.minZoom,
+                        maxZoom: RegPinScreen.maxZoom,
+                        backgroundColor: const Color(0xFFEFEBE3),
+                        interactionOptions: const InteractionOptions(
+                          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                        ),
+                        onPositionChanged: _onMapMoved,
+                      ),
+                      children: [
+                        TileLayer(
+                          key: ValueKey<int>(_tileGeneration),
+                          urlTemplate: OsmTiles.urlTemplate,
+                          userAgentPackageName: OsmTiles.userAgentPackageName,
+                          errorTileCallback: (tile, error, stack) {
+                            if (!_tilesFailing && mounted) {
+                              setState(() => _tilesFailing = true);
+                            }
+                          },
+                          evictErrorTileStrategy:
+                              EvictErrorTileStrategy.notVisibleRespectMargin,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                // Fixed centre pin: its tip marks the map centre.
+                IgnorePointer(
+                  child: Align(
+                    alignment: Alignment.center,
+                    child: FractionalTranslation(
+                      translation: const Offset(0, -0.5),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_chip != null)
+                            Container(
+                              key: const ValueKey('address-chip'),
+                              constraints: const BoxConstraints(maxWidth: 240),
+                              margin: const EdgeInsets.only(bottom: 6),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: GeoColors.ink,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Text(
+                                _chip!.chipLabel,
+                                maxLines: 2,
+                                textAlign: TextAlign.center,
+                                style: GeoText.chip.copyWith(color: GeoColors.card),
+                              ),
+                            ),
+                          const Icon(
+                            Icons.location_on,
+                            key: ValueKey('centre-pin'),
+                            size: 48,
+                            color: GeoColors.coral,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  top: topInset + 12,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          GeoBackButton(
+                            label: 'Back to GPS readings',
+                            onPressed: () => context.canPop()
+                                ? context.pop()
+                                : context.go(AppRoutes.regGps),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Material(
+                              color: GeoColors.card,
+                              shape: const StadiumBorder(side: BorderSide(color: GeoColors.stone)),
+                              child: TextField(
+                                controller: _searchField,
+                                textInputAction: TextInputAction.search,
+                                onChanged: _onSearchChanged,
+                                onSubmitted: (_) => _runSearch(),
+                                style: GeoText.input.copyWith(fontSize: 15),
+                                decoration: InputDecoration(
+                                  hintText: 'Search road or landmark',
+                                  filled: false,
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                                  suffixIcon: _searching
+                                      ? const Padding(
+                                          padding: EdgeInsets.all(14),
+                                          child: SizedBox.square(
+                                            dimension: 18,
+                                            child: CircularProgressIndicator(strokeWidth: 2),
+                                          ),
+                                        )
+                                      : IconButton(
+                                          tooltip: 'Search',
+                                          onPressed: _runSearch,
+                                          icon: const Icon(Icons.search),
+                                        ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (_results.isNotEmpty || _searchError != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6, left: 56),
+                          child: Material(
+                            color: GeoColors.card,
+                            elevation: 2,
+                            borderRadius: BorderRadius.circular(16),
+                            child: _searchError != null
+                                ? Padding(
+                                    padding: const EdgeInsets.all(14),
+                                    child: Text(_searchError!, style: GeoText.note),
+                                  )
+                                : Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      for (final r in _results.take(5))
+                                        ListTile(
+                                          minTileHeight: 48,
+                                          leading: const Icon(Icons.place_outlined),
+                                          title: Text(r.label, maxLines: 2, overflow: TextOverflow.ellipsis),
+                                          onTap: () => _pickResult(r),
+                                        ),
+                                    ],
+                                  ),
+                          ),
+                        ),
+                      if (_tilesFailing)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: TileErrorBanner(
+                            onRetry: () => setState(() {
+                              _tilesFailing = false;
+                              _tileGeneration++;
+                            }),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  right: 16,
+                  bottom: 16,
+                  child: Column(
+                    children: [
+                      _MapButton(icon: Icons.add, label: 'Zoom in', onPressed: () => _zoom(1)),
+                      const SizedBox(height: 8),
+                      _MapButton(icon: Icons.remove, label: 'Zoom out', onPressed: () => _zoom(-1)),
+                      const SizedBox(height: 8),
+                      _MapButton(
+                        icon: _locating ? Icons.hourglass_top : Icons.my_location,
+                        label: 'Centre on my location',
+                        onPressed: _centreOnMe,
+                      ),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  left: 12,
+                  bottom: 12,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      OsmTiles.attribution,
+                      style: GeoText.note.copyWith(fontSize: 10.5, color: const Color(0xFF4F4B44)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _PinSheet(
+            draft: _draft,
+            placedMyself: _placedMyself,
+            onPlacedMyself: (v) => setState(() => _placedMyself = v),
+            onConfirm: _placedMyself ? _confirm : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MapButton extends StatelessWidget {
+  const _MapButton({required this.icon, required this.label, required this.onPressed});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: GeoColors.card,
+      elevation: 2,
+      shape: const CircleBorder(side: BorderSide(color: GeoColors.stone)),
+      child: IconButton(
+        tooltip: label,
+        onPressed: onPressed,
+        icon: Icon(icon, color: GeoColors.text),
+        style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+      ),
+    );
+  }
+}
+
+class _PinSheet extends StatelessWidget {
+  const _PinSheet({
+    required this.draft,
+    required this.placedMyself,
+    required this.onPlacedMyself,
+    required this.onConfirm,
+  });
+
+  final RegistrationDraft draft;
+  final bool placedMyself;
+  final ValueChanged<bool> onPlacedMyself;
+  final VoidCallback? onConfirm;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.55),
+      decoration: const BoxDecoration(
+        color: GeoColors.card,
+        border: Border(top: BorderSide(color: GeoColors.stone)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(GeoRadii.card)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const StepEyebrow(step: 2, name: 'Entrance'),
+              const SizedBox(height: 6),
+              Semantics(
+                header: true,
+                child: Text('Place your entrance pin', style: GeoText.title.copyWith(fontSize: 28)),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Move the map so the pin sits on the gate or door a delivery '
+                'partner should reach. Tap the target button to start from '
+                'your location.',
+                style: GeoText.note.copyWith(fontSize: 13.5),
+              ),
+              const SizedBox(height: 12),
+              // The three location values, kept separate.
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _ValueChip(label: 'Inside reading', value: accuracyShort(draft.insideReading)),
+                  _ValueChip(label: 'Entrance GPS', value: accuracyShort(draft.entranceReading)),
+                  _ValueChip(
+                    label: 'Your pin',
+                    value: placedMyself ? 'Placed by you' : 'Not confirmed',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ConsentCheckbox(
+                value: placedMyself,
+                label: 'This pin marks my entrance. I placed it myself.',
+                onChanged: onPlacedMyself,
+              ),
+              const SizedBox(height: 10),
+              PrimaryPillButton(label: 'Confirm entrance', onPressed: onConfirm),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ValueChip extends StatelessWidget {
+  const _ValueChip({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: '$label: $value',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: GeoColors.paper,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: GeoColors.stone),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(label.toUpperCase(), style: GeoText.eyebrow.copyWith(fontSize: 10)),
+            const SizedBox(height: 2),
+            Text(value, style: GeoText.label.copyWith(fontSize: 13.5)),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../app/session.dart';
 import '../../data/auth_repository.dart';
 import '../../data/demo_data.dart';
 import '../../theme/geopost_text.dart';
@@ -12,9 +13,10 @@ import '../../widgets/geopost_widgets.dart';
 /// Log in (docs/design/screens/Login.dc.html). UI only: sign-in goes through
 /// [AuthRepository], which is the in-memory demo until Stage 6.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, required this.auth});
+  const LoginScreen({super.key, required this.auth, required this.session});
 
   final AuthRepository auth;
+  final AppSession session;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -101,7 +103,15 @@ class _LoginScreenState extends State<LoginScreen> {
         mobile: _mobile.text,
         password: _password.text,
       );
-      if (mounted) context.go(AppRoutes.houseId);
+      // FLOW.md: Consent comes before the first Home.
+      if (!mounted) return;
+      context.go(
+        !widget.session.consentGiven
+            ? AppRoutes.consent
+            : widget.session.registered
+            ? AppRoutes.home
+            : AppRoutes.homeNew,
+      );
     });
   }
 
@@ -234,7 +244,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 TextButton(
-                  onPressed: () => context.push(AppRoutes.regAddress),
+                  // New residents verify their mobile first (FLOW.md:
+                  // Login -> Otp -> Consent -> HomeNew -> registration).
+                  onPressed: _busy ? null : _logInWithCode,
                   child: Text(
                     'Register your home',
                     style: GeoText.label.withWeight(FontWeight.w600).copyWith(

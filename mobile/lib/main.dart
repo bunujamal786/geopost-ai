@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import 'app/router.dart';
+import 'app/session.dart';
 import 'location/location_capture.dart';
 import 'maps/house_map_screen.dart' as osm_map;
 import 'maps/osm_tiles.dart';
@@ -30,7 +31,10 @@ void main() {
 }
 
 class GeoPostApp extends StatefulWidget {
-  const GeoPostApp({super.key, this.initialLocation});
+  const GeoPostApp({super.key, this.initialLocation, this.session});
+
+  /// Optional session (tests); defaults to a new, unregistered demo session.
+  final AppSession? session;
 
   /// Optional start route (tests). Otherwise the platform's initial route,
   /// e.g. `flutter run --route /dev/screens`, or `/`.
@@ -43,6 +47,7 @@ class GeoPostApp extends StatefulWidget {
 class _GeoPostAppState extends State<GeoPostApp> {
   late final GoRouter _router = createRouter(
     initialLocation: widget.initialLocation,
+    session: widget.session,
   );
 
   @override

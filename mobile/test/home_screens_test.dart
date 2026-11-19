@@ -4,6 +4,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geopost_ai/app/router.dart';
 import 'package:geopost_ai/app/routes.dart';
+import 'package:geopost_ai/app/session.dart';
 import 'package:geopost_ai/data/demo_data.dart';
 import 'package:geopost_ai/data/house_repository.dart';
 import 'package:geopost_ai/maps/osm_tiles.dart';
@@ -37,7 +38,11 @@ Future<DemoHouseRepository> _open(
   DemoHouseRepository? repo,
 }) async {
   final house = repo ?? DemoHouseRepository();
-  final router = createRouter(initialLocation: location, house: house);
+  final router = createRouter(
+    initialLocation: location,
+    house: house,
+    session: AppSession.registeredDemo(),
+  );
   addTearDown(router.dispose);
   await tester.pumpWidget(
     MaterialApp.router(theme: GeoTheme.light(), routerConfig: router),
@@ -151,13 +156,13 @@ void main() {
       expect(find.text('Start navigation'), findsOneWidget);
     });
 
-    testWidgets('Register another house opens the existing registration', (
+    testWidgets('Register another house starts registration at GPS', (
       tester,
     ) async {
       _phoneView(tester);
       await _open(tester, AppRoutes.home);
       await _tapVisible(tester, find.bySemanticsLabel('Register another house'));
-      expect(find.text('Citizen Registration'), findsOneWidget);
+      expect(find.text('Take two GPS readings'), findsOneWidget);
     });
   });
 

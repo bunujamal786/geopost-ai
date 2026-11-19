@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geopost_ai/app/routes.dart';
+import 'package:geopost_ai/app/session.dart';
 import 'package:geopost_ai/data/auth_repository.dart';
 import 'package:geopost_ai/data/demo_data.dart';
 import 'package:geopost_ai/main.dart';
@@ -56,16 +57,37 @@ void main() {
   });
 
   group('Welcome', () {
-    testWidgets('matches the design copy and has no old blue screen', (
-      tester,
-    ) async {
+    testWidgets('3-steps design in the FLOW.md order', (tester) async {
       _phoneView(tester);
       await _open(tester, AppRoutes.welcome);
-      expect(find.text('POSTAL ADDRESS INTELLIGENCE'), findsOneWidget);
-      expect(find.text('Every home, found at the right door.'), findsOneWidget);
+      expect(find.text('REGISTER IN 3 STEPS'), findsOneWidget);
+      expect(find.text('Find your home. Show your door.'), findsOneWidget);
+      final first = tester.getTopLeft(find.text('Capture your location'));
+      final second = tester.getTopLeft(find.text('Place the entrance pin'));
+      final third = tester.getTopLeft(find.text('Add house details'));
+      expect(first.dy < second.dy && second.dy < third.dy, isTrue);
       expect(find.text('Pilot area · Mongam, Manjeri, Malappuram'), findsOneWidget);
-      expect(find.bySemanticsLabel(WelcomeIllustration.semanticLabel), findsOneWidget);
       expect(find.text('Get Started'), findsNothing);
+    });
+
+    testWidgets('both buttons go to Login', (tester) async {
+      _phoneView(tester);
+      await _open(tester, AppRoutes.welcome);
+      await _tapVisible(tester, find.text('Register your home'));
+      await tester.pumpAndSettle();
+      expect(find.text('Welcome home'), findsOneWidget);
+    });
+
+    testWidgets('EN | Malayalam switch changes the Welcome text', (tester) async {
+      _phoneView(tester);
+      await _open(tester, AppRoutes.welcome);
+      await tester.tap(find.bySemanticsLabel('Malayalam'));
+      await tester.pumpAndSettle();
+      expect(find.text(WelcomeStrings.of(AppLanguage.malayalam).title), findsOneWidget);
+      expect(find.text('Find your home. Show your door.'), findsNothing);
+      await tester.tap(find.bySemanticsLabel('English'));
+      await tester.pumpAndSettle();
+      expect(find.text('Find your home. Show your door.'), findsOneWidget);
     });
 
     testWidgets('Log in opens Login and back returns', (tester) async {
@@ -77,7 +99,7 @@ void main() {
       // Login has no on-screen back button in the design: use system back.
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('Every home, found at the right door.'), findsOneWidget);
+      expect(find.text('Find your home. Show your door.'), findsOneWidget);
     });
   });
 
@@ -184,25 +206,26 @@ void main() {
       expect(find.bySemanticsLabel('Hide password'), findsOneWidget);
     });
 
-    testWidgets('demo password sign-in opens the House ID tab', (tester) async {
+    testWidgets('demo password sign-in goes to Consent first (FLOW.md)', (tester) async {
       _phoneView(tester);
       await _open(tester, AppRoutes.login);
       await tester.enterText(_field('98765 43210'), '9876544521');
       await tester.enterText(_field('Enter your password'), 'anything');
       await _tapVisible(tester, find.text('Log in'));
       await tester.pumpAndSettle();
-      expect(find.text('DIGITAL HOUSE ID'), findsOneWidget);
-      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.text('Your data, in plain words'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
     });
 
-    testWidgets('Register your home link opens the existing registration', (
+    testWidgets('Register your home link verifies the mobile by code', (
       tester,
     ) async {
       _phoneView(tester);
       await _open(tester, AppRoutes.login);
+      await tester.enterText(_field('98765 43210'), '9876544521');
       await _tapVisible(tester, find.text('Register your home'));
       await tester.pumpAndSettle();
-      expect(find.text('Citizen Registration'), findsOneWidget);
+      expect(find.text('Check your messages'), findsOneWidget);
     });
 
     testWidgets('Forgot password says it is unavailable in the demo', (
@@ -245,12 +268,11 @@ void main() {
       expect(find.text('Check your messages'), findsOneWidget);
     });
 
-    testWidgets('6 digits verifies and opens Home with tabs', (tester) async {
+    testWidgets('6 digits verifies and opens Consent (FLOW.md)', (tester) async {
       await openFromLogin(tester);
       await tester.enterText(find.bySemanticsLabel('6-digit code'), '123456');
       await tester.pumpAndSettle();
-      expect(find.text('Home'), findsWidgets);
-      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.text('Your data, in plain words'), findsOneWidget);
       expect(find.text('Check your messages'), findsNothing);
     });
 

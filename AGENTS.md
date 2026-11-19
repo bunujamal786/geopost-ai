@@ -156,6 +156,16 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - **GPS fixes:** capture listens to the position stream up to 15 s, keeps the lowest-radius reading, stops at ≤10 m; TimeoutException message kept; Android "approximate only" permission detected with instructions; results labelled "±x m · band · captured HH:MM:SS"; Poor (>20 m) shows "Retry for better accuracy (over 20 m)"; "Resident-confirmed" replaces "Citizen-confirmed"; picker labels pin source (GPS reading vs placed by hand) and never shows GPS accuracy as the accuracy of a hand-placed pin.
 - **Results:** `flutter test` 153/153 PASS; `flutter analyze` only the 2 pre-existing infos. Emulator: picker shows tiles immediately; offline banner shown with network off. **NOT TESTED on the S23** (owner reruns the sheet).
 
+## BUILD_FULL_APP Part B — resident flow and registration per FLOW.md (2026-11-19)
+
+- **Owner decisions applied:** FLOW.md wins over screen files and BUILD_FULL_APP. Coordinates are never shown in the UI (Part A follow-up `ccb611b` removed lat/long and Copy coordinates from the picker and legacy registration). Registration order: GPS -> entrance pin -> house details -> review -> House ID -> household. One consent checkbox (newest FLOW section), withdrawable later in Settings (Part C).
+- **Flow built:** Welcome ("3 steps", EN | മലയാളം switch, both buttons -> Login) -> Login/Otp -> Consent -> HomeNew (`/start`, no tabs; avatar -> `/account`) -> RegGps (1/4, inside + entrance readings, Poor retry, blocked -> GpsDenied) -> RegPin (2/4, fixed centre pin, search on submit/600 ms pause via existing backend search, centre-on-me, address chip, three values separate, "I placed it myself" required) -> RegAddress "About your house" (3/4, road/area/PIN pre-filled from the pin; empty when the map has no name; only house name required) -> RegReview (4/4, inside reading, entrance GPS reading and resident-confirmed pin as separate rows; Edit returns to review) -> RegDone (pending verification) -> tabs. Router redirects tab routes to HomeNew until registered.
+- **Data:** `AppSession` (consent, registered, language), `RegistrationRepository` + `DemoRegistrationRepository` (demo House ID and opaque token, in memory), `ReverseGeocoder`/`AddressSearch` interfaces. `BackendReverseGeocoder` calls `/api/v1/geocoding/reverse`, which is NOT implemented in the backend yet, so pre-fill is currently always empty on devices (resident types the address). Home/ID cards show "Pending verification" until the pilot team reviews.
+- **Design-file mismatches (FLOW.md applied instead):** RegAddress file still says "STEP 1 OF 4 · Where is your house?"; RegGps back link points to the address screen; HomeNew and Welcome step lists use the old order.
+- **Malayalam:** only Welcome strings are translated, as a DRAFT needing native-speaker review; other screens stay English.
+- **Legacy:** the old single-form `RegistrationScreen` and `HouseMapScreen` picker remain in code and tests but are no longer routed.
+- **Results:** `flutter test` 178/178 PASS; `flutter analyze` only the 2 pre-existing infos. Emulator: RegPin renders with tiles, fixed pin, chip. **S23 map check NOT DONE** (phone not visible to adb this session).
+
 ## Development roadmap (Stages 1–10)
 
 | Stage | Scope | Status |

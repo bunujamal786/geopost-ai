@@ -108,7 +108,7 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               _RegisterAnotherHouse(
-                onPressed: () => context.push(AppRoutes.regAddress),
+                onPressed: () => context.push('${AppRoutes.regGps}?new=1'),
               ),
             ],
           ),
@@ -169,7 +169,7 @@ class _HouseCard extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text('YOUR HOUSE', style: GeoText.eyebrow)),
-              if (house.reviewedByPilotTeam) const VerifiedChip(),
+              house.reviewedByPilotTeam ? const VerifiedChip() : const PendingChip(),
             ],
           ),
           const SizedBox(height: 10),

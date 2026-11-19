@@ -6,10 +6,13 @@
 // Nothing here is sent anywhere, stored on disk or logged.
 // =====================================================================
 
+import 'dart:math';
+
 import 'package:latlong2/latlong.dart';
 
 import 'auth_repository.dart';
 import 'house_repository.dart';
+import 'registration_repository.dart';
 
 /// Demo sign-in. Accepts any valid-format mobile number, any non-empty
 /// password and any 6-digit code. No account is checked and no SMS is sent.
@@ -141,10 +144,18 @@ const demoNotifications = [
 /// In-memory demo house. Changes (landmarks, read state) last until the app
 /// closes. Sharing always fails with a clear demo message.
 class DemoHouseRepository extends HouseRepository {
-  DemoHouseRepository({this.house = demoHouse});
+  DemoHouseRepository({this._house = demoHouse});
+
+  HouseSummary _house;
 
   @override
-  final HouseSummary house;
+  HouseSummary get house => _house;
+
+  @override
+  void registerHouse(HouseSummary house) {
+    _house = house;
+    notifyListeners();
+  }
   List<String> _landmarks = List.of(demoLandmarks);
   List<HouseNotification> _notifications = List.of(demoNotifications);
 
@@ -177,4 +188,91 @@ class DemoHouseRepository extends HouseRepository {
   Future<void> createShareLink(ShareRequest request) async {
     throw const HouseUnavailableException(DemoCopy.shareNotCreated);
   }
+}
+
+/// Demo registration: keeps the draft in memory and issues a demo House ID
+/// (pending verification) with a fresh opaque QR token. Nothing is sent.
+class DemoRegistrationRepository extends RegistrationRepository {
+  DemoRegistrationRepository({required this.houses, Random? random})
+    : _random = random ?? Random.secure();
+
+  final HouseRepository houses;
+  final Random _random;
+  RegistrationDraft _draft = RegistrationDraft();
+
+  @override
+  bool get isDemo => true;
+
+  @override
+  RegistrationDraft get draft => _draft;
+
+  @override
+  void update(void Function(RegistrationDraft draft) change) {
+    change(_draft);
+    notifyListeners();
+  }
+
+  @override
+  void reset() {
+    _draft = RegistrationDraft();
+    notifyListeners();
+  }
+
+  static const _idAlphabet = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+  static const _tokenAlphabet =
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+  String _pick(String alphabet, int n) => List.generate(
+    n,
+    (_) => alphabet[_random.nextInt(alphabet.length)],
+  ).join();
+
+  @override
+  Future<HouseSummary> submit() async {
+    final d = _draft;
+    if (!d.hasEntrance || !d.hasDetails) {
+      throw StateError('Entrance pin and house name are required.');
+    }
+    final shortAddress = d.addressLine.isEmpty ? 'Address not added' : d.addressLine;
+    final house = HouseSummary(
+      name: d.houseName.trim(),
+      shortAddress: shortAddress,
+      fullAddress: shortAddress,
+      houseId: 'GP-${_pick(_idAlphabet, 3)}-${_pick(_idAlphabet, 3)}-${_pick(_idAlphabet, 3)}',
+      qrToken: 'gpt1_demo_${_pick(_tokenAlphabet, 24)}',
+      reviewedByPilotTeam: false, // pending verification by the pilot team
+      entranceSource: EntranceSource.residentConfirmed,
+      entrance: d.confirmedEntrance!,
+      householdCount: 1,
+      activeLinks: 0,
+    );
+    houses.registerHouse(house);
+    if (d.landmark.trim().isNotEmpty) {
+      await houses.saveLandmarks([d.landmark.trim()]);
+    } else {
+      await houses.saveLandmarks(const []);
+    }
+    return house;
+  }
+}
+
+/// Fake address lookup for tests and offline demos: returns [address] for
+/// every point (use [PlaceAddress.empty] to simulate "no name on the map").
+class DemoReverseGeocoder implements ReverseGeocoder {
+  const DemoReverseGeocoder([this.address = PlaceAddress.empty]);
+
+  final PlaceAddress address;
+
+  @override
+  Future<PlaceAddress> lookup(LatLng point) async => address;
+}
+
+/// Fake search for tests and offline demos.
+class DemoAddressSearch implements AddressSearch {
+  const DemoAddressSearch([this.results = const []]);
+
+  final List<PlaceResult> results;
+
+  @override
+  Future<List<PlaceResult>> search(String query) async => results;
 }

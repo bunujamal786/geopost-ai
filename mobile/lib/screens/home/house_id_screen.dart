@@ -161,7 +161,7 @@ class _IdCard extends StatelessWidget {
                   child: WordmarkDot(),
                 ),
               ),
-              if (house.reviewedByPilotTeam) const VerifiedChip(),
+              house.reviewedByPilotTeam ? const VerifiedChip() : const PendingChip(),
             ],
           ),
           const SizedBox(height: 24),

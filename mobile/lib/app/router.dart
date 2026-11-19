@@ -1,10 +1,22 @@
 import 'package:flutter/foundation.dart';
+import 'package:geolocator/geolocator.dart' as geolocator;
 import 'package:go_router/go_router.dart';
 
 import '../data/auth_repository.dart';
 import '../data/demo_data.dart';
+import '../data/geocoding_backend.dart';
 import '../data/house_repository.dart';
-import '../main.dart' show RegistrationScreen;
+import '../data/registration_repository.dart';
+import '../location/location_capture.dart';
+import '../screens/register/gps_denied_screen.dart';
+import '../screens/register/reg_address_screen.dart';
+import '../screens/register/reg_done_screen.dart';
+import '../screens/register/reg_gps_screen.dart';
+import '../screens/register/reg_pin_screen.dart';
+import '../screens/register/reg_review_screen.dart';
+import '../screens/start/consent_screen.dart';
+import '../screens/start/home_new_screen.dart';
+import 'session.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/home/house_id_screen.dart';
 import '../screens/home/navigate_screen.dart';
@@ -28,34 +40,72 @@ GoRoute _placeholder(String path, String name, {List<RouteBase> routes = const [
   );
 }
 
+bool _isTabRoute(String path) {
+  bool under(String root) => path == root || path.startsWith('$root/');
+  return under(AppRoutes.home) ||
+      under(AppRoutes.houseId) ||
+      under(AppRoutes.household) ||
+      under(AppRoutes.settings);
+}
+
 /// Builds the app router. Create one per app instance (see GeoPostApp).
 ///
-/// Until build step 5 replaces it, `/register/address` shows the existing
-/// RegistrationScreen (GPS capture + OSM map picker), so that flow is
-/// unchanged. Sign-in uses [auth] and house data uses [house]; by default
-/// both are the in-memory demo (lib/data/demo_data.dart).
+/// FLOW.md: before the house is registered there is no tab bar (HomeNew,
+/// `/start`); tab routes redirect there. After registering, `/start`
+/// redirects to Home. Everything uses in-memory demo repositories unless
+/// injected (lib/data/demo_data.dart).
 GoRouter createRouter({
   String? initialLocation,
   bool includeDevRoutes = kDebugMode,
+  AppSession? session,
   AuthRepository? auth,
   HouseRepository? house,
+  RegistrationRepository? registration,
+  LocationCaptureService? locationService,
+  AddressSearch? search,
+  ReverseGeocoder? reverse,
+  Future<void> Function()? openAppSettings,
 }) {
+  final appSession = session ?? AppSession();
   final authRepository = auth ?? DemoAuthRepository();
   final houseRepository = house ?? DemoHouseRepository();
+  final registrationRepository =
+      registration ?? DemoRegistrationRepository(houses: houseRepository);
+  final location = locationService ?? LocationCaptureService.device();
+  final addressSearch = search ?? BackendAddressSearch();
+  final reverseGeocoder = reverse ?? BackendReverseGeocoder();
+  final openSettings =
+      openAppSettings ?? () async => geolocator.Geolocator.openAppSettings();
+  bool editing(GoRouterState state) => state.uri.queryParameters['edit'] == '1';
+
   return GoRouter(
     initialLocation: initialLocation,
+    refreshListenable: appSession,
+    redirect: (context, state) {
+      final path = state.matchedLocation;
+      if (!appSession.registered && _isTabRoute(path)) {
+        return path.startsWith(AppRoutes.settings)
+            ? AppRoutes.account
+            : AppRoutes.homeNew;
+      }
+      if (appSession.registered && path == AppRoutes.homeNew) {
+        return AppRoutes.home;
+      }
+      return null;
+    },
     errorBuilder: (context, state) =>
         RouteNotFoundScreen(onHome: () => context.go(AppRoutes.welcome)),
     routes: [
       GoRoute(
         path: AppRoutes.welcome,
         name: 'Welcome',
-        builder: (context, state) => const WelcomeScreen(),
+        builder: (context, state) => WelcomeScreen(session: appSession),
       ),
       GoRoute(
         path: AppRoutes.login,
         name: 'Login',
-        builder: (context, state) => LoginScreen(auth: authRepository),
+        builder: (context, state) =>
+            LoginScreen(auth: authRepository, session: appSession),
         routes: [
           GoRoute(
             path: 'otp',
@@ -64,23 +114,78 @@ GoRouter createRouter({
           ),
         ],
       ),
+      GoRoute(
+        path: AppRoutes.consent,
+        name: 'Consent',
+        builder: (context, state) => ConsentScreen(session: appSession),
+      ),
+      GoRoute(
+        path: AppRoutes.homeNew,
+        name: 'HomeNew',
+        builder: (context, state) => const HomeNewScreen(),
+      ),
+      // Settings before registering (no tab bar). Built in Part C.
+      GoRoute(
+        path: AppRoutes.account,
+        builder: (context, state) =>
+            PlaceholderScreen(spec: screenByName('Settings')),
+      ),
 
-      // Registration flow (no tab bar).
+      // Registration flow (no tab bar), FLOW.md order.
       GoRoute(
         path: '/register',
         redirect: (context, state) =>
-            state.uri.path == '/register' ? AppRoutes.regAddress : null,
+            state.uri.path == '/register' ? AppRoutes.regGps : null,
         routes: [
           GoRoute(
-            path: 'address',
-            name: 'RegAddress',
-            builder: (context, state) => const RegistrationScreen(),
+            path: 'gps',
+            name: 'RegGps',
+            builder: (context, state) => RegGpsScreen(
+              registration: registrationRepository,
+              locationService: location,
+              startNew: state.uri.queryParameters['new'] == '1',
+              editing: editing(state),
+            ),
           ),
-          _placeholder('gps', 'RegGps'),
-          _placeholder('pin', 'RegPin'),
-          _placeholder('review', 'RegReview'),
-          _placeholder('done', 'RegDone'),
-          _placeholder('gps-denied', 'GpsDenied'),
+          GoRoute(
+            path: 'gps-denied',
+            name: 'GpsDenied',
+            builder: (context, state) =>
+                GpsDeniedScreen(openSettings: openSettings),
+          ),
+          GoRoute(
+            path: 'pin',
+            name: 'RegPin',
+            builder: (context, state) => RegPinScreen(
+              registration: registrationRepository,
+              locationService: location,
+              search: addressSearch,
+              reverse: reverseGeocoder,
+              editing: editing(state),
+            ),
+          ),
+          GoRoute(
+            path: 'details',
+            name: 'RegAddress',
+            builder: (context, state) => RegAddressScreen(
+              registration: registrationRepository,
+              reverse: reverseGeocoder,
+              editing: editing(state),
+            ),
+          ),
+          GoRoute(
+            path: 'review',
+            name: 'RegReview',
+            builder: (context, state) => RegReviewScreen(
+              registration: registrationRepository,
+              session: appSession,
+            ),
+          ),
+          GoRoute(
+            path: 'done',
+            name: 'RegDone',
+            builder: (context, state) => RegDoneScreen(houses: houseRepository),
+          ),
         ],
       ),
 

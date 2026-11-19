@@ -320,3 +320,39 @@ class GeoSwitch extends StatelessWidget {
     );
   }
 }
+
+/// Grey "Pending verification" chip: the House ID exists but the pilot team
+/// has not reviewed it yet (never shown as Verified).
+class PendingChip extends StatelessWidget {
+  const PendingChip({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Pending verification by the pilot team',
+      excludeSemantics: true,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 28),
+        padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
+        decoration: BoxDecoration(
+          color: GeoColors.sand,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: GeoColors.stone),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.schedule, size: 14, color: GeoColors.grey),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                'Pending verification',
+                style: GeoText.chip.copyWith(color: GeoColors.text),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

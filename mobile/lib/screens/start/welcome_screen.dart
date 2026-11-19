@@ -2,55 +2,100 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../app/session.dart';
 import '../../theme/geopost_text.dart';
 import '../../theme/geopost_tokens.dart';
 import '../../widgets/geopost_widgets.dart';
 
-/// Welcome (docs/design/screens/Welcome.dc.html).
+/// Welcome, "3 steps" version (docs/design/screens/Welcome.dc.html), with the
+/// steps in the FLOW.md registration order (GPS -> pin -> details).
+/// Both buttons go to Login (FLOW.md).
 class WelcomeScreen extends StatelessWidget {
-  const WelcomeScreen({super.key});
+  const WelcomeScreen({super.key, required this.session});
+
+  final AppSession session;
 
   @override
   Widget build(BuildContext context) {
-    return ScreenScaffold(
-      fillViewport: true,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    return ListenableBuilder(
+      listenable: session,
+      builder: (context, _) {
+        final t = WelcomeStrings.of(session.language);
+        return ScreenScaffold(
+          fillViewport: true,
+          trailing: LanguageSwitch(session: session),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 12),
+              Text(t.eyebrow, style: GeoText.eyebrow),
+              const SizedBox(height: 10),
+              Semantics(
+                header: true,
+                child: Text(t.title, style: GeoText.display),
+              ),
+              const SizedBox(height: 24),
+              for (var i = 0; i < t.steps.length; i++) ...[
+                if (i > 0) const SizedBox(height: 14),
+                _StepRow(number: i + 1, title: t.steps[i].$1, sub: t.steps[i].$2),
+              ],
+              const Spacer(),
+              const SizedBox(height: 24),
+              PrimaryPillButton(
+                label: t.register,
+                onPressed: () => context.push(AppRoutes.login),
+              ),
+              const SizedBox(height: 12),
+              OutlinePillButton(
+                label: t.logIn,
+                onPressed: () => context.push(AppRoutes.login),
+              ),
+              const SizedBox(height: 16),
+              Text(t.pilot, textAlign: TextAlign.center, style: GeoText.note),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _StepRow extends StatelessWidget {
+  const _StepRow({required this.number, required this.title, required this.sub});
+
+  final int number;
+  final String title;
+  final String sub;
+
+  @override
+  Widget build(BuildContext context) {
+    return MergeSemantics(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: 6),
-          const WelcomeIllustration(),
-          const SizedBox(height: 26),
-          Text('POSTAL ADDRESS INTELLIGENCE', style: GeoText.eyebrow),
-          const SizedBox(height: 10),
-          Semantics(
-            header: true,
+          Container(
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: GeoColors.ink,
+              shape: BoxShape.circle,
+            ),
             child: Text(
-              'Every home, found at the right door.',
-              style: GeoText.display,
+              '$number',
+              style: GeoText.label.copyWith(color: GeoColors.card, fontSize: 14),
             ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            'Register your house once. Delivery partners reach your entrance, '
-            'and your location stays private.',
-            style: GeoText.bodyGrey,
-          ),
-          const Spacer(),
-          const SizedBox(height: 24),
-          PrimaryPillButton(
-            label: 'Register your home',
-            onPressed: () => context.push(AppRoutes.regAddress),
-          ),
-          const SizedBox(height: 12),
-          OutlinePillButton(
-            label: 'Log in',
-            onPressed: () => context.push(AppRoutes.login),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Pilot area · Mongam, Manjeri, Malappuram',
-            textAlign: TextAlign.center,
-            style: GeoText.note,
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: GeoText.label.copyWith(fontSize: 16)),
+                const SizedBox(height: 2),
+                Text(sub, style: GeoText.note.copyWith(fontSize: 13.5)),
+              ],
+            ),
           ),
         ],
       ),
@@ -58,115 +103,111 @@ class WelcomeScreen extends StatelessWidget {
   }
 }
 
-/// House with a dotted path from the lane to its gate and a pin at the
-/// entrance, redrawn from the Welcome design's SVG (342 x 250 view box).
-class WelcomeIllustration extends StatelessWidget {
-  const WelcomeIllustration({super.key});
+/// EN | മലയാളം switch (Welcome and Settings > Language).
+class LanguageSwitch extends StatelessWidget {
+  const LanguageSwitch({super.key, required this.session});
 
-  static const semanticLabel =
-      'Illustration of a house with a dotted path from the lane to its gate '
-      'and a pin at the entrance';
+  final AppSession session;
 
   @override
   Widget build(BuildContext context) {
+    Widget option(AppLanguage lang, String label) {
+      final selected = session.language == lang;
+      return Semantics(
+        button: true,
+        selected: selected,
+        inMutuallyExclusiveGroup: true,
+        label: lang == AppLanguage.english ? 'English' : 'Malayalam',
+        excludeSemantics: true,
+        onTap: () => session.setLanguage(lang),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: () => session.setLanguage(lang),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            alignment: Alignment.center,
+            decoration: ShapeDecoration(
+              color: selected ? GeoColors.ink : Colors.transparent,
+              shape: const StadiumBorder(),
+            ),
+            child: Text(
+              label,
+              style: GeoText.label.copyWith(
+                fontSize: 13,
+                color: selected ? GeoColors.card : GeoColors.text,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Semantics(
-      image: true,
-      label: semanticLabel,
-      excludeSemantics: true,
-      child: const AspectRatio(
-        aspectRatio: 342 / 250,
-        child: CustomPaint(painter: _WelcomePainter()),
+      label: 'Language',
+      container: true,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: GeoColors.card,
+          shape: const StadiumBorder(side: BorderSide(color: GeoColors.stone)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            option(AppLanguage.english, 'EN'),
+            option(AppLanguage.malayalam, 'മലയാളം'),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _WelcomePainter extends CustomPainter {
-  const _WelcomePainter();
+/// Welcome copy in English and Malayalam. The Malayalam is a DRAFT
+/// translation and needs review by a native speaker before the pilot.
+class WelcomeStrings {
+  const WelcomeStrings._({
+    required this.eyebrow,
+    required this.title,
+    required this.steps,
+    required this.register,
+    required this.logIn,
+    required this.pilot,
+  });
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final scale = size.width / 342;
-    canvas.save();
-    canvas.scale(scale);
+  final String eyebrow;
+  final String title;
+  final List<(String, String)> steps;
+  final String register;
+  final String logIn;
+  final String pilot;
 
-    final frame = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(0.5, 0.5, 341, 249),
-      const Radius.circular(GeoRadii.card),
-    );
-    canvas.drawRRect(frame, Paint()..color = GeoColors.sand);
-    canvas.save();
-    canvas.clipRRect(frame);
+  static WelcomeStrings of(AppLanguage language) =>
+      language == AppLanguage.malayalam ? _ml : _en;
 
-    Paint stroke(Color color, double width) => Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
+  static const _en = WelcomeStrings._(
+    eyebrow: 'REGISTER IN 3 STEPS',
+    title: 'Find your home. Show your door.',
+    steps: [
+      ('Capture your location', 'Inside the house, then at the gate'),
+      ('Place the entrance pin', 'Mark the gate a delivery partner should reach'),
+      ('Add house details', 'House name, then get your House ID'),
+    ],
+    register: 'Register your home',
+    logIn: 'Log in',
+    pilot: 'Pilot area · Mongam, Manjeri, Malappuram',
+  );
 
-    // Lane.
-    final lane = Path()
-      ..moveTo(-10, 196)
-      ..cubicTo(80, 176, 170, 188, 352, 150);
-    canvas.drawPath(lane, stroke(GeoColors.stone, 17));
-    canvas.drawPath(lane, stroke(GeoColors.card, 14));
-
-    // Dotted path from the lane to the gate.
-    final walk = Path()
-      ..moveTo(118, 183)
-      ..cubicTo(130, 160, 160, 150, 190, 142);
-    final dot = Paint()..color = GeoColors.ink;
-    for (final metric in walk.computeMetrics()) {
-      for (double d = 0; d <= metric.length; d += 8.5) {
-        final pos = metric.getTangentForOffset(d)!.position;
-        canvas.drawCircle(pos, 1.5, dot);
-      }
-    }
-    canvas.restore();
-    canvas.drawRRect(frame, stroke(GeoColors.stone, 1));
-
-    // House.
-    final house = Path()
-      ..moveTo(150, 128)
-      ..lineTo(150, 74)
-      ..lineTo(214, 36)
-      ..lineTo(278, 74)
-      ..lineTo(278, 128)
-      ..close();
-    canvas.drawPath(house, Paint()..color = GeoColors.card);
-    final line = stroke(GeoColors.text, 2);
-    canvas.drawPath(house, line);
-
-    void box(double x, double y, double w, double h, double r) {
-      final rect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(x, y, w, h),
-        Radius.circular(r),
-      );
-      canvas.drawRRect(rect, Paint()..color = GeoColors.sand);
-      canvas.drawRRect(rect, line);
-    }
-
-    box(198, 94, 32, 34, 4); // door
-    box(164, 88, 20, 18, 3); // windows
-    box(244, 88, 20, 18, 3);
-
-    // Entrance pin.
-    canvas.drawCircle(
-      const Offset(190, 142),
-      20,
-      Paint()..color = GeoColors.coral.withValues(alpha: 0.16),
-    );
-    canvas.drawCircle(const Offset(190, 142), 8, Paint()..color = GeoColors.coral);
-    canvas.drawCircle(const Offset(190, 142), 8, stroke(GeoColors.card, 3));
-
-    // Start of the walk, on the lane.
-    canvas.drawCircle(const Offset(118, 183), 6, Paint()..color = GeoColors.ink);
-    canvas.drawCircle(const Offset(118, 183), 6, stroke(GeoColors.card, 3));
-
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  static const _ml = WelcomeStrings._(
+    eyebrow: 'മൂന്ന് ഘട്ടങ്ങളിൽ രജിസ്റ്റർ ചെയ്യൂ',
+    title: 'വീട് കണ്ടെത്തൂ. വാതിൽ കാണിക്കൂ.',
+    steps: [
+      ('ലൊക്കേഷൻ എടുക്കൂ', 'ആദ്യം വീടിനുള്ളിൽ, പിന്നെ ഗേറ്റിൽ'),
+      ('പ്രവേശന പിൻ വെക്കൂ', 'ഡെലിവറി പാർട്ണർ എത്തേണ്ട ഗേറ്റ് അടയാളപ്പെടുത്തൂ'),
+      ('വീടിന്റെ വിവരങ്ങൾ ചേർക്കൂ', 'വീട്ടുപേര് നൽകി ഹൗസ് ഐഡി നേടൂ'),
+    ],
+    register: 'വീട് രജിസ്റ്റർ ചെയ്യൂ',
+    logIn: 'ലോഗിൻ',
+    pilot: 'പൈലറ്റ് പ്രദേശം · മോങ്ങം, മഞ്ചേരി, മലപ്പുറം',
+  );
 }

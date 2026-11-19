@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geopost_ai/app/routes.dart';
+import 'package:geopost_ai/app/session.dart';
 import 'package:geopost_ai/main.dart';
-import 'package:latlong2/latlong.dart';
 
 const _tabRoots = {'Home', 'Main', 'Household', 'Settings'};
 const _tabScreens = {
@@ -17,17 +17,28 @@ void _tallView(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-Future<void> _open(WidgetTester tester, String location) async {
-  await tester.pumpWidget(GeoPostApp(initialLocation: location));
+/// Tab routes need a registered session (FLOW.md); HomeNew needs an
+/// unregistered one.
+Future<void> _open(
+  WidgetTester tester,
+  String location, {
+  bool registered = true,
+}) async {
+  await tester.pumpWidget(
+    GeoPostApp(
+      initialLocation: location,
+      session: registered ? AppSession.registeredDemo() : AppSession(),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
 void main() {
   group('route table', () {
-    test('covers the 29 app screens with unique names and paths', () {
-      expect(appScreens, hasLength(29));
-      expect(appScreens.map((s) => s.name).toSet(), hasLength(29));
-      expect(appScreens.map((s) => s.path).toSet(), hasLength(29));
+    test('covers the app screens with unique names and paths', () {
+      expect(appScreens, hasLength(31));
+      expect(appScreens.map((s) => s.name).toSet(), hasLength(31));
+      expect(appScreens.map((s) => s.path).toSet(), hasLength(31));
       // Admin screens are a separate web entry (step 8, pending).
       expect(appScreens.any((s) => s.name.startsWith('Admin')), isFalse);
     });
@@ -52,12 +63,28 @@ void main() {
   for (final spec in appScreens) {
     testWidgets('route ${spec.path} renders ${spec.name}', (tester) async {
       _tallView(tester);
-      await _open(tester, spec.path);
+      await _open(tester, spec.path, registered: spec.name != 'HomeNew');
       expect(tester.takeException(), isNull);
 
       switch (spec.name) {
         case 'Welcome':
-          expect(find.text('Register your home'), findsOneWidget);
+          expect(find.text('REGISTER IN 3 STEPS'), findsOneWidget);
+        case 'Consent':
+          expect(find.text('I agree and continue'), findsOneWidget);
+        case 'HomeNew':
+          expect(find.text('Register your home first'), findsOneWidget);
+        case 'RegGps':
+          expect(find.text('Take two GPS readings'), findsOneWidget);
+        case 'GpsDenied':
+          expect(find.text('Location is turned off'), findsOneWidget);
+        case 'RegPin':
+          expect(find.text('Place your entrance pin'), findsOneWidget);
+        case 'RegAddress':
+          expect(find.text('About your house'), findsOneWidget);
+        case 'RegReview':
+          expect(find.text('Check your details'), findsOneWidget);
+        case 'RegDone':
+          expect(find.text('Your House ID is ready'), findsOneWidget);
         case 'Login':
           expect(find.text('Welcome home'), findsOneWidget);
         case 'Otp':
@@ -74,10 +101,6 @@ void main() {
           expect(find.text('Start navigation'), findsOneWidget);
         case 'Photo':
           expect(find.text('Help them find you'), findsOneWidget);
-        case 'RegAddress':
-          // Existing registration flow until build step 5.
-          expect(find.text('Citizen Registration'), findsOneWidget);
-          expect(find.text('Capture Initial Location'), findsOneWidget);
         default:
           expect(find.text(spec.title), findsWidgets);
           expect(find.textContaining('BUILT IN STEP ${spec.step}'), findsOneWidget);
@@ -132,47 +155,22 @@ void main() {
     expect(find.text('DIGITAL HOUSE ID'), findsOneWidget);
   });
 
-  testWidgets('Register your home opens the existing registration and back returns', (
+  testWidgets('before registering, tab routes redirect to HomeNew (no tabs)', (
     tester,
   ) async {
     _tallView(tester);
-    await _open(tester, AppRoutes.welcome);
-    await tester.tap(find.text('Register your home'));
-    await tester.pumpAndSettle();
-    expect(find.text('Citizen Registration'), findsOneWidget);
-
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.text('Register your home'), findsOneWidget);
+    await _open(tester, AppRoutes.houseId, registered: false);
+    expect(find.text('Register your home first'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
   });
 
-  testWidgets('map picker still opens from registration under go_router', (
+  testWidgets('after registering, HomeNew redirects to Home with tabs', (
     tester,
   ) async {
-    // Same viewport as widget_test.dart's registration tests.
-    tester.view.physicalSize = const Size(900, 1800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await _open(tester, AppRoutes.regAddress);
-
-    await tester.ensureVisible(find.text('Select or Adjust Entrance on Map'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Select or Adjust Entrance on Map'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Select House Entrance'), findsOneWidget);
-
-    // The picker returns its LatLng through the plain Navigator, as before.
-    tester
-        .state<NavigatorState>(find.byType(Navigator).first)
-        .pop(const LatLng(11.1002000, 76.1003000));
-    await tester.pumpAndSettle();
-    expect(find.text('Citizen Registration'), findsOneWidget);
-    expect(
-      find.textContaining('Resident-confirmed entrance set on the map'),
-      findsOneWidget,
-    );
-    expect(find.textContaining('11.1002000'), findsNothing);
+    _tallView(tester);
+    await _open(tester, AppRoutes.homeNew);
+    expect(find.text('YOUR HOUSE'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
   });
 
   testWidgets('unknown route shows not-found with a way back', (tester) async {
@@ -180,7 +178,7 @@ void main() {
     expect(find.text('Page not found'), findsOneWidget);
     await tester.tap(find.text('Go to start'));
     await tester.pumpAndSettle();
-    expect(find.text('Register your home'), findsOneWidget);
+    expect(find.text('REGISTER IN 3 STEPS'), findsOneWidget);
   });
 
   for (final path in [AppRoutes.home, AppRoutes.houseId, AppRoutes.deliveryList]) {

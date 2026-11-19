@@ -85,7 +85,8 @@ class _OtpScreenState extends State<OtpScreen> {
     setState(() => _busy = true);
     try {
       await widget.auth.verifyOtp(_code.text);
-      if (mounted) context.go(AppRoutes.home);
+      // FLOW.md: Otp -> Consent -> HomeNew.
+      if (mounted) context.go(AppRoutes.consent);
     } on AuthException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } finally {

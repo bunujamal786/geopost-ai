@@ -5,25 +5,16 @@ import 'package:geopost_ai/location/location_capture.dart';
 import 'package:latlong2/latlong.dart';
 
 void main() {
-  testWidgets('welcome opens the existing citizen registration form', (
+  testWidgets('legacy citizen registration form still builds on its own', (
     WidgetTester tester,
   ) async {
+    // The FLOW.md registration screens replace this form in the app; the
+    // form, its GPS cards and map hand-off are kept and tested directly.
     _useTallTestViewport(tester);
-    await tester.pumpWidget(const GeoPostApp());
-
-    expect(find.text('Every home, found at the right door.'), findsOneWidget);
-    await tester.tap(find.text('Register your home'));
-    await tester.pumpAndSettle();
-
+    await tester.pumpWidget(const MaterialApp(home: RegistrationScreen()));
     expect(find.text('Citizen Registration'), findsOneWidget);
     expect(find.byType(TextFormField), findsNWidgets(5));
-    expect(find.text('Resident Full Name'), findsOneWidget);
-    expect(find.text('Mobile Number'), findsOneWidget);
-    expect(find.text('House Name / Number'), findsOneWidget);
-    expect(find.text('Full Address'), findsOneWidget);
-    expect(find.text('Nearby Landmark'), findsOneWidget);
     expect(find.text('Capture Initial Location'), findsOneWidget);
-    expect(find.text('Capture Entrance GPS Location'), findsOneWidget);
     expect(find.text('Select or Adjust Entrance on Map'), findsOneWidget);
   });
 

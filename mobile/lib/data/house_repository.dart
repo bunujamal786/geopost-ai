@@ -129,6 +129,9 @@ abstract class HouseRepository extends ChangeNotifier {
 
   HouseSummary get house;
 
+  /// Replaces the house after registration issues a House ID.
+  void registerHouse(HouseSummary house);
+
   bool get hasEntrancePhoto;
 
   List<String> get landmarks;
