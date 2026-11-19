@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geopost_ai/app/build_info.dart';
 import 'package:geopost_ai/app/routes.dart';
 import 'package:geopost_ai/app/session.dart';
 import 'package:geopost_ai/data/auth_repository.dart';
@@ -98,6 +99,13 @@ void main() {
       expect(languageForLocale(const Locale('ml', 'IN')), AppLanguage.malayalam);
       expect(languageForLocale(const Locale('en', 'IN')), AppLanguage.english);
       expect(languageForLocale(const Locale('hi')), AppLanguage.english);
+    });
+
+    testWidgets('shows the build label', (tester) async {
+      _phoneView(tester);
+      await _open(tester, AppRoutes.welcome);
+      expect(find.text(appBuildLabel), findsOneWidget);
+      expect(appBuildLabel, startsWith('full-structure · '));
     });
 
     testWidgets('both buttons go to Login', (tester) async {

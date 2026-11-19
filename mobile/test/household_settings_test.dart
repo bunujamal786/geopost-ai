@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geopost_ai/app/build_info.dart';
 import 'package:geopost_ai/app/router.dart';
 import 'package:geopost_ai/app/routes.dart';
 import 'package:geopost_ai/app/session.dart';
@@ -173,6 +174,13 @@ void main() {
     await _tap(tester, find.widgetWithText(OutlinedButton, 'Log out'));
     expect(h.session.registered, isFalse);
     expect(find.text('മൂന്ന് ഘട്ടങ്ങളിൽ രജിസ്റ്റർ ചെയ്യൂ'), findsOneWidget);
+  });
+
+  testWidgets('settings shows the build label', (tester) async {
+    _phone(tester);
+    await _H().open(tester, AppRoutes.settings);
+    await tester.scrollUntilVisible(find.text(appBuildLabel), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text(appBuildLabel), findsOneWidget);
   });
 
   testWidgets('settings before registering (/account): no tabs, no activity', (tester) async {

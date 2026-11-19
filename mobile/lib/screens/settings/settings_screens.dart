@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/build_info.dart';
 import '../../app/routes.dart';
 import '../../app/session.dart';
 import '../../data/demo_data.dart';
@@ -150,6 +151,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   context.go(AppRoutes.welcome);
                 },
               ),
+              const SizedBox(height: 16),
+              const BuildLabel(),
               const SizedBox(height: 8),
             ],
           ),

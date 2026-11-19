@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/build_info.dart';
 import '../../app/routes.dart';
 import '../../app/session.dart';
 import '../../theme/geopost_text.dart';
@@ -59,6 +60,8 @@ class WelcomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(t.pilot, textAlign: TextAlign.center, style: GeoText.note),
+              const SizedBox(height: 4),
+              const BuildLabel(),
             ],
           ),
         );
