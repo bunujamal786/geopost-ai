@@ -2,6 +2,8 @@ import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:flutter/foundation.dart';
 
+import 'session_store.dart';
+
 enum AppLanguage { english, malayalam }
 
 /// Pre-selects the phone's language on first launch (FLOW.md): Malayalam if
@@ -20,6 +22,8 @@ class AppSession extends ChangeNotifier {
     this._consentGiven = false,
     this._registered = false,
     this._language = AppLanguage.english,
+    this._deliveryMode = false,
+    this.store,
   });
 
   /// A session that has already consented and registered (tests, demos of
@@ -30,6 +34,21 @@ class AppSession extends ChangeNotifier {
   bool _consentGiven;
   bool _registered;
   AppLanguage _language;
+  bool _deliveryMode;
+
+  /// Persists delivery-partner mode across app starts (null in most tests).
+  final SessionStore? store;
+
+  /// Signed in as a delivery partner: the app opens DeliveryList until
+  /// "Log out" (remembered on this phone via [store]).
+  bool get deliveryMode => _deliveryMode;
+
+  void startDeliveryPartner() {
+    _deliveryMode = true;
+    store?.saveDeliveryMode(true);
+    notifyListeners();
+    routeRefresh.value++;
+  }
 
   /// Fires only when routing-relevant state changes (registered / signed
   /// out). The router listens to this, not to the whole session, so a
@@ -71,6 +90,10 @@ class AppSession extends ChangeNotifier {
   void signOut() {
     _consentGiven = false;
     _registered = false;
+    if (_deliveryMode) {
+      _deliveryMode = false;
+      store?.saveDeliveryMode(false);
+    }
     notifyListeners();
     routeRefresh.value++;
   }

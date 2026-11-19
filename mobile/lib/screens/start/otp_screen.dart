@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../app/session.dart';
 import '../../data/auth_repository.dart';
 import '../../data/demo_data.dart';
 import '../../theme/geopost_text.dart';
@@ -14,9 +15,21 @@ import '../../widgets/geopost_widgets.dart';
 /// One-time code (docs/design/screens/Otp.dc.html). UI only: verification
 /// goes through [AuthRepository], the in-memory demo until Stage 6.
 class OtpScreen extends StatefulWidget {
-  const OtpScreen({super.key, required this.auth, this.resendSeconds = 60});
+  const OtpScreen({
+    super.key,
+    required this.auth,
+    this.session,
+    this.partner = false,
+    this.resendSeconds = 60,
+  });
 
   final AuthRepository auth;
+
+  /// Needed for delivery-partner mode (remembered until "Log out").
+  final AppSession? session;
+
+  /// Delivery partner: after the code, go straight to DeliveryList.
+  final bool partner;
   final int resendSeconds;
 
   static const codeLength = 6;
@@ -85,8 +98,14 @@ class _OtpScreenState extends State<OtpScreen> {
     setState(() => _busy = true);
     try {
       await widget.auth.verifyOtp(_code.text);
-      // FLOW.md: Otp -> Consent -> HomeNew.
-      if (mounted) context.go(AppRoutes.consent);
+      if (!mounted) return;
+      if (widget.partner) {
+        widget.session?.startDeliveryPartner();
+        context.go(AppRoutes.deliveryList);
+      } else {
+        // FLOW.md: Otp -> Consent -> HomeNew.
+        context.go(AppRoutes.consent);
+      }
     } on AuthException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } finally {

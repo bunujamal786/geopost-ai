@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../app/session.dart';
 import '../../data/delivery_repository.dart';
 import '../../data/demo_data.dart';
 import '../../delivery/matcher.dart';
@@ -21,9 +22,17 @@ String _todayLine(DateTime d) {
 
 /// Delivery partner home (docs/design/screens/DeliveryList.dc.html).
 class DeliveryListScreen extends StatefulWidget {
-  const DeliveryListScreen({super.key, required this.delivery, this.clock = DateTime.now});
+  const DeliveryListScreen({
+    super.key,
+    required this.delivery,
+    this.session,
+    this.clock = DateTime.now,
+  });
 
   final DeliveryRepository delivery;
+
+  /// Log out clears delivery-partner mode.
+  final AppSession? session;
   final DateTime Function() clock;
 
   @override
@@ -67,7 +76,14 @@ class _DeliveryListScreenState extends State<DeliveryListScreen> {
             children: [
               RoundIconButton(icon: Icons.history, label: 'Delivery history', onPressed: () => context.push(AppRoutes.history)),
               const SizedBox(width: 8),
-              RoundIconButton(icon: Icons.logout, label: 'Log out', onPressed: () => context.go(AppRoutes.login)),
+              RoundIconButton(
+                icon: Icons.logout,
+                label: 'Log out',
+                onPressed: () {
+                  widget.session?.signOut();
+                  context.go(AppRoutes.welcome);
+                },
+              ),
             ],
           ),
           body: Column(

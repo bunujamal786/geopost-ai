@@ -58,7 +58,24 @@ class WelcomeScreen extends StatelessWidget {
                 label: t.logIn,
                 onPressed: () => context.push(AppRoutes.login),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 4),
+              Center(
+                child: TextButton(
+                  onPressed: () => context.push('${AppRoutes.login}?as=partner'),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    foregroundColor: GeoColors.text,
+                  ),
+                  child: Text(
+                    t.partnerLink,
+                    style: GeoText.label.copyWith(
+                      fontSize: 14,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
               Text(t.pilot, textAlign: TextAlign.center, style: GeoText.note),
               const SizedBox(height: 4),
               const BuildLabel(),
@@ -202,6 +219,7 @@ class WelcomeStrings {
     required this.steps,
     required this.register,
     required this.logIn,
+    required this.partnerLink,
     required this.pilot,
   });
 
@@ -210,6 +228,7 @@ class WelcomeStrings {
   final List<(String, String)> steps;
   final String register;
   final String logIn;
+  final String partnerLink;
   final String pilot;
 
   static WelcomeStrings of(AppLanguage language) =>
@@ -225,6 +244,7 @@ class WelcomeStrings {
     ],
     register: 'Register your home',
     logIn: 'Log in',
+    partnerLink: 'Delivery partner? Sign in here',
     pilot: 'Pilot area · Mongam, Manjeri, Malappuram',
   );
 
@@ -238,6 +258,7 @@ class WelcomeStrings {
     ],
     register: 'വീട് രജിസ്റ്റർ ചെയ്യൂ',
     logIn: 'ലോഗിൻ',
+    partnerLink: 'ഡെലിവറി പാർട്ണർ? ഇവിടെ സൈൻ ഇൻ ചെയ്യൂ',
     pilot: 'പൈലറ്റ് പ്രദേശം · മോങ്ങം, മഞ്ചേരി, മലപ്പുറം',
   );
 }

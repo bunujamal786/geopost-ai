@@ -13,10 +13,19 @@ import '../../widgets/geopost_widgets.dart';
 /// Log in (docs/design/screens/Login.dc.html). UI only: sign-in goes through
 /// [AuthRepository], which is the in-memory demo until Stage 6.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, required this.auth, required this.session});
+  const LoginScreen({
+    super.key,
+    required this.auth,
+    required this.session,
+    this.partner = false,
+  });
 
   final AuthRepository auth;
   final AppSession session;
+
+  /// Delivery-partner sign-in: after sign-in go straight to DeliveryList
+  /// (no Consent, no HomeNew).
+  final bool partner;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -103,8 +112,13 @@ class _LoginScreenState extends State<LoginScreen> {
         mobile: _mobile.text,
         password: _password.text,
       );
-      // FLOW.md: Consent comes before the first Home.
       if (!mounted) return;
+      if (widget.partner) {
+        widget.session.startDeliveryPartner();
+        context.go(AppRoutes.deliveryList);
+        return;
+      }
+      // FLOW.md: Consent comes before the first Home.
       context.go(
         !widget.session.consentGiven
             ? AppRoutes.consent
@@ -120,7 +134,11 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_mobileField.validate()) return;
     _run(() async {
       await widget.auth.requestOtp(_mobile.text);
-      if (mounted) context.push(AppRoutes.otp);
+      if (mounted) {
+        context.push(
+          widget.partner ? '${AppRoutes.otp}?as=partner' : AppRoutes.otp,
+        );
+      }
     });
   }
 
@@ -133,18 +151,26 @@ class _LoginScreenState extends State<LoginScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: 28),
-            Text('LOG IN', style: GeoText.eyebrow),
+            Text(
+              widget.partner ? 'DELIVERY PARTNER' : 'LOG IN',
+              style: GeoText.eyebrow,
+            ),
             const SizedBox(height: 8),
             Semantics(
               header: true,
               child: Text(
-                'Welcome home',
-                style: GeoText.display.copyWith(fontSize: 46, height: 1.05),
+                widget.partner ? 'Delivery partner sign in' : 'Welcome home',
+                style: GeoText.display.copyWith(
+                  fontSize: widget.partner ? 40 : 46,
+                  height: 1.05,
+                ),
               ),
             ),
             const SizedBox(height: 10),
             Text(
-              'Use the mobile number you registered your house with.',
+              widget.partner
+                  ? 'Use the mobile number your delivery company registered for you.'
+                  : 'Use the mobile number you registered your house with.',
               style: GeoText.bodyGrey.copyWith(height: 1.45),
             ),
             if (widget.auth.isDemo) ...[
@@ -232,31 +258,35 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             const Spacer(),
             const SizedBox(height: 24),
-            Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  'New to GEOPOST?',
-                  style: GeoText.body.copyWith(
-                    fontSize: 14,
-                    color: GeoColors.grey,
-                  ),
-                ),
-                TextButton(
-                  // New residents verify their mobile first (FLOW.md:
-                  // Login -> Otp -> Consent -> HomeNew -> registration).
-                  onPressed: _busy ? null : _logInWithCode,
-                  child: Text(
-                    'Register your home',
-                    style: GeoText.label.withWeight(FontWeight.w600).copyWith(
+            // Residents only: partners do not register a house.
+            if (!widget.partner)
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    'New to GEOPOST?',
+                    style: GeoText.body.copyWith(
                       fontSize: 14,
-                      decoration: TextDecoration.underline,
+                      color: GeoColors.grey,
                     ),
                   ),
-                ),
-              ],
-            ),
+                  TextButton(
+                    // New residents verify their mobile first (FLOW.md:
+                    // Login -> Otp -> Consent -> HomeNew -> registration).
+                    onPressed: _busy ? null : _logInWithCode,
+                    child: Text(
+                      'Register your home',
+                      style: GeoText.label
+                          .withWeight(FontWeight.w600)
+                          .copyWith(
+                            fontSize: 14,
+                            decoration: TextDecoration.underline,
+                          ),
+                    ),
+                  ),
+                ],
+              ),
             const SizedBox(height: 4),
             const Center(
               child: LockNote(
@@ -324,17 +354,17 @@ class MobileNumberField extends StatelessWidget {
       style: GeoText.input,
       decoration: InputDecoration(
         hintText: '98765 43210',
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 17,
+        ),
         prefixIcon: Container(
           margin: const EdgeInsets.only(right: 4),
           padding: const EdgeInsets.fromLTRB(16, 0, 14, 0),
           decoration: const BoxDecoration(
             border: Border(right: BorderSide(color: GeoColors.stone)),
           ),
-          child: Text(
-            '+91',
-            style: GeoText.input.withWeight(FontWeight.w500),
-          ),
+          child: Text('+91', style: GeoText.input.withWeight(FontWeight.w500)),
         ),
         prefixIconConstraints: const BoxConstraints(minHeight: 24),
       ),

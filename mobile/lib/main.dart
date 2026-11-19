@@ -12,6 +12,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'app/router.dart';
 import 'app/session.dart';
+import 'app/session_store.dart';
 import 'location/location_capture.dart';
 import 'maps/house_map_screen.dart' as osm_map;
 import 'maps/osm_tiles.dart';
@@ -26,8 +27,20 @@ String get apiBaseUrl {
   return 'http://127.0.0.1:8000';
 }
 
-void main() {
-  runApp(const GeoPostApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Delivery-partner mode is remembered on this phone until "Log out".
+  final store = PrefsSessionStore();
+  final deliveryMode = await store.loadDeliveryMode();
+  runApp(
+    GeoPostApp(
+      session: AppSession(
+        language: deviceLanguage(),
+        deliveryMode: deliveryMode,
+        store: store,
+      ),
+    ),
+  );
 }
 
 class GeoPostApp extends StatefulWidget {

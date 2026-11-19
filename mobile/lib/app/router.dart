@@ -107,6 +107,10 @@ GoRouter createRouter({
     refreshListenable: appSession.routeRefresh,
     redirect: (context, state) {
       final path = state.matchedLocation;
+      // Delivery-partner mode: the app opens DeliveryList until "Log out".
+      if (appSession.deliveryMode && path == AppRoutes.welcome) {
+        return AppRoutes.deliveryList;
+      }
       if (!appSession.registered && _isTabRoute(path)) {
         return path.startsWith(AppRoutes.settings)
             ? AppRoutes.account
@@ -129,12 +133,20 @@ GoRouter createRouter({
         path: AppRoutes.login,
         name: 'Login',
         builder: (context, state) =>
-            LoginScreen(auth: authRepository, session: appSession),
+            LoginScreen(
+              auth: authRepository,
+              session: appSession,
+              partner: state.uri.queryParameters['as'] == 'partner',
+            ),
         routes: [
           GoRoute(
             path: 'otp',
             name: 'Otp',
-            builder: (context, state) => OtpScreen(auth: authRepository),
+            builder: (context, state) => OtpScreen(
+              auth: authRepository,
+              session: appSession,
+              partner: state.uri.queryParameters['as'] == 'partner',
+            ),
           ),
         ],
       ),
@@ -346,7 +358,10 @@ GoRouter createRouter({
       GoRoute(
         path: AppRoutes.deliveryList,
         name: 'DeliveryList',
-        builder: (context, state) => DeliveryListScreen(delivery: deliveryRepository),
+        builder: (context, state) => DeliveryListScreen(
+          delivery: deliveryRepository,
+          session: appSession,
+        ),
         routes: [
           GoRoute(
             path: 'scan',
