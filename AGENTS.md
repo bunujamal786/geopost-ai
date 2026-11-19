@@ -194,6 +194,15 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - **Household:** already built in Part C (`86a6423`); the S23 was running an older build.
 - **NOT TESTED on the S23:** all of the above.
 
+## Map accuracy round (2026-11-19, branch `full-structure`)
+
+- **Search message on the S23:** "Search is not available right now" exists only in builds between `57faf69` and `5d4679a`; the phone runs an old build. Cause (from code; phone logs unavailable): emulator-only URL `10.0.2.2`. Current code uses Nominatim with "No result found" / "Search failed. Move the map instead."
+- **Welcome (`c1169b0`):** pictures change every 3 s, no dots, no tap; stop only under reduce-motion.
+- **Google Maps option (`377491d`), owner decision "picker only, store resident data":** `GooglePinScreen` (google_maps_flutter; fixed centre pin; my-location; Satellite = hybrid; Places Autocomplete (New) with session tokens, 400 ms debounce; Place Details location-only to move the camera, never stored; Geocoding once per camera stop for the chip). `EntrancePinScreen` uses Google only when `GOOGLE_MAPS_API_KEY` is in `mobile/.env` (Gradle -> manifest placeholder; Dart via `--dart-define-from-file=.env`); otherwise, or when Google rejects the key, the OSM picker with Nominatim. Navigate/delivery stay OSM. Debug APK builds with no key; emulator shows OSM picker without crash.
+- **Google terms read (ToS + Service Specific Terms):** Places lat/lng cache max 30 days (§14.3); Geocoding lat/lng/address may be kept only for the app's own end-user feature (§6.3.2); place IDs storable; no Google content on/near a non-Google map (ToS 3.2.3(e)); no creating content from Google Maps Content (3.2.3(c)). Store only the resident-confirmed camera centre and resident-confirmed text. **Legal review needed before the pilot** (registry built on Google imagery; Google-picked pins shown later on OSM screens).
+- **APIs to enable:** Maps SDK for Android, Places API (New), Geocoding API (Maps SDK for iOS only if iOS is built).
+- **NOT TESTED on the S23:** all of the above.
+
 ## Development roadmap (Stages 1–10)
 
 | Stage | Scope | Status |
