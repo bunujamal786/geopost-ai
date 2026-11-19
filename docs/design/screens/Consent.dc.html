@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your data and consent</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500&family=Inter:wght@400;500;600&family=Noto+Sans+Malayalam:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a.btn-dark:hover{background:#000000}
+a.round:hover{background:#F1EDE5}
+button.opt:hover{background:#F1EDE5}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FAF8F4; color: #1A1A18; font-family: 'Inter', system-ui, sans-serif; padding: 20px 20px 24px; display: flex; flex-direction: column">
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 44px">
+    <a class="round" href="Otp.dc.html" aria-label="Back" style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #DDD8CE; background: #FFFFFF; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A1A18" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </a>
+    <div style="display: flex; align-items: center; gap: 8px">
+      <span style="width: 7px; height: 7px; border-radius: 4px; background: #C93D1B"></span>
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.22em">GEOPOST</span>
+    </div>
+    <div style="width: 44px"></div>
+  </div>
+  <div style="margin-top: 18px; font-size: 11px; font-weight: 500; letter-spacing: 0.16em; color: #6B675F">BEFORE YOU REGISTER</div>
+  <h1 style="margin: 8px 0 0; font-family: 'Newsreader', Georgia, serif; font-size: 34px; font-weight: 400; line-height: 1.08; letter-spacing: -0.02em">Your data, in plain words</h1>
+  <div style="margin-top: 14px; background: #FFFFFF; border: 1px solid #DDD8CE; border-radius: 24px; overflow: hidden">
+    <sc-for list="{{facts}}" as="f" hint-placeholder-count="4">
+      <div style="padding: 12px 16px; border-top: {{ f.divider }}">
+        <div style="font-size: 13px; font-weight: 600">{{ f.title }}</div>
+        <div style="margin-top: 2px; font-size: 13px; line-height: 1.45; color: #6B675F">{{ f.body }}</div>
+      </div>
+    </sc-for>
+  </div>
+  <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 4px">
+    <sc-for list="{{checks}}" as="c" hint-placeholder-count="1">
+      <button onClick="{{ c.toggle }}" role="checkbox" aria-checked="{{ c.on }}" style="display: flex; align-items: flex-start; gap: 12px; min-height: 48px; padding: 6px 0; background: transparent; border: none; text-align: left; cursor: pointer; font-family: inherit; color: #1A1A18">
+        <span style="flex: none; width: 24px; height: 24px; margin-top: 2px; box-sizing: border-box; border-radius: 8px; border: 1.5px solid #141413; background: {{ c.bg }}; display: flex; align-items: center; justify-content: center">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{ c.tick }}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </span>
+        <span style="font-size: 13.5px; line-height: 1.45">{{ c.label }}</span>
+      </button>
+    </sc-for>
+  </div>
+  <div style="margin-top: auto; padding-top: 12px">
+    <a class="btn-dark" href="HomeNew.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 28px; background: #141413; color: #FFFFFF; font-size: 16px; font-weight: 500; text-decoration: none">I agree and continue</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { a: false };
+}
+renderVals() {
+const s = this.state;
+const facts = [
+{ title: 'What we keep', body: 'Your name, a masked mobile number, your house name and address, and the entrance you place on the map.' },
+{ title: 'Who can see it', body: 'Only people you share with, for the time you choose. A delivery partner sees the entrance and can open directions only for a parcel assigned to them, and you can see when they did.' },
+{ title: 'What is never shared', body: 'Exact coordinates are never sent as text, never put in the QR code and never shown in a list.' },
+{ title: 'Your control', body: 'Revoke access, download your data or delete your account at any time from Settings.' }
+].map((f, i) => ({ ...f, divider: i === 0 ? 'none' : '1px solid #EEE9DF' }));
+const mk = (key, label) => ({ label, on: s[key], bg: s[key] ? '#141413' : '#FFFFFF', tick: s[key] ? '#FFFFFF' : 'transparent', toggle: () => this.setState({ [key]: !s[key] }) });
+return { facts, checks: [mk('a', 'I allow GEOPOST to store my house location and address, and to let a delivery partner with a parcel for me see my entrance and open directions.')] };
+}
+}
+</script>
+</body>
+</html>

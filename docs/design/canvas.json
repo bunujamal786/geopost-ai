@@ -1,59 +1,401 @@
 {
-  "v": 3,
-  "attachments": {},
-  "boards": {
-    "Activity.dc.html": { "h": 844, "is_interactive": true, "title": "9 · Access activity", "w": 390, "x": 1880, "y": 1244 },
-    "AddMember.dc.html": { "h": 844, "is_interactive": true, "title": "8 · Add member", "w": 390, "x": 1410, "y": 1244 },
-    "Admin.dc.html": { "h": 820, "title": "20 · Admin: verification queue", "w": 1280, "x": 1410, "y": 3732 },
-    "AdminAudit.dc.html": { "h": 820, "title": "26 · Admin: audit log", "w": 1280, "x": 0, "y": 6064 },
-    "DeliveryFailed.dc.html": { "h": 844, "is_interactive": true, "title": "25 · Delivery: problem", "w": 390, "x": 1880, "y": 4976 },
-    "DeliveryHouse.dc.html": { "h": 844, "is_interactive": true, "title": "19 · Delivery: house", "w": 390, "x": 940, "y": 3732 },
-    "DeliveryList.dc.html": { "h": 1010, "is_interactive": true, "title": "18 · Delivery: today", "w": 442, "x": 430, "y": 3732 },
-    "GpsDenied.dc.html": { "h": 844, "is_interactive": true, "title": "22 · GPS permission denied", "w": 390, "x": 470, "y": 4976 },
-    "Home.dc.html": { "h": 844, "is_interactive": true, "title": "11 · Home", "w": 390, "x": 470, "y": 2488 },
-    "Household.dc.html": { "h": 844, "is_interactive": true, "title": "6 · Household members", "w": 390, "x": 470, "y": 1244 },
-    "Login.dc.html": { "h": 844, "is_interactive": true, "title": "5 · Log in", "w": 390, "x": 0, "y": 1244 },
-    "Main.dc.html": { "h": 844, "is_interactive": true, "title": "1 · House ID card", "w": 390, "x": 0, "y": 0 },
-    "Member.dc.html": { "h": 844, "is_interactive": true, "title": "7 · Member detail", "w": 390, "x": 940, "y": 1244 },
-    "Navigate.dc.html": { "h": 844, "is_interactive": true, "title": "3 · Navigate", "w": 390, "x": 940, "y": 0 },
-    "Notifications.dc.html": { "h": 844, "is_interactive": true, "title": "23 · Notifications", "w": 390, "x": 940, "y": 4976 },
-    "Otp.dc.html": { "h": 844, "is_interactive": true, "title": "21 · Verify mobile", "w": 390, "x": 0, "y": 4976 },
-    "Photo.dc.html": { "h": 844, "is_interactive": true, "title": "24 · Photo and landmarks", "w": 390, "x": 1410, "y": 4976 },
-    "RegAddress.dc.html": { "h": 844, "is_interactive": true, "title": "12 · Register: address", "w": 390, "x": 940, "y": 2488 },
-    "RegDone.dc.html": { "h": 844, "is_interactive": true, "title": "16 · Register: ID issued", "w": 390, "x": 2820, "y": 2488 },
-    "RegGps.dc.html": { "h": 844, "is_interactive": true, "title": "13 · Register: GPS capture", "w": 390, "x": 1410, "y": 2488 },
-    "RegPin.dc.html": { "h": 844, "is_interactive": true, "title": "14 · Register: entrance pin", "w": 390, "x": 1880, "y": 2488 },
-    "RegReview.dc.html": { "h": 844, "is_interactive": true, "title": "15 · Register: review", "w": 390, "x": 2350, "y": 2488 },
-    "Settings.dc.html": { "h": 844, "is_interactive": true, "title": "17 · Settings", "w": 390, "x": 0, "y": 3732 },
-    "Share.dc.html": { "h": 844, "is_interactive": true, "title": "2 · Share securely", "w": 390, "x": 470, "y": 0 },
-    "Spec.dc.html": { "h": 844, "title": "4 · Design spec", "w": 640, "x": 1410, "y": 0 },
-    "Welcome.dc.html": { "h": 844, "is_interactive": true, "title": "10 · Welcome", "w": 390, "x": 0, "y": 2488 },
-    "ScanLabel.dc.html": { "h": 844, "is_interactive": true, "title": "27 · Scan parcel label", "w": 390, "x": 0, "y": 7124 },
-    "LabelRead.dc.html": { "h": 844, "is_interactive": true, "title": "28 · Check what we read", "w": 390, "x": 470, "y": 7124 },
-    "LabelMatch.dc.html": { "h": 844, "is_interactive": true, "title": "29 · House match", "w": 390, "x": 940, "y": 7124 },
-    "NoMatch.dc.html": { "h": 844, "is_interactive": true, "title": "30 · No match found", "w": 390, "x": 1410, "y": 7124 },
-    "Proof.dc.html": { "h": 844, "is_interactive": true, "title": "31 · Proof of delivery", "w": 390, "x": 1880, "y": 7124 },
-    "History.dc.html": { "h": 844, "is_interactive": true, "title": "32 · Delivery history", "w": 390, "x": 2350, "y": 7124 }
+ "v": 3,
+ "attachments": {},
+ "boards": {
+  "Activity.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "9 · Access activity",
+   "w": 390,
+   "x": 2350,
+   "y": 2877
   },
-  "createdOnFiles": { "at": "2026-11-17T05:35:00Z", "v": 1 },
-  "designSystems": [],
-  "launch": { "view": "canvas" },
-  "notes": {
-    "t1": { "kind": "title1", "maxW": 2050, "text": "GEOPOST · Digital House ID", "w": 240, "x": 0, "y": -260 },
-    "t2": { "kind": "title1", "maxW": 2270, "text": "Account and household", "w": 240, "x": 0, "y": 984 },
-    "t3": { "kind": "title1", "maxW": 3210, "text": "Welcome, home and registering a house", "w": 240, "x": 0, "y": 2228 },
-    "t4": { "kind": "title1", "maxW": 2690, "text": "Settings, delivery partner and admin", "w": 240, "x": 0, "y": 3472 },
-    "t5": { "kind": "title1", "maxW": 2270, "text": "Extras: verification, error states, photo, audit", "w": 240, "x": 0, "y": 4716 },
-    "t6": { "kind": "title1", "maxW": 2740, "text": "Delivery partner: scan a parcel label, find the house", "x": 0, "y": 6900 }
+  "AddMember.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "8 · Add member",
+   "w": 390,
+   "x": 3290,
+   "y": 1550
   },
-  "order": [
-    "Main.dc.html", "Share.dc.html", "Navigate.dc.html", "Spec.dc.html",
-    "Login.dc.html", "Household.dc.html", "Member.dc.html", "AddMember.dc.html", "Activity.dc.html",
-    "Welcome.dc.html", "Home.dc.html", "RegAddress.dc.html", "RegGps.dc.html", "RegPin.dc.html", "RegReview.dc.html", "RegDone.dc.html",
-    "Settings.dc.html", "DeliveryList.dc.html", "DeliveryHouse.dc.html", "Admin.dc.html",
-    "Otp.dc.html", "GpsDenied.dc.html", "Notifications.dc.html", "Photo.dc.html", "DeliveryFailed.dc.html", "AdminAudit.dc.html",
-    "ScanLabel.dc.html", "LabelRead.dc.html", "LabelMatch.dc.html", "NoMatch.dc.html", "Proof.dc.html", "History.dc.html"
-  ],
-  "pages": [],
-  "title": "GEOPOST House ID Card"
+  "Admin.dc.html": {
+   "h": 820,
+   "title": "20 · Admin: verification queue",
+   "w": 1280,
+   "x": 0,
+   "y": 5697
+  },
+  "AdminAudit.dc.html": {
+   "h": 820,
+   "title": "26 · Admin: audit log",
+   "w": 1280,
+   "x": 1360,
+   "y": 5697
+  },
+  "DeliveryFailed.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "25 · Delivery: problem",
+   "w": 390,
+   "x": 2872,
+   "y": 4204
+  },
+  "DeliveryHouse.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "19 · Delivery: house",
+   "w": 390,
+   "x": 2402,
+   "y": 4204
+  },
+  "DeliveryList.dc.html": {
+   "h": 1010,
+   "is_interactive": true,
+   "title": "18 · Delivery: today",
+   "w": 442,
+   "x": 0,
+   "y": 4204
+  },
+  "GpsDenied.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "22 · GPS permission denied",
+   "w": 390,
+   "x": 470,
+   "y": 1550
+  },
+  "Home.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "11 · Home",
+   "w": 390,
+   "x": 0,
+   "y": 2877
+  },
+  "Household.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "6 · Household members",
+   "w": 390,
+   "x": 3760,
+   "y": 1550
+  },
+  "Login.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "5 · Log in",
+   "w": 390,
+   "x": 470,
+   "y": 223
+  },
+  "Main.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "1 · House ID card",
+   "w": 390,
+   "x": 470,
+   "y": 2877
+  },
+  "Member.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "7 · Member detail",
+   "w": 390,
+   "x": 4230,
+   "y": 1550
+  },
+  "Navigate.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "3 · Navigate",
+   "w": 390,
+   "x": 1880,
+   "y": 2877
+  },
+  "Notifications.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "23 · Notifications",
+   "w": 390,
+   "x": 2820,
+   "y": 2877
+  },
+  "Otp.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "21 · Verify mobile",
+   "w": 390,
+   "x": 940,
+   "y": 223
+  },
+  "Photo.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "24 · Photo and landmarks",
+   "w": 390,
+   "x": 940,
+   "y": 2877
+  },
+  "RegAddress.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "14 · Register: house details",
+   "w": 390,
+   "x": 1410,
+   "y": 1550
+  },
+  "RegDone.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "16 · Register: ID issued",
+   "w": 390,
+   "x": 2350,
+   "y": 1550
+  },
+  "RegGps.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "12 · Register: GPS capture",
+   "w": 390,
+   "x": 0,
+   "y": 1550
+  },
+  "RegPin.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "13 · Register: entrance pin",
+   "w": 390,
+   "x": 940,
+   "y": 1550
+  },
+  "RegReview.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "15 · Register: review",
+   "w": 390,
+   "x": 1880,
+   "y": 1550
+  },
+  "Settings.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "17 · Settings",
+   "w": 390,
+   "x": 3290,
+   "y": 2877
+  },
+  "Share.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "2 · Share securely",
+   "w": 390,
+   "x": 1410,
+   "y": 2877
+  },
+  "Spec.dc.html": {
+   "h": 844,
+   "title": "4 · Design spec",
+   "w": 640,
+   "x": 0,
+   "y": 7000
+  },
+  "Welcome.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "10 · Welcome",
+   "w": 390,
+   "x": 0,
+   "y": 223
+  },
+  "ScanLabel.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "27 · Scan parcel label",
+   "w": 390,
+   "x": 522,
+   "y": 4204
+  },
+  "LabelRead.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "28 · Check what we read",
+   "w": 390,
+   "x": 992,
+   "y": 4204
+  },
+  "LabelMatch.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "29 · House match",
+   "w": 390,
+   "x": 1462,
+   "y": 4204
+  },
+  "NoMatch.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "30 · No match found",
+   "w": 390,
+   "x": 1932,
+   "y": 4204
+  },
+  "Proof.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "31 · Proof of delivery",
+   "w": 390,
+   "x": 3342,
+   "y": 4204
+  },
+  "History.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "32 · Delivery history",
+   "w": 390,
+   "x": 3812,
+   "y": 4204
+  },
+  "Language.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "33 · Language",
+   "w": 390,
+   "x": 3760,
+   "y": 2877
+  },
+  "Consent.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "34 · Consent",
+   "w": 390,
+   "x": 1410,
+   "y": 223
+  },
+  "Offline.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "35 · Offline",
+   "w": 390,
+   "x": 4282,
+   "y": 4204
+  },
+  "ReportWrong.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "36 · Report wrong location",
+   "w": 390,
+   "x": 4230,
+   "y": 2877
+  },
+  "HomeNew.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "11A · Home: before registering",
+   "w": 390,
+   "x": 1880,
+   "y": 223
+  },
+  "HouseholdEmpty.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "6A · Household: just you",
+   "w": 390,
+   "x": 2820,
+   "y": 1550
+  }
+ },
+ "createdOnFiles": {
+  "at": "2026-11-17T05:35:00Z",
+  "v": 1
+ },
+ "designSystems": [],
+ "launch": {
+  "view": "canvas"
+ },
+ "notes": {
+  "t1": {
+   "kind": "title1",
+   "maxW": 5600,
+   "text": "RESIDENT 1 · Start: sign in and consent",
+   "x": 0,
+   "y": 0
+  },
+  "t2": {
+   "kind": "title1",
+   "maxW": 5600,
+   "text": "RESIDENT 2 · Mark your house, add details, then household",
+   "x": 0,
+   "y": 1327
+  },
+  "t3": {
+   "kind": "title1",
+   "maxW": 5600,
+   "text": "RESIDENT 3 · After registering: home, ID, share, navigate, settings",
+   "x": 0,
+   "y": 2654
+  },
+  "t4": {
+   "kind": "title1",
+   "maxW": 5600,
+   "text": "DELIVERY PARTNER · Today's parcels to proof of delivery",
+   "x": 0,
+   "y": 3981
+  },
+  "t5": {
+   "kind": "title1",
+   "maxW": 5600,
+   "text": "PILOT TEAM · Admin web",
+   "x": 0,
+   "y": 5474
+  },
+  "t6": {
+   "kind": "title1",
+   "maxW": 5600,
+   "text": "DESIGN SPEC",
+   "x": 0,
+   "y": 6777
+  }
+ },
+ "order": [
+  "Welcome.dc.html",
+  "Login.dc.html",
+  "Otp.dc.html",
+  "Consent.dc.html",
+  "HomeNew.dc.html",
+  "RegGps.dc.html",
+  "GpsDenied.dc.html",
+  "RegPin.dc.html",
+  "RegAddress.dc.html",
+  "RegReview.dc.html",
+  "RegDone.dc.html",
+  "HouseholdEmpty.dc.html",
+  "AddMember.dc.html",
+  "Household.dc.html",
+  "Member.dc.html",
+  "Home.dc.html",
+  "Main.dc.html",
+  "Photo.dc.html",
+  "Share.dc.html",
+  "Navigate.dc.html",
+  "Activity.dc.html",
+  "Notifications.dc.html",
+  "Settings.dc.html",
+  "Language.dc.html",
+  "ReportWrong.dc.html",
+  "DeliveryList.dc.html",
+  "ScanLabel.dc.html",
+  "LabelRead.dc.html",
+  "LabelMatch.dc.html",
+  "NoMatch.dc.html",
+  "DeliveryHouse.dc.html",
+  "DeliveryFailed.dc.html",
+  "Proof.dc.html",
+  "History.dc.html",
+  "Offline.dc.html",
+  "Admin.dc.html",
+  "AdminAudit.dc.html",
+  "Spec.dc.html"
+ ],
+ "pages": [],
+ "title": "GEOPOST House ID Card"
 }
