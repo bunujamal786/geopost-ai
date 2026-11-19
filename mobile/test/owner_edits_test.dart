@@ -9,7 +9,6 @@ import 'package:geopost_ai/location/location_capture.dart';
 import 'package:geopost_ai/screens/home/house_id_screen.dart';
 import 'package:geopost_ai/screens/settings/settings_screens.dart';
 import 'package:geopost_ai/theme/geopost_theme.dart';
-import 'package:latlong2/latlong.dart';
 
 /// r4 item 4: owner-only "Edit house details" / "Move entrance pin" on
 /// House ID (status back to pending after saving), Settings > Profile
