@@ -12,6 +12,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'auth_repository.dart';
 import 'house_repository.dart';
+import 'household_repository.dart';
 import 'registration_repository.dart';
 
 /// Demo sign-in. Accepts any valid-format mobile number, any non-empty
@@ -275,4 +276,145 @@ class DemoAddressSearch implements AddressSearch {
 
   @override
   Future<List<PlaceResult>> search(String query) async => results;
+}
+
+/// Demo household. [fullDemo] gives the design's four members and access log
+/// (Rose Cottage); otherwise only the owner ("Only you so far") for a house
+/// registered in this session.
+class DemoHouseholdRepository extends HouseholdRepository {
+  DemoHouseholdRepository({bool fullDemo = true})
+    : _members = [
+        const HouseholdMember(
+          id: 'm-owner',
+          name: 'Rashid Ali (You)',
+          relation: 'Owner',
+          maskedPhone: '+91 98•••• 4521',
+          status: MemberStatus.active,
+          access: MemberAccess.idAndEntrance,
+          addedOn: '10 Nov 2026',
+          isOwner: true,
+        ),
+        if (fullDemo) ...const [
+          HouseholdMember(
+            id: AppDemoIds.member,
+            name: 'Sameera Rashid',
+            relation: 'Spouse',
+            maskedPhone: '+91 94•••• 0873',
+            status: MemberStatus.active,
+            access: MemberAccess.idAndEntrance,
+            addedOn: '12 Nov 2026',
+          ),
+          HouseholdMember(
+            id: 'm-demo-02',
+            name: 'Ayisha Rashid',
+            relation: 'Child',
+            maskedPhone: '+91 81•••• 3340',
+            status: MemberStatus.active,
+            access: MemberAccess.idOnly,
+            addedOn: '12 Nov 2026',
+          ),
+          HouseholdMember(
+            id: 'm-demo-03',
+            name: 'Moideen Haji',
+            relation: 'Parent',
+            maskedPhone: '+91 99•••• 7712',
+            status: MemberStatus.invited,
+            access: MemberAccess.idOnly,
+            addedOn: '17 Nov 2026',
+          ),
+        ],
+      ],
+      _events = fullDemo ? List.of(_demoEvents) : [],
+      _links = fullDemo ? ['Delivery partner, expires in 23 hours'] : [];
+
+  final List<HouseholdMember> _members;
+  final List<AccessEvent> _events;
+  final List<String> _links;
+  int _next = 10;
+  final List<String> reports = [];
+
+  static const _demoEvents = [
+    AccessEvent(day: 'TODAY', time: '10:42', title: 'Delivery partner opened the entrance', detail: 'Link still active', kind: AccessEventKind.entranceOpened),
+    AccessEvent(day: 'TODAY', time: '09:15', title: 'Sameera Rashid viewed the House ID', detail: 'Household member', kind: AccessEventKind.memberViewed),
+    AccessEvent(day: 'YESTERDAY', time: '20:05', title: 'Invite sent to Moideen Haji', detail: 'Waiting for him to accept', kind: AccessEventKind.invite),
+    AccessEvent(day: 'YESTERDAY', time: '18:30', title: 'Delivery link expired', detail: '24 hour link ended on its own', kind: AccessEventKind.linkExpired),
+  ];
+
+  @override
+  bool get isDemo => true;
+
+  @override
+  List<HouseholdMember> get members => List.unmodifiable(_members);
+
+  @override
+  Future<HouseholdMember> invite({
+    required String name,
+    required String mobile,
+    required String relation,
+    required MemberAccess access,
+  }) async {
+    final member = HouseholdMember(
+      id: 'm-new-${_next++}',
+      name: name.trim(),
+      relation: relation,
+      maskedPhone: maskIndianMobile(mobile),
+      status: MemberStatus.invited,
+      access: access,
+      addedOn: 'Today',
+    );
+    _members.add(member);
+    _events.insert(
+      0,
+      AccessEvent(day: 'TODAY', time: 'Now', title: 'Invite sent to ${member.name}', detail: 'Waiting to accept (demo: no SMS sent)', kind: AccessEventKind.invite),
+    );
+    notifyListeners();
+    return member;
+  }
+
+  @override
+  Future<void> remove(String id) async {
+    _members.removeWhere((m) => m.id == id && !m.isOwner);
+    notifyListeners();
+  }
+
+  @override
+  List<AccessEvent> get events => List.unmodifiable(_events);
+
+  @override
+  List<String> get activeLinks => List.unmodifiable(_links);
+
+  @override
+  Future<void> revokeAllLinks() async {
+    if (_links.isEmpty) return;
+    _links.clear();
+    _events.insert(
+      0,
+      const AccessEvent(day: 'TODAY', time: 'Now', title: 'Delivery link revoked by you', detail: 'Access ended', kind: AccessEventKind.linkRevoked),
+    );
+    notifyListeners();
+  }
+
+  @override
+  void logNavigationStarted({required String partner, required String time}) {
+    _events.insert(
+      0,
+      AccessEvent(day: 'TODAY', time: time, title: 'Navigation started', detail: '$partner opened directions in their maps app', kind: AccessEventKind.navigationStarted),
+    );
+    notifyListeners();
+  }
+
+  @override
+  Future<void> reportWrongLocation({required String reason, String note = ''}) async {
+    reports.add(note.trim().isEmpty ? reason : '$reason: ${note.trim()}');
+    _events.insert(
+      0,
+      AccessEvent(day: 'TODAY', time: 'Now', title: 'Wrong location reported', detail: 'Sent to the pilot team', kind: AccessEventKind.report),
+    );
+    notifyListeners();
+  }
+}
+
+/// Opaque demo ids shared by routes and demo data.
+abstract final class AppDemoIds {
+  static const member = 'm-demo-01';
 }

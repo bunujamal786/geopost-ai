@@ -6,6 +6,10 @@ import '../data/auth_repository.dart';
 import '../data/demo_data.dart';
 import '../data/geocoding_backend.dart';
 import '../data/house_repository.dart';
+import '../data/household_repository.dart';
+import '../screens/household/activity_screen.dart';
+import '../screens/household/household_screens.dart';
+import '../screens/settings/settings_screens.dart';
 import '../data/registration_repository.dart';
 import '../location/location_capture.dart';
 import '../screens/register/gps_denied_screen.dart';
@@ -60,6 +64,7 @@ GoRouter createRouter({
   AppSession? session,
   AuthRepository? auth,
   HouseRepository? house,
+  HouseholdRepository? household,
   RegistrationRepository? registration,
   LocationCaptureService? locationService,
   AddressSearch? search,
@@ -69,6 +74,10 @@ GoRouter createRouter({
   final appSession = session ?? AppSession();
   final authRepository = auth ?? DemoAuthRepository();
   final houseRepository = house ?? DemoHouseRepository();
+  // A session that is already registered shows the design's demo household;
+  // a house registered in this session starts with "Only you so far".
+  final householdRepository =
+      household ?? DemoHouseholdRepository(fullDemo: appSession.registered);
   final registrationRepository =
       registration ?? DemoRegistrationRepository(houses: houseRepository);
   final location = locationService ?? LocationCaptureService.device();
@@ -80,7 +89,7 @@ GoRouter createRouter({
 
   return GoRouter(
     initialLocation: initialLocation,
-    refreshListenable: appSession,
+    refreshListenable: appSession.routeRefresh,
     redirect: (context, state) {
       final path = state.matchedLocation;
       if (!appSession.registered && _isTabRoute(path)) {
@@ -127,8 +136,16 @@ GoRouter createRouter({
       // Settings before registering (no tab bar). Built in Part C.
       GoRoute(
         path: AppRoutes.account,
-        builder: (context, state) =>
-            PlaceholderScreen(spec: screenByName('Settings')),
+        builder: (context, state) => SettingsScreen(
+          session: appSession,
+          languagePath: AppRoutes.accountLanguage,
+        ),
+        routes: [
+          GoRoute(
+            path: 'language',
+            builder: (context, state) => LanguageScreen(session: appSession),
+          ),
+        ],
       ),
 
       // Registration flow (no tab bar), FLOW.md order.
@@ -197,7 +214,10 @@ GoRouter createRouter({
             GoRoute(
               path: AppRoutes.home,
               name: 'Home',
-              builder: (context, state) => HomeScreen(repo: houseRepository),
+              builder: (context, state) => HomeScreen(
+                repo: houseRepository,
+                household: householdRepository,
+              ),
               routes: [
                 GoRoute(
                   path: 'notifications',
@@ -230,18 +250,67 @@ GoRouter createRouter({
                   name: 'Photo',
                   builder: (context, state) => PhotoScreen(repo: houseRepository),
                 ),
+                GoRoute(
+                  path: 'report',
+                  name: 'ReportWrong',
+                  builder: (context, state) => ReportWrongScreen(
+                    household: householdRepository,
+                    houses: houseRepository,
+                  ),
+                ),
               ],
             ),
           ]),
           StatefulShellBranch(routes: [
-            _placeholder(AppRoutes.household, 'Household', routes: [
-              _placeholder('member/:memberId', 'Member'),
-              _placeholder('add', 'AddMember'),
-              _placeholder('activity', 'Activity'),
-            ]),
+            GoRoute(
+              path: AppRoutes.household,
+              name: 'Household',
+              builder: (context, state) => HouseholdScreen(
+                household: householdRepository,
+                houses: houseRepository,
+              ),
+              routes: [
+                GoRoute(
+                  path: 'member/:memberId',
+                  name: 'Member',
+                  builder: (context, state) => MemberScreen(
+                    household: householdRepository,
+                    memberId: state.pathParameters['memberId']!,
+                  ),
+                ),
+                GoRoute(
+                  path: 'add',
+                  name: 'AddMember',
+                  builder: (context, state) => AddMemberScreen(
+                    household: householdRepository,
+                    houses: houseRepository,
+                  ),
+                ),
+                GoRoute(
+                  path: 'activity',
+                  name: 'Activity',
+                  builder: (context, state) =>
+                      ActivityScreen(household: householdRepository),
+                ),
+              ],
+            ),
           ]),
           StatefulShellBranch(routes: [
-            _placeholder(AppRoutes.settings, 'Settings'),
+            GoRoute(
+              path: AppRoutes.settings,
+              name: 'Settings',
+              builder: (context, state) => SettingsScreen(
+                session: appSession,
+                languagePath: AppRoutes.settingsLanguage,
+              ),
+              routes: [
+                GoRoute(
+                  path: 'language',
+                  name: 'Language',
+                  builder: (context, state) => LanguageScreen(session: appSession),
+                ),
+              ],
+            ),
           ]),
         ],
       ),

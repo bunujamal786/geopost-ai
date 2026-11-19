@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/routes.dart';
 import '../../data/demo_data.dart';
 import '../../data/house_repository.dart';
+import '../../data/household_repository.dart';
 import '../../theme/geopost_text.dart';
 import '../../theme/geopost_tokens.dart';
 import '../../widgets/geopost_widgets.dart';
@@ -11,9 +12,17 @@ import 'home_widgets.dart';
 
 /// Home (docs/design/screens/Home.dc.html).
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.repo, this.clock = DateTime.now});
+  const HomeScreen({
+    super.key,
+    required this.repo,
+    this.household,
+    this.clock = DateTime.now,
+  });
 
   final HouseRepository repo;
+
+  /// Optional: gives the live member count for the Household tile.
+  final HouseholdRepository? household;
   final DateTime Function() clock;
 
   static const _weekdays = [
@@ -28,6 +37,8 @@ class HomeScreen extends StatelessWidget {
   static String dateLine(DateTime d) =>
       '${_weekdays[d.weekday - 1]}, ${d.day} ${_months[d.month - 1]}';
 
+  static String _people(int n) => n == 1 ? 'Only you' : '$n people';
+
   static String greeting(DateTime d) => d.hour < 12
       ? 'Good morning'
       : d.hour < 17
@@ -37,7 +48,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: repo,
+      listenable: Listenable.merge([repo, ?household]),
       builder: (context, _) {
         final now = clock();
         final house = repo.house;
@@ -87,7 +98,7 @@ class HomeScreen extends StatelessWidget {
                   _TileData(
                     icon: Icons.group_outlined,
                     label: 'Household',
-                    sub: '${house.householdCount} people',
+                    sub: _people(household?.members.length ?? house.householdCount),
                     onTap: () => context.go(AppRoutes.household),
                   ),
                   _TileData(

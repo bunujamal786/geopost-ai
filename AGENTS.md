@@ -166,6 +166,13 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - **Legacy:** the old single-form `RegistrationScreen` and `HouseMapScreen` picker remain in code and tests but are no longer routed.
 - **Results:** `flutter test` 178/178 PASS; `flutter analyze` only the 2 pre-existing infos. Emulator: RegPin renders with tiles, fixed pin, chip. **S23 map check NOT DONE** (phone not visible to adb this session).
 
+## BUILD_FULL_APP Part B2 and C (2026-11-19, branch `full-structure`)
+
+- **B2 (`d329a74`):** Welcome final wording (mark your gate / place the pin / add house details), white step cards, 3 pictures changing every 3 s with 48 px dots; auto-change stops on a dot tap or when reduce-motion is on; Malayalam pre-selected when the phone locale is `ml`.
+- **C:** `HouseholdRepository` (members, access log, wrong-location reports) + `DemoHouseholdRepository` (full demo for an already-registered session; "Only you so far" after registering in-session). Screens: Household (with HouseholdEmpty state), Member (remove with confirmation; owner cannot be removed), AddMember (name, +91 mobile stored masked only, relation, access level, consent tick; demo: no SMS), Access activity (revoke links; lists "Navigation started" entries for Part D), Settings (account rows demo, Language, entrance alerts, **Delivery partner access** = withdraw/restore the single consent, Access activity, download/delete demo, log out) at `/settings` (tabs) and `/account` (no tabs), Language (EN / മലയാളം, Save), Report a wrong location (from ID card More options; pilot team only, demo in memory).
+- **Bug fixed during C:** the router refreshed on every session change, so saving a language raced with closing the screen; the router now listens only to `AppSession.routeRefresh` (registered / sign-out).
+- **Results:** `flutter test` 205/205 PASS; `flutter analyze` only the 2 pre-existing infos. **NOT TESTED on the S23.**
+
 ## Development roadmap (Stages 1–10)
 
 | Stage | Scope | Status |

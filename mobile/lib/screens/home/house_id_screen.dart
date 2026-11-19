@@ -52,6 +52,15 @@ class HouseIdScreen extends StatelessWidget {
             ),
             ListTile(
               minTileHeight: 56,
+              leading: const Icon(Icons.report_outlined),
+              title: Text('Report a wrong location', style: GeoText.button),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                context.go(AppRoutes.reportWrong);
+              },
+            ),
+            ListTile(
+              minTileHeight: 56,
               leading: const Icon(Icons.copy),
               title: Text('Copy House ID', style: GeoText.button),
               onTap: () {

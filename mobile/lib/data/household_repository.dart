@@ -1,0 +1,120 @@
+import 'package:flutter/foundation.dart';
+
+enum MemberStatus { active, invited }
+
+/// What a household member can see. Nobody but the owner can share the ID
+/// or change the entrance.
+enum MemberAccess {
+  idOnly('ID only', 'They can see the House ID and address, but not the entrance pin.'),
+  idAndEntrance('ID and entrance',
+      'They can also see the entrance pin and landmarks. They cannot share them.');
+
+  const MemberAccess(this.label, this.hint);
+
+  final String label;
+  final String hint;
+}
+
+const memberRelations = ['Spouse', 'Parent', 'Child', 'Tenant', 'Other'];
+
+@immutable
+class HouseholdMember {
+  const HouseholdMember({
+    required this.id,
+    required this.name,
+    required this.relation,
+    required this.maskedPhone,
+    required this.status,
+    required this.access,
+    required this.addedOn,
+    this.isOwner = false,
+  });
+
+  /// Opaque id used in routes; never a name or phone number.
+  final String id;
+  final String name;
+  final String relation;
+
+  /// Only the masked form is ever stored ("+91 94•••• 0873").
+  final String maskedPhone;
+  final MemberStatus status;
+  final MemberAccess access;
+  final String addedOn;
+  final bool isOwner;
+
+  String get initials {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
+    return (parts.first[0] + parts.last[0]).toUpperCase();
+  }
+
+  String get firstName => name.split(' ').first;
+}
+
+enum AccessEventKind { entranceOpened, navigationStarted, memberViewed, invite, linkExpired, linkRevoked, report }
+
+/// One access-log entry shown in Access activity. Never contains coordinates.
+@immutable
+class AccessEvent {
+  const AccessEvent({
+    required this.day,
+    required this.time,
+    required this.title,
+    required this.detail,
+    required this.kind,
+  });
+
+  /// "TODAY", "YESTERDAY" or a date label.
+  final String day;
+  final String time;
+  final String title;
+  final String detail;
+  final AccessEventKind kind;
+}
+
+const wrongLocationReasons = [
+  'The entrance pin is in the wrong place',
+  'A delivery partner could not find us',
+  'The house name or address is wrong',
+  'Something else',
+];
+
+/// Household members, the access log and wrong-location reports. The demo
+/// implementation is in demo_data.dart; the API replaces it from Stage 5.
+abstract class HouseholdRepository extends ChangeNotifier {
+  bool get isDemo;
+
+  List<HouseholdMember> get members;
+
+  HouseholdMember? member(String id) {
+    for (final m in members) {
+      if (m.id == id) return m;
+    }
+    return null;
+  }
+
+  /// Adds an invited member. [mobile] is the 10-digit number; only its
+  /// masked form is kept.
+  Future<HouseholdMember> invite({
+    required String name,
+    required String mobile,
+    required String relation,
+    required MemberAccess access,
+  });
+
+  Future<void> remove(String id);
+
+  /// Newest first.
+  List<AccessEvent> get events;
+
+  /// Active delivery links (e.g. "Delivery partner, expires in 23 hours").
+  List<String> get activeLinks;
+
+  Future<void> revokeAllLinks();
+
+  /// Called when a delivery partner hands off to the phone's maps app.
+  void logNavigationStarted({required String partner, required String time});
+
+  Future<void> reportWrongLocation({required String reason, String note = ''});
+}

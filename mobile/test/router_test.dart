@@ -8,7 +8,7 @@ const _tabRoots = {'Home', 'Main', 'Household', 'Settings'};
 const _tabScreens = {
   ..._tabRoots,
   'Notifications', 'Share', 'Navigate', 'Photo', 'Member', 'AddMember',
-  'Activity',
+  'Activity', 'Language', 'ReportWrong',
 };
 
 void _tallView(WidgetTester tester) {
@@ -36,9 +36,9 @@ Future<void> _open(
 void main() {
   group('route table', () {
     test('covers the app screens with unique names and paths', () {
-      expect(appScreens, hasLength(31));
-      expect(appScreens.map((s) => s.name).toSet(), hasLength(31));
-      expect(appScreens.map((s) => s.path).toSet(), hasLength(31));
+      expect(appScreens, hasLength(33));
+      expect(appScreens.map((s) => s.name).toSet(), hasLength(33));
+      expect(appScreens.map((s) => s.path).toSet(), hasLength(33));
       // Admin screens are a separate web entry (step 8, pending).
       expect(appScreens.any((s) => s.name.startsWith('Admin')), isFalse);
     });
@@ -85,6 +85,20 @@ void main() {
           expect(find.text('Check your details'), findsOneWidget);
         case 'RegDone':
           expect(find.text('Your House ID is ready'), findsOneWidget);
+        case 'Household':
+          expect(find.text('4 people are linked to this address.'), findsOneWidget);
+        case 'Member':
+          expect(find.text('Sameera Rashid'), findsWidgets);
+        case 'AddMember':
+          expect(find.text('Send invite'), findsOneWidget);
+        case 'Activity':
+          expect(find.text('Access activity'), findsOneWidget);
+        case 'Settings':
+          expect(find.text('PRIVACY'), findsOneWidget);
+        case 'Language':
+          expect(find.text('Choose your language'), findsOneWidget);
+        case 'ReportWrong':
+          expect(find.text('Send report'), findsOneWidget);
         case 'Login':
           expect(find.text('Welcome home'), findsOneWidget);
         case 'Otp':
@@ -128,8 +142,8 @@ void main() {
 
     for (final (label, marker) in [
       ('My ID', 'DIGITAL HOUSE ID'),
-      ('Household', 'PLACEHOLDER · BUILT IN STEP 6'),
-      ('Settings', 'PLACEHOLDER · BUILT IN STEP 6'),
+      ('Household', '4 people are linked to this address.'),
+      ('Settings', 'PRIVACY'),
       ('Home', 'YOUR HOUSE'),
     ]) {
       await tab(label);

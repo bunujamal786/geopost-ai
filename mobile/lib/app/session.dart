@@ -31,6 +31,11 @@ class AppSession extends ChangeNotifier {
   bool _registered;
   AppLanguage _language;
 
+  /// Fires only when routing-relevant state changes (registered / signed
+  /// out). The router listens to this, not to the whole session, so a
+  /// language change does not re-run redirects mid-navigation.
+  final ValueNotifier<int> routeRefresh = ValueNotifier(0);
+
   /// The single consent (Consent screen): store the house location and let
   /// an assigned delivery partner see the entrance and open directions.
   /// Withdrawable later in Settings > Privacy.
@@ -54,6 +59,7 @@ class AppSession extends ChangeNotifier {
   void markRegistered() {
     _registered = true;
     notifyListeners();
+    routeRefresh.value++;
   }
 
   void setLanguage(AppLanguage language) {
@@ -66,5 +72,12 @@ class AppSession extends ChangeNotifier {
     _consentGiven = false;
     _registered = false;
     notifyListeners();
+    routeRefresh.value++;
+  }
+
+  @override
+  void dispose() {
+    routeRefresh.dispose();
+    super.dispose();
   }
 }
