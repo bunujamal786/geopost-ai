@@ -104,7 +104,10 @@ GoRouter createRouter({
   final reverseGeocoder = reverse ?? nominatim!;
   final openSettings =
       openAppSettings ?? () async => geolocator.Geolocator.openAppSettings();
-  bool editing(GoRouterState state) => state.uri.queryParameters['edit'] == '1';
+  // edit=1: from Review (back to Review). edit=house: owner edit from
+  // House ID (saved by HouseIdScreen, status back to pending).
+  bool editing(GoRouterState state) =>
+      const {'1', 'house'}.contains(state.uri.queryParameters['edit']);
 
   return GoRouter(
     initialLocation: initialLocation,
@@ -170,11 +173,16 @@ GoRouter createRouter({
         builder: (context, state) => SettingsScreen(
           session: appSession,
           languagePath: AppRoutes.accountLanguage,
+          profilePath: AppRoutes.accountProfile,
         ),
         routes: [
           GoRoute(
             path: 'language',
             builder: (context, state) => LanguageScreen(session: appSession),
+          ),
+          GoRoute(
+            path: 'profile',
+            builder: (context, state) => ProfileScreen(session: appSession),
           ),
         ],
       ),
@@ -231,6 +239,7 @@ GoRouter createRouter({
               registration: registrationRepository,
               reverse: reverseGeocoder,
               editing: editing(state),
+              editingHouse: state.uri.queryParameters['edit'] == 'house',
             ),
           ),
           GoRoute(
@@ -260,6 +269,7 @@ GoRouter createRouter({
               builder: (context, state) => HomeScreen(
                 repo: houseRepository,
                 household: householdRepository,
+                session: appSession,
               ),
               routes: [
                 GoRoute(
@@ -275,7 +285,10 @@ GoRouter createRouter({
             GoRoute(
               path: AppRoutes.houseId,
               name: 'Main',
-              builder: (context, state) => HouseIdScreen(repo: houseRepository),
+              builder: (context, state) => HouseIdScreen(
+                repo: houseRepository,
+                registration: registrationRepository,
+              ),
               routes: [
                 GoRoute(
                   path: 'share',
@@ -363,12 +376,18 @@ GoRouter createRouter({
               builder: (context, state) => SettingsScreen(
                 session: appSession,
                 languagePath: AppRoutes.settingsLanguage,
+                profilePath: AppRoutes.settingsProfile,
               ),
               routes: [
                 GoRoute(
                   path: 'language',
                   name: 'Language',
                   builder: (context, state) => LanguageScreen(session: appSession),
+                ),
+                GoRoute(
+                  path: 'profile',
+                  name: 'Profile',
+                  builder: (context, state) => ProfileScreen(session: appSession),
                 ),
               ],
             ),

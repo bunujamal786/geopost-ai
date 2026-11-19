@@ -8,7 +8,7 @@ const _tabRoots = {'Home', 'Main', 'Household', 'Settings'};
 const _tabScreens = {
   ..._tabRoots,
   'Notifications', 'Share', 'Navigate', 'Photo', 'Member', 'AddMember',
-  'Activity', 'Language', 'ReportWrong',
+  'Activity', 'Language', 'ReportWrong', 'Profile',
 };
 
 void _tallView(WidgetTester tester) {
@@ -36,9 +36,9 @@ Future<void> _open(
 void main() {
   group('route table', () {
     test('covers the app screens with unique names and paths', () {
-      expect(appScreens, hasLength(36));
-      expect(appScreens.map((s) => s.name).toSet(), hasLength(36));
-      expect(appScreens.map((s) => s.path).toSet(), hasLength(36));
+      expect(appScreens, hasLength(37));
+      expect(appScreens.map((s) => s.name).toSet(), hasLength(37));
+      expect(appScreens.map((s) => s.path).toSet(), hasLength(37));
     });
 
     test('every design link points at a known screen', () {
@@ -95,6 +95,8 @@ void main() {
           expect(find.text('PRIVACY'), findsOneWidget);
         case 'Language':
           expect(find.text('Choose your language'), findsOneWidget);
+        case 'Profile':
+          expect(find.text('Profile details'), findsOneWidget);
         case 'ReportWrong':
           expect(find.text('Send report'), findsOneWidget);
         case 'DeliveryList':

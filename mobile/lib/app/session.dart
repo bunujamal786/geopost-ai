@@ -24,6 +24,8 @@ class AppSession extends ChangeNotifier {
     this._language = AppLanguage.english,
     this._deliveryMode = false,
     this.store,
+    this._userName = 'Rashid Ali',
+    this.maskedMobile = '+91 98•••• 4521',
   });
 
   /// A session that has already consented and registered (tests, demos of
@@ -35,6 +37,28 @@ class AppSession extends ChangeNotifier {
   bool _registered;
   AppLanguage _language;
   bool _deliveryMode;
+  String _userName;
+
+  /// The signed-in person's name (Settings > Profile details; demo: kept in
+  /// memory). Shown on Home and Settings.
+  String get userName => _userName;
+  String get userFirstName => _userName.split(RegExp(r'\s+')).first;
+  String get userInitials => _userName
+      .split(RegExp(r'\s+'))
+      .where((p) => p.isNotEmpty)
+      .take(2)
+      .map((p) => p[0].toUpperCase())
+      .join();
+
+  /// Only the masked mobile is ever held ("+91 98•••• 4521"). Not editable.
+  final String maskedMobile;
+
+  void setUserName(String name) {
+    final n = name.trim();
+    if (n.isEmpty || n == _userName) return;
+    _userName = n;
+    notifyListeners();
+  }
 
   /// Persists delivery-partner mode across app starts (null in most tests).
   final SessionStore? store;

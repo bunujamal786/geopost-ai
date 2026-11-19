@@ -238,7 +238,7 @@ class _RegPinScreenState extends State<RegPinScreen> {
       d.confirmedAt = DateTime.now().toUtc();
     });
     if (widget.editing && context.canPop()) {
-      context.pop();
+      context.pop(true); // saved
     } else {
       context.push(AppRoutes.regAddress);
     }

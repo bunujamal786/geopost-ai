@@ -7,6 +7,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../app/routes.dart';
 import '../../data/house_repository.dart';
+import '../../data/registration_repository.dart';
 import '../../theme/geopost_text.dart';
 import '../../theme/geopost_tokens.dart';
 import '../../widgets/geopost_widgets.dart';
@@ -17,9 +18,15 @@ import 'home_widgets.dart';
 /// The QR encodes [HouseSummary.qrToken] only: no coordinates, address,
 /// name or House ID.
 class HouseIdScreen extends StatelessWidget {
-  const HouseIdScreen({super.key, required this.repo});
+  const HouseIdScreen({super.key, required this.repo, required this.registration});
 
   final HouseRepository repo;
+
+  /// Used for the owner's "Edit house details" and "Move entrance pin".
+  final RegistrationRepository registration;
+
+  static const editSaved =
+      'Changes saved. Your house is pending verification again.';
 
   static const qrSemanticLabel =
       'QR code for this house. It holds a secure token only.';
@@ -32,6 +39,22 @@ class HouseIdScreen extends StatelessWidget {
       ..showSnackBar(const SnackBar(content: Text('House ID copied.')));
   }
 
+  /// Owner only. Opens the registration screen in edit mode with the
+  /// current values; on save the house goes back to pending verification.
+  Future<void> _editHouse(BuildContext context, String route) async {
+    registration.startHouseEdit(repo.house);
+    final saved = await context.push<bool>('$route?edit=house');
+    if (saved != true) {
+      registration.reset(); // cancelled: nothing changes
+      return;
+    }
+    await registration.saveHouseEdit();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text(editSaved)));
+  }
+
   void _moreOptions(BuildContext context, String id) {
     showModalBottomSheet<void>(
       context: context,
@@ -41,6 +64,26 @@ class HouseIdScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (repo.viewerIsOwner) ...[
+              ListTile(
+                minTileHeight: 56,
+                leading: const Icon(Icons.edit_outlined),
+                title: Text('Edit house details', style: GeoText.button),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _editHouse(context, AppRoutes.regAddress);
+                },
+              ),
+              ListTile(
+                minTileHeight: 56,
+                leading: const Icon(Icons.edit_location_alt_outlined),
+                title: Text('Move entrance pin', style: GeoText.button),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _editHouse(context, AppRoutes.regPin);
+                },
+              ),
+            ],
             ListTile(
               minTileHeight: 56,
               leading: const Icon(Icons.photo_camera_outlined),

@@ -89,6 +89,14 @@ abstract class RegistrationRepository extends ChangeNotifier {
 
   /// Starts a new, empty draft (e.g. "Register another house").
   void reset();
+
+  /// Owner edit from House ID: loads [house] into a fresh draft so the
+  /// details form and the entrance pin open with the current values.
+  void startHouseEdit(HouseSummary house);
+
+  /// Saves the edited draft to the registered house. The House ID and QR
+  /// token stay the same; the status goes back to pending verification.
+  Future<HouseSummary> saveHouseEdit();
 }
 
 /// PIN code rule: 6 digits, first digit 1-9 (India Post).

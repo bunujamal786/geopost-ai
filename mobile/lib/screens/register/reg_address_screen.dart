@@ -20,11 +20,16 @@ class RegAddressScreen extends StatefulWidget {
     required this.registration,
     required this.reverse,
     this.editing = false,
+    this.editingHouse = false,
   });
 
   final RegistrationRepository registration;
   final ReverseGeocoder reverse;
   final bool editing;
+
+  /// Owner edit from House ID: no landmark field (landmarks are edited under
+  /// Photo and landmarks) and the button says "Save changes".
+  final bool editingHouse;
 
   static const filledNote = 'Filled in from your pin. Check and correct anything.';
   static const emptyNote =
@@ -80,10 +85,10 @@ class _RegAddressScreenState extends State<RegAddressScreen> {
       d.road = _road.text.trim();
       d.area = _area.text.trim();
       d.pinCode = _pin.text.trim();
-      d.landmark = _landmark.text.trim();
+      if (!widget.editingHouse) d.landmark = _landmark.text.trim();
     });
     if (widget.editing && context.canPop()) {
-      context.pop();
+      context.pop(true); // saved
     } else {
       context.push(AppRoutes.regReview);
     }
@@ -199,16 +204,20 @@ class _RegAddressScreenState extends State<RegAddressScreen> {
               ],
               validator: validatePinCode,
             ),
-            _field(
-              'Nearby landmark',
-              _landmark,
-              hint: 'India Post, Olamathil',
-              helper: 'Helps delivery partners find your lane.',
-              optional: true,
-            ),
+            if (!widget.editingHouse)
+              _field(
+                'Nearby landmark',
+                _landmark,
+                hint: 'India Post, Olamathil',
+                helper: 'Helps delivery partners find your lane.',
+                optional: true,
+              ),
             const Spacer(),
             const SizedBox(height: 8),
-            PrimaryPillButton(label: 'Continue', onPressed: _continue),
+            PrimaryPillButton(
+              label: widget.editingHouse ? 'Save changes' : 'Continue',
+              onPressed: _continue,
+            ),
           ],
         ),
       ),

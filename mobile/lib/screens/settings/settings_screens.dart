@@ -21,12 +21,20 @@ void _demo(BuildContext context, String what) => ScaffoldMessenger.of(context)
 /// download/delete (demo), log out. Used with tabs (registered) and from the
 /// HomeNew avatar (`/account`, no tabs).
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, required this.session, required this.languagePath});
+  const SettingsScreen({
+    super.key,
+    required this.session,
+    required this.languagePath,
+    required this.profilePath,
+  });
 
   final AppSession session;
 
   /// Language route for this context (`/settings/language` or `/account/language`).
   final String languagePath;
+
+  /// Profile details route (`/settings/profile` or `/account/profile`).
+  final String profilePath;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -96,15 +104,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       height: 52,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(color: GeoColors.sand, shape: BoxShape.circle, border: Border.all(color: GeoColors.stone)),
-                      child: Text(DemoResident.initials, style: GeoText.serifSmall.copyWith(fontSize: 20)),
+                      child: Text(_s.userInitials, style: GeoText.serifSmall.copyWith(fontSize: 20)),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Rashid Ali', style: GeoText.title.copyWith(fontSize: 24)),
-                          Text('+91 98•••• 4521 · Owner', style: GeoText.note),
+                          Text(_s.userName, style: GeoText.title.copyWith(fontSize: 24)),
+                          Text('${_s.maskedMobile} · Owner', style: GeoText.note),
                         ],
                       ),
                     ),
@@ -115,8 +123,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Text('ACCOUNT', style: GeoText.eyebrow),
               const SizedBox(height: 8),
               _Group(children: [
-                _NavRow(label: 'Profile details', onTap: () => _demo(context, 'Profile details')),
-                _NavRow(label: 'Change password', onTap: () => _demo(context, 'Change password')),
+                _NavRow(label: 'Profile details', onTap: () => context.push(widget.profilePath)),
                 _NavRow(label: 'Language', value: lang, onTap: () => context.push(widget.languagePath)),
               ]),
               const SizedBox(height: 20),
@@ -247,6 +254,111 @@ class _SwitchRow extends StatelessWidget {
               ),
             ),
             GeoSwitch(value: value, onChanged: onChanged),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Profile details, opened from Settings. The name can be edited (demo: kept
+/// in memory for this session); the mobile number is shown masked and cannot
+/// be changed here.
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({super.key, required this.session});
+
+  final AppSession session;
+
+  static const mobileNote =
+      'Your mobile number is how you sign in. It cannot be changed here.';
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  final _form = GlobalKey<FormState>();
+  late final _name = TextEditingController(text: widget.session.userName);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  static String? _validateName(String? v) {
+    final n = (v ?? '').trim();
+    if (n.isEmpty) return 'Enter your name.';
+    if (n.length > 60) return 'Use 60 letters or fewer.';
+    return null;
+  }
+
+  void _save() {
+    if (!_form.currentState!.validate()) return;
+    widget.session.setUserName(_name.text);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Name saved.')));
+    context.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScreenScaffold(
+      onBack: () => context.pop(),
+      backLabel: 'Back to Settings',
+      fillViewport: true,
+      body: Form(
+        key: _form,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('ACCOUNT', style: GeoText.eyebrow),
+            const SizedBox(height: 8),
+            Semantics(
+              header: true,
+              child: Text('Profile details', style: GeoText.headline.copyWith(fontSize: 34)),
+            ),
+            const SizedBox(height: 18),
+            Text('Your name', style: GeoText.label),
+            const SizedBox(height: 8),
+            TextFormField(
+              key: const ValueKey('profile-name'),
+              controller: _name,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) => _save(),
+              validator: _validateName,
+              style: GeoText.input,
+            ),
+            const SizedBox(height: 18),
+            Text('Mobile number', style: GeoText.label),
+            const SizedBox(height: 8),
+            Semantics(
+              label: 'Mobile number, hidden for privacy. Cannot be changed here.',
+              excludeSemantics: true,
+              child: GeoCard(
+                radius: GeoRadii.tile,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.session.maskedMobile,
+                        key: const ValueKey('profile-mobile'),
+                        style: GeoText.input,
+                      ),
+                    ),
+                    const Icon(Icons.lock_outline, size: 20, color: GeoColors.grey),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            const LockNote(ProfileScreen.mobileNote),
+            const Spacer(),
+            const SizedBox(height: 16),
+            PrimaryPillButton(label: 'Save', onPressed: _save),
           ],
         ),
       ),

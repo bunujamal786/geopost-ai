@@ -26,6 +26,9 @@ class HouseSummary {
     required this.entrance,
     required this.householdCount,
     required this.activeLinks,
+    this.road = '',
+    this.area = '',
+    this.pinCode = '',
   });
 
   final String name;
@@ -48,6 +51,12 @@ class HouseSummary {
   final LatLng entrance;
   final int householdCount;
   final int activeLinks;
+
+  /// The parts the resident typed, so "Edit house details" can pre-fill
+  /// the form. Empty when not known.
+  final String road;
+  final String area;
+  final String pinCode;
 }
 
 @immutable
@@ -128,6 +137,10 @@ abstract class HouseRepository extends ChangeNotifier {
   bool get isDemo;
 
   HouseSummary get house;
+
+  /// True when the signed-in person is the house owner. Only the owner can
+  /// edit the house details or move the entrance pin.
+  bool get viewerIsOwner;
 
   /// Replaces the house after registration issues a House ID.
   void registerHouse(HouseSummary house);

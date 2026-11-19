@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../app/session.dart';
 import '../../data/demo_data.dart';
 import '../../data/house_repository.dart';
 import '../../data/household_repository.dart';
@@ -16,6 +17,7 @@ class HomeScreen extends StatelessWidget {
     super.key,
     required this.repo,
     this.household,
+    this.session,
     this.clock = DateTime.now,
   });
 
@@ -23,6 +25,9 @@ class HomeScreen extends StatelessWidget {
 
   /// Optional: gives the live member count for the Household tile.
   final HouseholdRepository? household;
+
+  /// Optional: the signed-in person's name (Settings > Profile details).
+  final AppSession? session;
   final DateTime Function() clock;
 
   static const _weekdays = [
@@ -48,7 +53,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([repo, ?household]),
+      listenable: Listenable.merge([repo, ?household, ?session]),
       builder: (context, _) {
         final now = clock();
         final house = repo.house;
@@ -66,7 +71,10 @@ class HomeScreen extends StatelessWidget {
                 onPressed: () => context.go(AppRoutes.notifications),
               ),
               const SizedBox(width: 8),
-              _AccountAvatar(onPressed: () => context.go(AppRoutes.settings)),
+              _AccountAvatar(
+                initials: session?.userInitials ?? DemoResident.initials,
+                onPressed: () => context.go(AppRoutes.settings),
+              ),
             ],
           ),
           body: Column(
@@ -77,7 +85,7 @@ class HomeScreen extends StatelessWidget {
               Semantics(
                 header: true,
                 child: Text(
-                  '${greeting(now)}, ${DemoResident.firstName}',
+                  '${greeting(now)}, ${session?.userFirstName ?? DemoResident.firstName}',
                   style: GeoText.headline,
                 ),
               ),
@@ -130,8 +138,9 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _AccountAvatar extends StatelessWidget {
-  const _AccountAvatar({required this.onPressed});
+  const _AccountAvatar({required this.initials, required this.onPressed});
 
+  final String initials;
   final VoidCallback onPressed;
 
   @override
@@ -150,7 +159,7 @@ class _AccountAvatar extends StatelessWidget {
           child: SizedBox.square(
             dimension: GeoSizes.minTouchTarget,
             child: Center(
-              child: Text(DemoResident.initials, style: GeoText.serifSmall),
+              child: Text(initials, style: GeoText.serifSmall),
             ),
           ),
         ),

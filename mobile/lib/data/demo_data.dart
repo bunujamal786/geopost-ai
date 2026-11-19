@@ -87,6 +87,10 @@ abstract final class DemoCopy {
 abstract final class DemoResident {
   static const firstName = 'Rashid';
   static const initials = 'RA';
+  static const fullName = 'Rashid Ali';
+
+  /// Masked only; the full number is never in code.
+  static const maskedMobile = '+91 98•••• 4521';
 }
 
 /// Fictional house from the approved design.
@@ -110,6 +114,9 @@ const demoHouse = HouseSummary(
   entrance: LatLng(11.1474, 76.0450),
   householdCount: 4,
   activeLinks: 1,
+  road: 'Kozhithai Road',
+  area: 'Mongam, Manjeri',
+  pinCode: '676121',
 );
 
 const demoLandmarks = ['India Post, Olamathil', 'Blue gate', 'Opposite the mosque'];
@@ -148,9 +155,12 @@ const demoNotifications = [
 /// In-memory demo house. Changes (landmarks, read state) last until the app
 /// closes. Sharing always fails with a clear demo message.
 class DemoHouseRepository extends HouseRepository {
-  DemoHouseRepository({this._house = demoHouse});
+  DemoHouseRepository({this._house = demoHouse, this.viewerIsOwner = true});
 
   HouseSummary _house;
+
+  @override
+  final bool viewerIsOwner;
 
   @override
   HouseSummary get house => _house;
@@ -222,6 +232,50 @@ class DemoRegistrationRepository extends RegistrationRepository {
     notifyListeners();
   }
 
+  @override
+  void startHouseEdit(HouseSummary house) {
+    _draft = RegistrationDraft()
+      ..confirmedEntrance = house.entrance
+      ..houseName = house.name
+      ..road = house.road
+      ..area = house.area
+      ..pinCode = house.pinCode;
+    notifyListeners();
+  }
+
+  @override
+  Future<HouseSummary> saveHouseEdit() async {
+    final d = _draft;
+    final old = houses.house;
+    if (!d.hasEntrance || !d.hasDetails) {
+      throw StateError('Entrance pin and house name are required.');
+    }
+    final sameAddress = d.road.trim() == old.road &&
+        d.area.trim() == old.area &&
+        d.pinCode.trim() == old.pinCode;
+    final line = d.addressLine.isEmpty ? 'Address not added' : d.addressLine;
+    final moved = d.confirmedEntrance != old.entrance;
+    final house = HouseSummary(
+      name: d.houseName.trim(),
+      shortAddress: sameAddress ? old.shortAddress : line,
+      fullAddress: sameAddress ? old.fullAddress : line,
+      houseId: old.houseId,
+      qrToken: old.qrToken,
+      reviewedByPilotTeam: false, // pending verification again
+      entranceSource: moved ? EntranceSource.residentConfirmed : old.entranceSource,
+      entrance: d.confirmedEntrance!,
+      householdCount: old.householdCount,
+      activeLinks: old.activeLinks,
+      road: d.road.trim(),
+      area: d.area.trim(),
+      pinCode: d.pinCode.trim(),
+    );
+    houses.registerHouse(house);
+    _draft = RegistrationDraft();
+    notifyListeners();
+    return house;
+  }
+
   static const _idAlphabet = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
   static const _tokenAlphabet =
       'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -249,6 +303,9 @@ class DemoRegistrationRepository extends RegistrationRepository {
       entrance: d.confirmedEntrance!,
       householdCount: 1,
       activeLinks: 0,
+      road: d.road.trim(),
+      area: d.area.trim(),
+      pinCode: d.pinCode.trim(),
     );
     houses.registerHouse(house);
     if (d.landmark.trim().isNotEmpty) {
