@@ -6,7 +6,6 @@ import 'package:geopost_ai/app/session.dart';
 import 'package:geopost_ai/data/demo_data.dart';
 import 'package:geopost_ai/data/household_repository.dart';
 import 'package:geopost_ai/delivery/maps_handoff.dart';
-import 'package:geopost_ai/screens/delivery/delivery_screens.dart';
 import 'package:geopost_ai/theme/geopost_theme.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -95,15 +94,13 @@ void main() {
     expect(find.textContaining('ML Kit has no Malayalam'), findsOneWidget);
     await _tap(tester, find.bySemanticsLabel('Take photo'));
     expect(find.text('Check what we read'), findsOneWidget);
-    expect(find.text('+91 94•••• 0873'), findsOneWidget);
     await _tap(tester, find.text('Find the house'));
 
-    expect(find.text('We found a house'), findsOneWidget);
-    expect(find.text('Strong match'), findsOneWidget);
-    expect(find.text('Assigned to you'), findsOneWidget);
+    expect(find.text('STRONG MATCH · 4 OF 5 CHECKS'), findsOneWidget);
+    expect(find.text('Why this house'), findsOneWidget);
     expect(find.text('Rose Villa'), findsNothing);
     expect(find.text('Rosemount'), findsNothing);
-    await _tap(tester, find.text('Yes, this is the house'));
+    await _tap(tester, find.text('Open this house'));
 
     expect(find.text('GP-7K4-92M-Q31 · 550 m away · 3 min'), findsOneWidget);
     expect(find.text('Entrance confirmed by the resident'), findsOneWidget);
@@ -180,8 +177,8 @@ void main() {
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'Abdul Kareem');
     await tester.enterText(fields.at(1), 'Rose Villa');
-    await tester.enterText(fields.at(2), 'Kozhithai Road');
-    await tester.enterText(fields.at(3), 'Mongam 676121');
+    await tester.enterText(fields.at(2), 'Kalikavu');
+    await tester.enterText(fields.at(3), '679329');
     await _tap(tester, find.text('Find the house'));
     expect(find.text('No registered house found'), findsOneWidget);
     expect(find.text('Rose Villa'), findsNothing);
@@ -197,10 +194,6 @@ void main() {
     expect(find.text('India Post, Olamathil'), findsOneWidget);
     await _tap(tester, find.text('Try again'));
     expect(find.text('Your deliveries'), findsOneWidget);
-  });
-
-  test('locked label text is a constant without house names', () {
-    expect(LabelMatchScreen.lockedLabel, 'A similar house, not on your list');
   });
 
   final routes = [

@@ -154,7 +154,8 @@ abstract class DeliveryRepository extends ChangeNotifier {
   LabelFields? get lastLabel;
   set lastLabel(LabelFields? value);
 
-  /// Matches label text against registered houses (assigned first).
+  /// Scores today's open, assigned parcels against the label (5 checks).
+  /// Houses not assigned to this partner are never scored or named.
   MatchResult match(LabelFields label);
 
   /// Opens an assigned job by House ID; null for anything not assigned

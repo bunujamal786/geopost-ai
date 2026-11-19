@@ -109,7 +109,7 @@ void main() {
           expect(find.text('Check what we read'), findsOneWidget);
         case 'LabelMatch':
           // No label read yet in this direct-route test.
-          expect(find.textContaining('No match'), findsOneWidget);
+          expect(find.textContaining('NO MATCH'), findsOneWidget);
         case 'NoMatch':
           expect(find.text('No registered house found'), findsOneWidget);
         case 'DeliveryHouse':

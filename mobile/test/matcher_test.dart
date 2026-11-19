@@ -1,132 +1,115 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geopost_ai/data/delivery_repository.dart';
+import 'package:geopost_ai/data/demo_data.dart';
 import 'package:geopost_ai/delivery/matcher.dart';
+import 'package:latlong2/latlong.dart';
 
-const _rose = MatchCandidate(
-  houseKey: 'h-rose',
-  name: 'Rose Cottage',
-  road: 'Kozhithai Road',
-  area: 'Mongam, Manjeri',
-  pin: '676121',
-  householdNames: ['Rashid Ali (You)', 'Sameera Rashid', 'Ayisha Rashid'],
-  insidePilot: true,
-  assignedJobId: 'j-1',
+/// r5 item 5: 5-check matcher over ASSIGNED, open parcels only.
+
+const _rose = DeliveryJob(
+  id: 'j-1', houseKey: 'h-rose', houseName: 'Rose Cottage', houseNameMl: 'റോസ് കോട്ടേജ്', houseId: 'GP-7K4-92M-Q31',
+  road: 'Kozhithai Road', area: 'Mongam', pin: '676121', kind: 'Parcel', status: JobStatus.next,
+  landmarks: ['India Post, Olamathil'], entrance: LatLng(11.1, 76.1), reviewedByPilotTeam: true,
+  residentConsented: true, residentName: 'Sameera Rashid', residentNameMl: 'സമീറ റഷീദ്', phoneLast4: '4821',
 );
-const _roseVilla = MatchCandidate(
-  houseKey: 'h-villa',
-  name: 'Rose Villa',
-  road: 'Kozhithai Road',
-  area: 'Mongam',
-  pin: '676121',
-  householdNames: ['Abdul Kareem'],
-  insidePilot: true,
-);
-const _outside = MatchCandidate(
-  houseKey: 'h-out',
-  name: 'Rose Cottage',
-  road: 'Kozhithai Road',
-  area: 'Manjeri',
-  pin: '676121',
-  householdNames: ['Sameera Rashid'],
-  insidePilot: false,
-  assignedJobId: 'j-9',
+const _kunnath = DeliveryJob(
+  id: 'j-2', houseKey: 'h-k', houseName: 'Kunnath Villa', houseId: 'GP-8MR-24T-W53', road: 'Kozhithai Road',
+  area: 'Kozhithai Road', pin: '676121', kind: 'Parcel', status: JobStatus.queued, entrance: LatLng(11.1, 76.1),
+  reviewedByPilotTeam: false, residentConsented: false, residentName: 'Suresh Kunnath', phoneLast4: '9140',
 );
 
-const _label = LabelFields(
-  recipient: 'Sameera Rashid',
-  houseName: 'Rose Cottage',
-  road: 'Kozhithai Rd.',
-  areaAndPin: 'Mongam, Manjeri 676121',
-  maskedPhone: '+91 94•••• 0873',
-);
+const _full = LabelFields(name: 'Sameera Rashid', house: 'Rose Cottage', area: 'Mongam', pin: '676121', phoneLast4: '4821');
 
 void main() {
-  group('cleanText and similarity', () {
-    test('lower case, punctuation removed, short forms expanded', () {
+  group('helpers', () {
+    test('cleanText: lower case, punctuation removed, short forms expanded', () {
       expect(cleanText('Kozhithai Rd., Opp. Mosque'), 'kozhithai road opposite mosque');
     });
-
-    test('"RoseCottage" and "Rose Cottage" are treated alike', () {
-      expect(similarity('RoseCottage', 'Rose Cottage'), 1.0);
+    test('similarity: RoseCottage == Rose Cottage; empty is 0', () {
+      expect(similarity('RoseCottage', 'Rose Cottage'), 1);
+      expect(similarity('', 'Rose'), 0);
     });
-
-    test('similar names score between 0 and 1; empty scores 0', () {
-      final s = similarity('Rose Villa', 'Rose Cottage');
-      expect(s, greaterThan(0));
-      expect(s, lessThan(0.6));
-      expect(similarity('', 'Rose Cottage'), 0);
-    });
-
-    test('PIN is parsed from the area field', () {
-      expect(_label.pin, '676121');
-      expect(_label.area, 'Mongam, Manjeri');
+    test('lastFourDigits keeps only the last 4', () {
+      expect(lastFourDigits('+91 98470 14821'), '4821');
+      expect(lastFourDigits('21'), '21');
     });
   });
 
-  group('scoring weights and bands', () {
-    test('perfect label scores 100: name 40 + road 20 + PIN 15 + area 10 + recipient 15', () {
-      final f = scoreFields(_label, _rose);
-      expect(scoreOf(f), 100);
+  group('checks and score', () {
+    test('a perfect label: 5 of 5, strong', () {
+      final c = scoreChecks(_full, _rose);
+      expect(c.values, everyElement(CheckResult.match));
+      expect(ParcelScore(_rose, c).score, 5);
+      expect(ParcelScore(_rose, c).band, MatchBand.strong);
     });
 
-    test('bands: >=80 strong, 55-79 possible, <55 none', () {
-      expect(bandOf(80), MatchBand.strong);
-      expect(bandOf(79), MatchBand.possible);
-      expect(bandOf(55), MatchBand.possible);
-      expect(bandOf(54), MatchBand.none);
+    test('bands: >=4 strong, 2-3 maybe, <2 none', () {
+      expect(bandOf(5), MatchBand.strong);
+      expect(bandOf(4), MatchBand.strong);
+      expect(bandOf(3), MatchBand.maybe);
+      expect(bandOf(2), MatchBand.maybe);
+      expect(bandOf(1), MatchBand.none);
+      expect(bandOf(0), MatchBand.none);
+    });
+
+    test('a misread area is Close and does not count: 4 of 5', () {
+      const label = LabelFields(name: 'Sameera Rashid', house: 'Rose Cottage', area: 'Mongm', pin: '676121', phoneLast4: '4821');
+      final c = scoreChecks(label, _rose);
+      expect(c[Check.area], CheckResult.close);
+      expect(ParcelScore(_rose, c).score, 4);
+    });
+
+    test('Malayalam names match', () {
+      const label = LabelFields(name: 'സമീറ റഷീദ്', house: 'റോസ് കോട്ടേജ്');
+      final c = scoreChecks(label, _rose);
+      expect(c[Check.residentName], CheckResult.match);
+      expect(c[Check.houseName], CheckResult.match);
+    });
+
+    test('area matches a landmark or a word in the address', () {
+      expect(scoreChecks(const LabelFields(area: 'India Post, Olamathil'), _rose)[Check.area], CheckResult.match);
+      expect(scoreChecks(const LabelFields(area: 'kozhithai rd'), _rose)[Check.area], CheckResult.match);
+    });
+
+    test('PIN and phone are exact; phone uses the last 4 digits only', () {
+      expect(scoreChecks(const LabelFields(pin: '676122'), _rose)[Check.pin], CheckResult.no);
+      expect(scoreChecks(const LabelFields(phoneLast4: '98470 14821'), _rose)[Check.phone], CheckResult.match);
+      expect(scoreChecks(const LabelFields(phoneLast4: '4822'), _rose)[Check.phone], CheckResult.no);
     });
   });
 
   group('matchLabel', () {
-    test('strong match on the assigned house', () {
-      final r = matchLabel(_label, const [_rose, _roseVilla]);
-      expect(r.score, 100);
-      expect(r.best, _rose);
+    test('best assigned parcel and the next candidate with its score', () {
+      final r = matchLabel(DemoDeliveryRepository.demoLabel, const [_kunnath, _rose]);
       expect(r.band, MatchBand.strong);
-      expect(FieldScores.grade(r.fields!.houseName), FieldMatch.matched);
+      expect(r.best!.job.id, 'j-1');
+      expect(r.best!.score, 4);
+      expect(r.alsoPossible!.job.id, 'j-2');
+      expect(r.alsoPossible!.score, lessThan(r.best!.score));
     });
 
-    test('never opens an unassigned house, even if it matches perfectly', () {
-      const label = LabelFields(
-        recipient: 'Abdul Kareem',
-        houseName: 'Rose Villa',
-        road: 'Kozhithai Road',
-        areaAndPin: 'Mongam 676121',
-      );
-      final r = matchLabel(label, const [_rose, _roseVilla]);
-      expect(r.best == _roseVilla, isFalse);
-      expect(r.lockedSimilarCount, 1, reason: 'counted, not named');
+    test('maybe band with 2-3 matches', () {
+      const label = LabelFields(house: 'Rose Cottage', pin: '676121', name: 'Someone Else');
+      final r = matchLabel(label, const [_rose]);
+      expect(r.band, MatchBand.maybe);
+      expect(r.best!.score, 2);
     });
 
-    test('an unassigned house below 55 is not counted as similar', () {
-      // Rose Villa shares road, PIN and part of the name (~50 points) but
-      // stays under the "possible" threshold for this label.
-      final villa = scoreOf(scoreFields(_label, _roseVilla));
-      expect(villa, lessThan(possibleThreshold));
-      expect(matchLabel(_label, const [_rose, _roseVilla]).lockedSimilarCount, 0);
+    test('weak or empty label: no match', () {
+      expect(matchLabel(const LabelFields(house: 'Green House', pin: '673001'), const [_rose]).band, MatchBand.none);
+      expect(matchLabel(const LabelFields(), const [_rose]).best, isNull);
     });
 
-    test('nothing outside the pilot area', () {
-      final r = matchLabel(_label, const [_outside]);
+    test('done parcels are never scored (access has ended)', () {
+      final r = matchLabel(_full, [_rose.withStatus(JobStatus.done)]);
       expect(r.best, isNull);
-      expect(r.band, MatchBand.none);
     });
 
-    test('weak label is no match; empty label is no match', () {
-      const weak = LabelFields(houseName: 'Green House', road: 'Station Road', areaAndPin: 'Calicut 673001');
-      expect(matchLabel(weak, const [_rose]).band, MatchBand.none);
-      expect(matchLabel(const LabelFields(), const [_rose]).band, MatchBand.none);
-    });
-
-    test('a misspelt road still gives a possible or strong match', () {
-      const typo = LabelFields(
-        recipient: 'Sameera',
-        houseName: 'Rose Cotage',
-        road: 'Kozhitai Road',
-        areaAndPin: 'Mongam 676121',
-      );
-      final r = matchLabel(typo, const [_rose]);
-      expect(r.best, _rose);
-      expect(r.band, isNot(MatchBand.none));
+    test('demo repository: unassigned houses never appear', () {
+      final repo = DemoDeliveryRepository();
+      const villa = LabelFields(name: 'Abdul Kareem', house: 'Rose Villa', area: 'Kalikavu', pin: '679329');
+      expect(repo.match(villa).band, MatchBand.none);
+      expect(repo.match(DemoDeliveryRepository.demoLabel).best!.job.houseName, 'Rose Cottage');
     });
   });
 }

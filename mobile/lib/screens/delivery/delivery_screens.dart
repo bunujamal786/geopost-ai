@@ -358,14 +358,13 @@ class LabelReadScreen extends StatefulWidget {
 
 class _LabelReadScreenState extends State<LabelReadScreen> {
   late final LabelFields _read = widget.delivery.lastLabel ?? const LabelFields();
-  late final _recipient = TextEditingController(text: _read.recipient);
-  late final _house = TextEditingController(text: _read.houseName);
-  late final _road = TextEditingController(text: _read.road);
-  late final _area = TextEditingController(text: _read.areaAndPin);
+  late final Map<LabelField, TextEditingController> _c = {
+    for (final f in LabelField.values) f: TextEditingController(text: _read.value(f)),
+  };
 
   @override
   void dispose() {
-    for (final c in [_recipient, _house, _road, _area]) {
+    for (final c in _c.values) {
       c.dispose();
     }
     super.dispose();
@@ -373,32 +372,19 @@ class _LabelReadScreenState extends State<LabelReadScreen> {
 
   void _find() {
     final label = LabelFields(
-      recipient: _recipient.text,
-      houseName: _house.text,
-      road: _road.text,
-      areaAndPin: _area.text,
-      maskedPhone: _read.maskedPhone,
+      name: _c[LabelField.name]!.text.trim(),
+      house: _c[LabelField.house]!.text.trim(),
+      area: _c[LabelField.area]!.text.trim(),
+      pin: _c[LabelField.pin]!.text.trim(),
+      phoneLast4: lastFourDigits(_c[LabelField.phone]!.text),
     );
     widget.delivery.lastLabel = label;
     final r = widget.delivery.match(label);
     context.push(r.band == MatchBand.none ? AppRoutes.noMatch : AppRoutes.labelMatch);
   }
 
-  Widget _field(String label, TextEditingController c, String hint) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: GeoText.label),
-        const SizedBox(height: 6),
-        TextField(controller: c, style: GeoText.input, decoration: InputDecoration(hintText: hint)),
-      ],
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
-    final scanned = !_read.isEmpty;
     return ScreenScaffold(
       onBack: () => context.canPop() ? context.pop() : context.go(AppRoutes.scanLabel),
       backLabel: 'Back to camera',
@@ -407,41 +393,14 @@ class _LabelReadScreenState extends State<LabelReadScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Semantics(header: true, child: Text('Check what we read', style: GeoText.headline.copyWith(fontSize: 34))),
-          const SizedBox(height: 6),
-          Text('Fix any mistakes, then we search the registered houses.', style: GeoText.bodyGrey.copyWith(fontSize: 14.5)),
           const SizedBox(height: 14),
-          GeoCard(
-            radius: GeoRadii.tile,
-            padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(scanned ? 'Label scanned (demo text)' : 'Type the address', style: GeoText.label.copyWith(fontSize: 15)),
-                      Text(scanned ? 'Read in English · 5 fields found' : 'No photo was taken', style: GeoText.note),
-                    ],
-                  ),
-                ),
-                TextButton(onPressed: () => context.canPop() ? context.pop() : context.go(AppRoutes.scanLabel), child: const Text('Retake')),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          _field('Recipient', _recipient, 'Name on the label'),
-          _field('House name', _house, 'Rose Cottage'),
-          _field('Road', _road, 'Kozhithai Road'),
-          _field('Area and PIN', _area, 'Mongam, Manjeri 676121'),
-          if (_read.maskedPhone.isNotEmpty) ...[
-            Text('Phone (masked)', style: GeoText.label),
-            const SizedBox(height: 4),
-            Text(_read.maskedPhone, style: GeoText.input),
-            const SizedBox(height: 10),
+          for (final f in LabelField.values) ...[
+            Text(f.label, style: GeoText.label),
+            const SizedBox(height: 6),
+            TextField(controller: _c[f], style: GeoText.input),
+            const SizedBox(height: 12),
           ],
-          const LockNote("The recipient's phone number is masked. We use it only to match, never to call."),
           const Spacer(),
-          const SizedBox(height: 16),
           PrimaryPillButton(label: 'Find the house', icon: Icons.search, onPressed: _find),
         ],
       ),
@@ -449,37 +408,43 @@ class _LabelReadScreenState extends State<LabelReadScreen> {
   }
 }
 
-/// House match (docs/design/screens/LabelMatch.dc.html). Design fix 1:
-/// locked houses are never named ("A similar house, not on your list").
+/// Best match (r5 item 5): band and score ("STRONG MATCH · 4 OF 5 CHECKS"),
+/// a 5-segment bar, why this house (5 checks) and the next candidate.
+/// Only parcels assigned to this partner are ever shown.
 class LabelMatchScreen extends StatelessWidget {
   const LabelMatchScreen({super.key, required this.delivery});
 
   final DeliveryRepository delivery;
 
-  static const lockedLabel = 'A similar house, not on your list';
+  static String bandLine(MatchBand band, int score) => switch (band) {
+    MatchBand.strong => 'STRONG MATCH · $score OF 5 CHECKS',
+    MatchBand.maybe => 'MAYBE · $score OF 5 CHECKS',
+    MatchBand.none => 'NO MATCH · $score OF 5 CHECKS',
+  };
 
   @override
   Widget build(BuildContext context) {
     final label = delivery.lastLabel ?? const LabelFields();
     final r = delivery.match(label);
     final best = r.best;
-    final job = best?.assignedJobId == null ? null : delivery.job(best!.assignedJobId!);
     void back() => context.canPop() ? context.pop() : context.go(AppRoutes.labelRead);
-    if (best == null || job == null) {
+    if (best == null) {
       return ScreenScaffold(
         onBack: back,
         backLabel: 'Back to label text',
-        body: Text('No match. Go back and check the text.', style: GeoText.bodyGrey),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(bandLine(MatchBand.none, 0), style: GeoText.eyebrow),
+            const SizedBox(height: 8),
+            Text('No parcel on your list matches. Go back and check the text.', style: GeoText.bodyGrey),
+          ],
+        ),
       );
     }
+    final job = best.job;
     final strong = r.band == MatchBand.strong;
-    final f = r.fields!;
-    final rows = [
-      ('House name', FieldScores.grade(f.houseName)),
-      ('Road', FieldScores.grade(f.road)),
-      ('PIN code', f.pin == 1 ? FieldMatch.matched : FieldMatch.missing),
-      ('Recipient', FieldScores.grade(f.recipient)),
-    ];
+    final meters = delivery.metersTo(job);
     return ScreenScaffold(
       onBack: back,
       backLabel: 'Back to label text',
@@ -487,104 +452,126 @@ class LabelMatchScreen extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('BEST MATCH', style: GeoText.eyebrow),
-          const SizedBox(height: 6),
-          Semantics(header: true, child: Text('We found a house', style: GeoText.headline.copyWith(fontSize: 34))),
-          const SizedBox(height: 14),
-          GeoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    _Chip(strong ? 'Strong match' : 'Possible match: please confirm', strong ? GeoColors.verifiedBg : const Color(0xFFFFF4E5), strong ? GeoColors.verifiedFg : const Color(0xFF6B4A1F)),
-                    const _Chip('Assigned to you', GeoColors.sand, GeoColors.text),
-                  ],
+          Row(
+            children: [
+              Icon(strong ? Icons.verified_outlined : Icons.help_outline, size: 18, color: strong ? GeoColors.verifiedFg : GeoColors.amberFg),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  bandLine(r.band, best.score),
+                  style: GeoText.eyebrow.copyWith(color: strong ? GeoColors.verifiedFg : GeoColors.amberFg),
                 ),
-                const SizedBox(height: 12),
-                Text(job.houseName, style: GeoText.title),
-                Text('${best.road}, ${best.area} ${best.pin}', style: GeoText.bodyGrey.copyWith(fontSize: 14)),
-                const SizedBox(height: 4),
-                Text(job.houseId, style: GeoText.houseId.copyWith(fontSize: 14)),
-                const SizedBox(height: 12),
-                const DashedDivider(),
-                const SizedBox(height: 8),
-                for (final row in rows)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: MergeSemantics(
-                      child: Row(
-                        children: [
-                          Icon(
-                            switch (row.$2) {
-                              FieldMatch.matched => Icons.check_circle,
-                              FieldMatch.partial => Icons.adjust,
-                              FieldMatch.missing => Icons.radio_button_unchecked,
-                            },
-                            size: 18,
-                            color: row.$2 == FieldMatch.matched ? GeoColors.verifiedFg : GeoColors.grey,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(child: Text(row.$1, style: GeoText.body.copyWith(fontSize: 14))),
-                          Text(switch (row.$2) {
-                            FieldMatch.matched => 'Matches',
-                            FieldMatch.partial => 'Close',
-                            FieldMatch.missing => 'No match',
-                          }, style: GeoText.note),
-                        ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Semantics(header: true, child: Text(job.houseName, style: GeoText.headline.copyWith(fontSize: 34))),
+          const SizedBox(height: 4),
+          Text('${job.houseId} · ${roundedDistance(meters)}', style: GeoText.houseId.copyWith(fontSize: 14)),
+          const SizedBox(height: 12),
+          ExcludeSemantics(
+            child: Row(
+              key: const ValueKey('match-bar'),
+              children: [
+                for (final c in Check.values) ...[
+                  if (c != Check.residentName) const SizedBox(width: 4),
+                  Expanded(
+                    child: Container(
+                      height: 10,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(5),
+                        color: switch (best.checks[c]!) {
+                          CheckResult.match => GeoColors.verifiedFg,
+                          CheckResult.close => GeoColors.amberBg,
+                          CheckResult.no => GeoColors.stone,
+                        },
                       ),
                     ),
                   ),
+                ],
               ],
             ),
           ),
-          if (r.lockedSimilarCount > 0) ...[
+          const SizedBox(height: 18),
+          GeoCard(
+            radius: GeoRadii.tile,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Why this house', style: GeoText.label.copyWith(fontSize: 16)),
+                const SizedBox(height: 6),
+                for (final c in Check.values) _CheckRow(check: c, result: best.checks[c]!),
+              ],
+            ),
+          ),
+          if (r.alsoPossible case final other?) ...[
             const SizedBox(height: 16),
-            Text('OTHER POSSIBLE HOUSES', style: GeoText.eyebrow),
+            Text('ALSO POSSIBLE', style: GeoText.eyebrow),
             const SizedBox(height: 8),
-            for (var i = 0; i < r.lockedSimilarCount; i++) ...[
-              GeoCard(
-                radius: GeoRadii.field,
-                padding: const EdgeInsets.all(14),
+            GeoCard(
+              radius: GeoRadii.field,
+              padding: const EdgeInsets.all(14),
+              child: MergeSemantics(
                 child: Row(
                   children: [
-                    const Icon(Icons.lock_outline, size: 18, color: GeoColors.grey),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(lockedLabel, style: GeoText.body.copyWith(fontSize: 14))),
-                    Text('Locked', style: GeoText.note),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(other.job.houseName, style: GeoText.label.copyWith(fontSize: 15)),
+                          Text(other.job.addressLine, style: GeoText.note),
+                        ],
+                      ),
+                    ),
+                    Text('${other.score} of 5', style: GeoText.label.copyWith(fontSize: 14)),
                   ],
                 ),
               ),
-              const SizedBox(height: 8),
-            ],
-            Text('Houses not on your list stay locked. Ask dispatch to assign one.', style: GeoText.note),
+            ),
           ],
           const Spacer(),
           const SizedBox(height: 16),
-          PrimaryPillButton(label: 'Yes, this is the house', onPressed: () => context.go(AppRoutes.deliveryHouse(job.id))),
+          PrimaryPillButton(
+            label: 'Open this house',
+            height: GeoSizes.mainButtonHeight,
+            onPressed: () => context.go(AppRoutes.deliveryHouse(job.id)),
+          ),
           const SizedBox(height: 12),
-          OutlinePillButton(label: 'None of these', onPressed: () => context.push(AppRoutes.noMatch)),
+          OutlinePillButton(label: 'Not this house', onPressed: () => context.push(AppRoutes.noMatch)),
         ],
       ),
     );
   }
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip(this.text, this.bg, this.fg);
+class _CheckRow extends StatelessWidget {
+  const _CheckRow({required this.check, required this.result});
 
-  final String text;
-  final Color bg;
-  final Color fg;
+  final Check check;
+  final CheckResult result;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
-    child: Text(text, style: GeoText.chip.copyWith(color: fg)),
-  );
+  Widget build(BuildContext context) {
+    final (icon, color) = switch (result) {
+      CheckResult.match => (Icons.check_circle, GeoColors.verifiedFg),
+      CheckResult.close => (Icons.adjust, GeoColors.amberFg),
+      CheckResult.no => (Icons.cancel_outlined, GeoColors.grey),
+    };
+    return MergeSemantics(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 40),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: color),
+            const SizedBox(width: 10),
+            Expanded(child: Text(check.label, style: GeoText.body.copyWith(fontSize: 14.5))),
+            Text(result.label, style: GeoText.label.copyWith(fontSize: 14, color: color == GeoColors.grey ? GeoColors.text : color)),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// No registered house found (docs/design/screens/NoMatch.dc.html).

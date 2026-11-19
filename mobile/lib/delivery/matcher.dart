@@ -1,121 +1,132 @@
-/// Label-to-house matcher (build guide, chapter 9 "How a label becomes a
-/// house"). Pure Dart, text only: no coordinates are read or returned.
+/// Label-to-parcel matcher (r5 item 5, owner design). Pure Dart, text only:
+/// no coordinates are read or returned.
 ///
-/// 1. Clean the text (lower case, no punctuation, short forms expanded,
-///    "RoseCottage" == "Rose Cottage").
-/// 2. Candidates: houses assigned to this partner first, then houses with the
-///    same PIN code inside the pilot area. Nothing outside the pilot.
-/// 3. Score out of 100: house name 40, road 20, PIN 15, area 10, recipient
-///    vs household names 15 (trigram similarity, like pg_trgm).
-/// 4. Band: >= 80 strong, 55-79 possible (partner must confirm), < 55 none.
-/// 5. Lock the rest: houses not assigned to this partner are never opened
-///    and never named; only a count is returned.
-/// 6. Always confirm: the UI asks "Yes, this is the house" before any
-///    entrance is shown.
+/// Only parcels ASSIGNED to this partner today (and still open) are scored.
+/// Houses that are not assigned are never scored, opened or named.
+///
+/// Five checks per parcel, each Match / Close / No:
+///   Resident name, House name, PIN code, Phone last 4, Area or landmark.
+/// Score = number of checks that Match. Strong >= 4, Maybe 2-3, else no
+/// match. The partner always confirms ("Open this house") before any
+/// entrance is shown.
 library;
+
+import '../data/delivery_repository.dart';
+
+/// The five fields read from a parcel label (or typed by the partner).
+enum LabelField {
+  name('Name'),
+  house('House'),
+  area('Area or landmark'),
+  pin('PIN code'),
+  phone('Phone (last 4)');
+
+  const LabelField(this.label);
+
+  final String label;
+}
 
 class LabelFields {
   const LabelFields({
-    this.recipient = '',
-    this.houseName = '',
-    this.road = '',
-    this.areaAndPin = '',
-    this.maskedPhone = '',
+    this.name = '',
+    this.house = '',
+    this.area = '',
+    this.pin = '',
+    this.phoneLast4 = '',
+    this.check = const {},
+    this.original = const {},
   });
 
-  final String recipient;
-  final String houseName;
-  final String road;
-
-  /// e.g. "Mongam, Manjeri 676121"; the PIN is parsed from it.
-  final String areaAndPin;
-
-  /// Only the masked phone is kept ("+91 94•••• 0873"); it is not scored.
-  final String maskedPhone;
-
-  String get pin => RegExp(r'\b[1-9]\d{5}\b').firstMatch(areaAndPin)?.group(0) ?? '';
-  String get area => areaAndPin.replaceAll(RegExp(r'\b\d{6}\b'), '').trim();
-
-  bool get isEmpty =>
-      recipient.trim().isEmpty && houseName.trim().isEmpty && road.trim().isEmpty && areaAndPin.trim().isEmpty;
-}
-
-/// A registered house as the matcher sees it (text fields only).
-class MatchCandidate {
-  const MatchCandidate({
-    required this.houseKey,
-    required this.name,
-    required this.road,
-    required this.area,
-    required this.pin,
-    required this.householdNames,
-    required this.insidePilot,
-    this.assignedJobId,
-  });
-
-  /// Internal key; never shown for locked houses.
-  final String houseKey;
   final String name;
-  final String road;
+  final String house;
   final String area;
   final String pin;
-  final List<String> householdNames;
-  final bool insidePilot;
 
-  /// Set when this house has a job assigned to the current partner.
-  final String? assignedJobId;
+  /// Only the LAST 4 digits of the phone are ever read or kept.
+  final String phoneLast4;
 
-  bool get assigned => assignedJobId != null;
+  /// Fields the reader was unsure about ("Check", amber).
+  final Set<LabelField> check;
+
+  /// What the label literally says when it differs from the reading, e.g.
+  /// the Malayalam original ("Label says: റോസ് കോട്ടേജ്").
+  final Map<LabelField, String> original;
+
+  String value(LabelField f) => switch (f) {
+    LabelField.name => name,
+    LabelField.house => house,
+    LabelField.area => area,
+    LabelField.pin => pin,
+    LabelField.phone => phoneLast4,
+  };
+
+  bool get isEmpty => LabelField.values.every((f) => value(f).trim().isEmpty);
+
+  /// Fields that were read and need no check.
+  int get clearCount =>
+      LabelField.values.where((f) => value(f).trim().isNotEmpty && !check.contains(f)).length;
 }
 
-enum MatchBand { strong, possible, none }
+/// Keeps only the last 4 digits of whatever was typed or read.
+String lastFourDigits(String input) {
+  final d = input.replaceAll(RegExp(r'\D'), '');
+  return d.length <= 4 ? d : d.substring(d.length - 4);
+}
 
-enum FieldMatch { matched, partial, missing }
+enum Check {
+  residentName('Resident name'),
+  houseName('House name'),
+  pin('PIN code'),
+  phone('Phone last 4'),
+  area('Area or landmark');
 
-class FieldScores {
-  const FieldScores({
-    required this.houseName,
-    required this.road,
-    required this.pin,
-    required this.area,
-    required this.recipient,
-  });
+  const Check(this.label);
 
-  final double houseName;
-  final double road;
-  final double pin;
-  final double area;
-  final double recipient;
+  final String label;
+}
 
-  static FieldMatch grade(double similarity) => similarity >= 0.8
-      ? FieldMatch.matched
-      : similarity >= 0.4
-      ? FieldMatch.partial
-      : FieldMatch.missing;
+enum CheckResult {
+  match('Match'),
+  close('Close'),
+  no('No');
+
+  const CheckResult(this.label);
+
+  final String label;
+}
+
+enum MatchBand { strong, maybe, none }
+
+class ParcelScore {
+  const ParcelScore(this.job, this.checks);
+
+  final DeliveryJob job;
+  final Map<Check, CheckResult> checks;
+
+  /// Number of checks that Match (0-5).
+  int get score => checks.values.where((c) => c == CheckResult.match).length;
+  int get closeCount => checks.values.where((c) => c == CheckResult.close).length;
+  MatchBand get band => bandOf(score);
 }
 
 class MatchResult {
-  const MatchResult({
-    required this.band,
-    required this.lockedSimilarCount,
-    this.best,
-    this.score = 0,
-    this.fields,
-  });
+  const MatchResult({required this.band, this.best, this.alsoPossible});
 
-  /// Best assigned house (only ever an assigned one), or null.
-  final MatchCandidate? best;
-  final int score;
+  static const none = MatchResult(band: MatchBand.none);
+
+  /// Best assigned parcel, or null when nothing scores at least 2.
+  final ParcelScore? best;
+
+  /// The next candidate (shown with its score), if any check matched.
+  final ParcelScore? alsoPossible;
   final MatchBand band;
-  final FieldScores? fields;
-
-  /// Unassigned houses that also scored as possible or strong. Shown only as
-  /// "A similar house, not on your list" — never named.
-  final int lockedSimilarCount;
 }
 
-const strongThreshold = 80;
-const possibleThreshold = 55;
+MatchBand bandOf(int score) => score >= 4
+    ? MatchBand.strong
+    : score >= 2
+    ? MatchBand.maybe
+    : MatchBand.none;
 
 const _shortForms = {
   'rd': 'road',
@@ -133,7 +144,7 @@ const _shortForms = {
 String cleanText(String input) {
   final words = input
       .toLowerCase()
-      .replaceAll(RegExp(r'[^\p{L}\p{N}\s]', unicode: true), ' ')
+      .replaceAll(RegExp(r'[^\p{L}\p{N}\p{M}\s]', unicode: true), ' ')
       .split(RegExp(r'\s+'))
       .where((w) => w.isNotEmpty)
       .map((w) => _shortForms[w] ?? w);
@@ -156,77 +167,50 @@ double similarity(String a, String b) {
   return common / (ta.length + tb.length - common);
 }
 
-FieldScores scoreFields(LabelFields label, MatchCandidate house) {
-  double best(Iterable<String> names) {
-    var top = 0.0;
-    for (final n in names) {
-      final s = similarity(label.recipient, n.replaceAll('(You)', ''));
-      if (s > top) top = s;
-    }
-    return top;
-  }
+CheckResult _grade(double s) => s >= 0.8
+    ? CheckResult.match
+    : s >= 0.4
+    ? CheckResult.close
+    : CheckResult.no;
 
-  return FieldScores(
-    houseName: similarity(label.houseName, house.name),
-    road: similarity(label.road, house.road),
-    pin: label.pin.isNotEmpty && label.pin == house.pin ? 1 : 0,
-    area: similarity(label.area, house.area),
-    recipient: best(house.householdNames),
-  );
+CheckResult _textCheck(String label, Iterable<String> candidates) {
+  final l = cleanText(label);
+  if (l.isEmpty) return CheckResult.no;
+  var best = 0.0;
+  for (final c in candidates) {
+    final cc = cleanText(c);
+    if (cc.isEmpty) continue;
+    // "Mongam" inside "Kozhithai Road, Mongam" is a match.
+    if (cc == l || ' $cc '.contains(' $l ')) return CheckResult.match;
+    final s = similarity(l, cc);
+    if (s > best) best = s;
+  }
+  return _grade(best);
 }
 
-int scoreOf(FieldScores f) => (40 * f.houseName +
-        20 * f.road +
-        15 * f.pin +
-        10 * f.area +
-        15 * f.recipient)
-    .round()
-    .clamp(0, 100);
+Map<Check, CheckResult> scoreChecks(LabelFields label, DeliveryJob job) {
+  final pin = label.pin.replaceAll(RegExp(r'\D'), '');
+  final phone = lastFourDigits(label.phoneLast4);
+  return {
+    Check.residentName: _textCheck(label.name, [job.residentName, job.residentNameMl]),
+    Check.houseName: _textCheck(label.house, [job.houseName, job.houseNameMl]),
+    Check.pin: pin.length == 6 && pin == job.pin ? CheckResult.match : CheckResult.no,
+    Check.phone: phone.length == 4 && phone == job.phoneLast4 ? CheckResult.match : CheckResult.no,
+    Check.area: _textCheck(label.area, [job.area, job.road, ...job.landmarks, '${job.road} ${job.area}']),
+  };
+}
 
-MatchBand bandOf(int score) => score >= strongThreshold
-    ? MatchBand.strong
-    : score >= possibleThreshold
-    ? MatchBand.possible
-    : MatchBand.none;
-
-/// Matches [label] against [houses]. Only assigned houses can be returned as
-/// [MatchResult.best]; unassigned similar houses are counted, not named.
-MatchResult matchLabel(LabelFields label, List<MatchCandidate> houses) {
-  if (label.isEmpty) {
-    return const MatchResult(band: MatchBand.none, lockedSimilarCount: 0);
-  }
-  final pin = label.pin;
-  final candidates = [
-    ...houses.where((h) => h.assigned && h.insidePilot),
-    ...houses.where((h) => !h.assigned && h.insidePilot && (pin.isEmpty || h.pin == pin)),
-  ];
-
-  MatchCandidate? best;
-  var bestScore = -1;
-  FieldScores? bestFields;
-  var locked = 0;
-  for (final h in candidates) {
-    final fields = scoreFields(label, h);
-    final score = scoreOf(fields);
-    if (!h.assigned) {
-      if (score >= possibleThreshold) locked++;
-      continue;
-    }
-    if (score > bestScore) {
-      best = h;
-      bestScore = score;
-      bestFields = fields;
-    }
-  }
-
-  if (best == null || bestScore < possibleThreshold) {
-    return MatchResult(band: MatchBand.none, lockedSimilarCount: locked);
-  }
-  return MatchResult(
-    best: best,
-    score: bestScore,
-    band: bandOf(bestScore),
-    fields: bestFields,
-    lockedSimilarCount: locked,
-  );
+/// Scores every open parcel in [assigned] and returns the best one.
+MatchResult matchLabel(LabelFields label, List<DeliveryJob> assigned) {
+  if (label.isEmpty) return MatchResult.none;
+  final scored = [
+    for (final j in assigned)
+      if (j.isOpen) ParcelScore(j, scoreChecks(label, j)),
+  ]..sort((a, b) {
+      final byScore = b.score.compareTo(a.score);
+      return byScore != 0 ? byScore : b.closeCount.compareTo(a.closeCount);
+    });
+  if (scored.isEmpty || scored.first.band == MatchBand.none) return MatchResult.none;
+  final second = scored.length > 1 && scored[1].score > 0 ? scored[1] : null;
+  return MatchResult(band: scored.first.band, best: scored.first, alsoPossible: second);
 }

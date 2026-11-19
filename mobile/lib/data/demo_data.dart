@@ -593,23 +593,16 @@ class DemoDeliveryRepository extends DeliveryRepository {
   @override
   double metersTo(DeliveryJob job) => metersBetween(partnerPosition, job.entrance);
 
-  static const _candidates = [
-    MatchCandidate(houseKey: 'h-rose', name: 'Rose Cottage', road: 'Kozhithai Road', area: 'Mongam, Manjeri', pin: '676121', householdNames: ['Rashid Ali', 'Sameera Rashid', 'Ayisha Rashid', 'Moideen Haji'], insidePilot: true, assignedJobId: 'j-demo-01'),
-    MatchCandidate(houseKey: 'h-palliyal', name: 'Palliyal House', road: 'Olamathil Road', area: 'Olamathil, Mongam', pin: '676121', householdNames: ['Fathima Palliyal'], insidePilot: true, assignedJobId: 'j-demo-02'),
-    MatchCandidate(houseKey: 'h-kunnath', name: 'Kunnath Villa', road: 'Kozhithai Road', area: 'Mongam', pin: '676121', householdNames: ['Suresh Kunnath'], insidePilot: true, assignedJobId: 'j-demo-03'),
-    MatchCandidate(houseKey: 'h-thekkan', name: 'Thekkan Home', road: 'School Road', area: 'Mongam', pin: '676121', householdNames: ['Mary Thekkan'], insidePilot: true, assignedJobId: 'j-demo-04'),
-    // Not assigned to this partner: never opened, never named.
-    MatchCandidate(houseKey: 'h-rose-villa', name: 'Rose Villa', road: 'Kozhithai Road', area: 'Mongam', pin: '676121', householdNames: ['Abdul Kareem'], insidePilot: true),
-    MatchCandidate(houseKey: 'h-rosemount', name: 'Rosemount', road: 'Olamathil Road', area: 'Olamathil', pin: '676121', householdNames: ['Sameera K'], insidePilot: true),
-  ];
-
-  /// What the demo "camera" reads (no camera or OCR yet).
+  /// What the demo "camera" reads (no camera or text reading yet; real
+  /// reading is round r6). One field is unsure ("Check"): the area.
   static const demoLabel = LabelFields(
-    recipient: 'Sameera Rashid',
-    houseName: 'Rose Cottage',
-    road: 'Kozhithai Rd',
-    areaAndPin: 'Mongam, Manjeri 676121',
-    maskedPhone: '+91 94•••• 0873',
+    name: 'Sameera Rashid',
+    house: 'Rose Cottage',
+    area: 'Mongm',
+    pin: '676121',
+    phoneLast4: '4821',
+    check: {LabelField.area},
+    original: {LabelField.house: 'റോസ് കോട്ടേജ്', LabelField.area: 'മോങ്ങം'},
   );
 
   @override
@@ -637,7 +630,7 @@ class DemoDeliveryRepository extends DeliveryRepository {
   }
 
   @override
-  MatchResult match(LabelFields label) => matchLabel(label, _candidates);
+  MatchResult match(LabelFields label) => matchLabel(label, _jobs);
 
   @override
   DeliveryJob? lookupAssigned(String houseId) {
