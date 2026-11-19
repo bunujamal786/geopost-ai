@@ -8,8 +8,10 @@ import '../data/delivery_repository.dart';
 import '../screens/admin/admin_screens.dart';
 import '../data/demo_data.dart';
 import '../delivery/maps_handoff.dart';
+import '../delivery/parcel_search.dart';
 import '../photos/photo_capture.dart';
 import '../screens/delivery/delivery_house_screens.dart';
+import '../screens/delivery/delivery_search_screen.dart';
 import '../screens/delivery/delivery_screens.dart';
 import '../data/google_maps_services.dart';
 import '../maps/map_provider.dart';
@@ -404,6 +406,14 @@ GoRouter createRouter({
           session: appSession,
         ),
         routes: [
+          GoRoute(
+            path: 'search',
+            name: 'DeliverySearch',
+            builder: (context, state) => DeliverySearchScreen(
+              delivery: deliveryRepository,
+              initialScope: state.uri.queryParameters['in'] == 'id' ? SearchIn.houseId : SearchIn.all,
+            ),
+          ),
           GoRoute(
             path: 'scan',
             name: 'ScanLabel',

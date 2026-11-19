@@ -36,9 +36,9 @@ Future<void> _open(
 void main() {
   group('route table', () {
     test('covers the app screens with unique names and paths', () {
-      expect(appScreens, hasLength(37));
-      expect(appScreens.map((s) => s.name).toSet(), hasLength(37));
-      expect(appScreens.map((s) => s.path).toSet(), hasLength(37));
+      expect(appScreens, hasLength(38));
+      expect(appScreens.map((s) => s.name).toSet(), hasLength(38));
+      expect(appScreens.map((s) => s.path).toSet(), hasLength(38));
     });
 
     test('every design link points at a known screen', () {
@@ -99,6 +99,8 @@ void main() {
           expect(find.text('Profile details'), findsOneWidget);
         case 'ReportWrong':
           expect(find.text('Send report'), findsOneWidget);
+        case 'DeliverySearch':
+          expect(find.text('SEARCH IN'), findsOneWidget);
         case 'DeliveryList':
           expect(find.text('Your deliveries'), findsOneWidget);
         case 'ScanLabel':
