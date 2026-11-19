@@ -1,4 +1,4 @@
-# GEOPOST AI: handoff note (updated 2026-11-19, round r4)
+# GEOPOST AI: handoff note (updated 2026-11-20, round r5)
 
 Read this first in a new chat, then docs/design/FLOW.md and AGENTS.md.
 
@@ -25,15 +25,24 @@ Main aim: a delivery partner finds the house quickly. The resident only (1) mark
 
 ## Owner to do
 1. **Delete the old Google API key** in Google Cloud > Credentials (it was exposed in a browser tab).
-2. Install the current `full-structure` build on the S23 (check the build label at the bottom of Welcome and Settings: r4).
+2. Push when ready: **r4 and r5 commits are local only** (origin/full-structure is still at r3, `ffc08ff`). Claude Code does not push.
+3. Install the current `full-structure` build on the S23 (check the build label at the bottom of Welcome and Settings: r5).
+4. Decide on photo metadata: image_picker does not remove EXIF/GPS, so r5 removes it with the app's own code (`mobile/lib/photos/image_metadata.dart`, no package). Keep this, or approve a package instead.
+5. r6: approve (or not) real on-device label reading (OCR) for Scan.
 
 ## State
-- Branch `full-structure` (not pushed): all designed screens built with demo data (resident flow, registration GPS -> pin -> details -> review -> ID, household, settings, delivery app with matcher and maps hand-off, admin under /admin). 350 tests pass (r4).
+- Branch `full-structure` (not pushed): all designed screens built with demo data (resident flow, registration GPS -> pin -> details -> review -> ID, household, settings, delivery app with matcher and maps hand-off, admin under /admin). 409 tests pass (r5).
 - NOT verified on a real phone: everything. The S23 has been running an old build (before the search fix and Household). S23 was not visible over USB in these sessions (use a data cable, File transfer, allow USB debugging).
-- Known gaps: label reading / offline detection / admin login are demo stand-ins (the camera is real since r4: photos stay in memory for the session only); Malayalam only on Welcome (draft, needs native review); resident-delivery consent link needs the backend; Navigate shows no distance (no current position on that screen).
+- Known gaps: label reading (Scan, until r6), QR scanning, live distance on Last 50 metres, "Call resident", offline detection and admin login are demo stand-ins or not built; the camera is real since r4 (photos stay in memory for the session only, metadata removed since r5); delivery photos come from the resident only on the same phone (demo link; the backend links them later); Malayalam only on Welcome (draft, needs native review); resident-delivery consent link needs the backend; Navigate shows no distance (no current position on that screen).
 - `house_map_screen.dart` is not reachable from any live route (legacy).
 - Delivery partners sign in from Welcome ("Delivery partner? Sign in here") -> Login (partner) -> Otp -> DeliveryList, skipping Consent and HomeNew. The mode is remembered on the phone (shared_preferences, one flag) until Log out, which returns to Welcome.
-- Build label (bottom of Welcome and Settings): `full-structure · 2026-11-19 · r4`.
+- Build label (bottom of Welcome and Settings): `full-structure · 2026-11-20 · r5`.
+- Pre-commit check: `mobile/tool/check.sh` (all tests + analyze; fails on any error/warning/info except the two known `unnecessary_underscores` infos).
+- r5 (delivery partner v2 + resident photo screen, owner designs 19 Nov 2026):
+  - Delivery: Today (progress, Scan, search box, filters, nearest-first cards), new Search (/delivery/search; last-4 phone rule), Scan (dark, toggles, field boxes; label reading still DEMO), What we read (High/Check, Malayalam original), Best match (5-check matcher, Strong >= 4 / Maybe 2-3), Delivery house (route line, distance chip, photos, disabled Call resident, Problem), new Last 50 metres (/delivery/house/:id/arrive; demo distance), Proof (photo required; Handed to).
+  - Demo data: six parcels today (two done), last 4 phone digits only, Malayalam names are drafts (need native review). The old "locked similar house" matcher logic is gone: only assigned parcels are ever scored.
+  - Resident: Photo and landmarks design B (preview, gate + house photo by camera or gallery, suggestion chips); Household/Member detail follow the Profile name.
+  - Photo privacy: image_picker copies GPS EXIF into resized photos (Android ExifDataCopier) and keeps metadata on iOS, so the app strips metadata itself (JPEG/PNG; others refused; orientation kept as a minimal EXIF). Tested on a real JPEG fixture.
 - r4 (S23 feedback on r3):
   - Entrance pin: with the keyboard open the bottom panel and map buttons hide; search bar and results (max 5, scroll) stay above the keyboard; picking a result or closing the keyboard brings the panel back. Drag pin unchanged.
   - Navigate "Start navigation" uses `lib/delivery/maps_handoff.dart` (same as delivery); "No maps app found…" if none opens. No coordinates shown.
@@ -52,7 +61,7 @@ Main aim: a delivery partner finds the house quickly. The resident only (1) mark
 
 ## Next steps
 1. Delete the old Google key (see "Owner to do").
-2. Install the current `full-structure` build on the S23 and run: Welcome, Login, OTP (any 6 digits), Consent, GPS, entrance pin (search "Olamathil", Satellite), details, review, ID issued, Household; then log out and use "Delivery partner? Sign in here" -> any 6 digits -> DeliveryList -> Rose Cottage -> Start navigation; close and reopen the app (should open DeliveryList); Log out (should return to Welcome). On the entrance pin: pinch and pan (the point must not move), then hold and drag the pin. Confirm the build label matches the latest report (r4). r4 checks: entrance pin search with the keyboard open; Navigate > Start navigation; Take a photo on Photo and on Proof (take, cancel); House ID > More options > Edit house details / Move entrance pin (status turns Pending); Settings > Profile details; Home animation (and with Remove animations on).
+2. Install the current `full-structure` build on the S23 and run: Welcome, Login, OTP (any 6 digits), Consent, GPS, entrance pin (search "Olamathil", Satellite), details, review, ID issued, Household; then log out and use "Delivery partner? Sign in here" -> any 6 digits -> DeliveryList -> Rose Cottage -> Start navigation; close and reopen the app (should open DeliveryList); Log out (should return to Welcome). On the entrance pin: pinch and pan (the point must not move), then hold and drag the pin. Confirm the build label matches the latest report (r5). r5 checks: delivery Today -> Search (name, Malayalam, House ID, last 4 phone; a full number must be refused) -> Scan (toggles) -> What we read -> Best match -> Open this house -> Start navigation -> back in the app on Last 50 metres -> I'm at the gate -> Proof (Complete stays off until a photo) -> Today shows it Done; resident Photo and landmarks: take and upload gate/house photos, chips, preview; then check the photos show on Rose Cottage's Delivery house and Last 50 metres; Profile name -> Household. Earlier r4 checks: r4 checks: entrance pin search with the keyboard open; Navigate > Start navigation; Take a photo on Photo and on Proof (take, cancel); House ID > More options > Edit house details / Move entrance pin (status turns Pending); Settings > Profile details; Home animation (and with Remove animations on).
 3. Rerun the 15 GPS tests on the S23 and record real numbers and dates.
 4. Later (owner says when): merge `full-structure` to main, backend, auth, security, admin web.
 

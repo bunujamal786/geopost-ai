@@ -214,6 +214,14 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - Navigate shows no distance: the screen has no current position (adding one would need a GPS request on that screen). Esri satellite code kept; only appears on the OSM picker.
 - Tests: 296/296 PASS (Google with key, OSM without, fallback on rejection for RegPin, Navigate, Delivery house; no real network). **NOT TESTED on the S23.**
 
+## Rounds r4–r5 (2026-11-19/20, branch `full-structure`, local commits, not pushed)
+
+- **r4:** keyboard-safe entrance pin search, Navigate maps hand-off, camera via image_picker (owner-approved), owner edits on House ID, Profile details, multi-house flag, Home animation. See docs/HANDOFF.md.
+- **r5:** delivery partner v2 (Today, Search, Scan, What we read, Best match with a 5-check matcher, Delivery house, Last 50 metres, Proof with required photo) and resident Photo and landmarks design B. No new packages. 409 tests pass.
+- **Confirmed decisions (r5):** phone numbers are last 4 digits only everywhere; only parcels assigned to the partner today are listed/searched/matched; proof photo required; "Call resident" disabled until a backend exists; label reading stays a demo until the owner approves r6.
+- **Photo metadata:** image_picker does not strip EXIF/GPS (verified in its Android source: ExifDataCopier copies GPS tags). The app strips metadata itself in `mobile/lib/photos/image_metadata.dart` (pure Dart; JPEG/PNG only; other types refused). Owner to confirm this approach.
+- **Pre-commit check:** `mobile/tool/check.sh`.
+
 ## Development roadmap (Stages 1–10)
 
 | Stage | Scope | Status |
