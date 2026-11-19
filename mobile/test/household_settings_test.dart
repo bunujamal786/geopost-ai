@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:geopost_ai/app/router.dart';
 import 'package:geopost_ai/app/routes.dart';
 import 'package:geopost_ai/app/session.dart';
+import 'package:geopost_ai/data/auth_repository.dart';
 import 'package:geopost_ai/data/demo_data.dart';
+import 'package:geopost_ai/data/household_repository.dart';
 import 'package:geopost_ai/screens/household/household_screens.dart';
 import 'package:geopost_ai/theme/geopost_theme.dart';
 
@@ -72,6 +74,49 @@ void main() {
     expect(find.textContaining('9412340873'), findsNothing);
     expect(h.household.members.last.maskedPhone, '+91 94•••• 0873');
     expect(h.household.events.first.title, 'Invite sent to Sameera Rashid');
+  });
+
+  testWidgets('add member without a mobile: added at once, no invite', (tester) async {
+    _phone(tester);
+    final h = _H(fullDemo: false);
+    await h.open(tester, AppRoutes.addMember);
+    expect(find.text('Mobile number (optional)'), findsOneWidget);
+    expect(find.textContaining('Leave empty for children or elders without a phone'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextFormField, 'As on their ID'), 'Ayisha Rashid');
+    await _tap(tester, find.bySemanticsLabel('Child'));
+    await _tap(tester, find.bySemanticsLabel('This person has agreed to be listed at this address.'));
+    await _tap(tester, find.widgetWithText(FilledButton, 'Send invite'));
+
+    expect(find.text('Ayisha added to your household.'), findsOneWidget);
+    expect(find.text('2 people are linked to this address.'), findsOneWidget);
+    final added = h.household.members.last;
+    expect(added.maskedPhone, isEmpty);
+    expect(added.status, MemberStatus.active, reason: 'not invited / waiting');
+    expect(find.text('Child'), findsOneWidget, reason: 'relation only, no " · "');
+    expect(find.textContaining('Child · '), findsNothing);
+    expect(h.household.events.first.title, 'Member added');
+
+    await _tap(tester, find.bySemanticsLabel(RegExp('^Ayisha Rashid')));
+    expect(find.text('Not added'), findsWidgets);
+  });
+
+  testWidgets('add member: a wrong mobile still shows the error', (tester) async {
+    _phone(tester);
+    final h = _H(fullDemo: false);
+    await h.open(tester, AppRoutes.addMember);
+    await tester.enterText(find.widgetWithText(TextFormField, 'As on their ID'), 'Moideen Haji');
+    await tester.enterText(find.widgetWithText(TextFormField, '98765 43210'), '12345');
+    await _tap(tester, find.bySemanticsLabel('This person has agreed to be listed at this address.'));
+    await _tap(tester, find.widgetWithText(FilledButton, 'Send invite'));
+    expect(find.text('Enter a valid 10-digit Indian mobile number.'), findsOneWidget);
+    expect(h.household.members, hasLength(1), reason: 'nothing added');
+  });
+
+  test('mobile is optional only on Add member; Login still requires it', () {
+    expect(optionalIndianMobile(''), isNull);
+    expect(optionalIndianMobile('9412340873'), isNull);
+    expect(optionalIndianMobile('12345'), isNotNull);
+    expect(validateIndianMobile(''), isNotNull, reason: 'Login validator unchanged');
   });
 
   testWidgets('member detail: remove after confirmation; owner cannot be removed', (tester) async {

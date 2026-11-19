@@ -357,19 +357,22 @@ class DemoHouseholdRepository extends HouseholdRepository {
     required String relation,
     required MemberAccess access,
   }) async {
+    final hasPhone = normaliseMobile(mobile).isNotEmpty;
     final member = HouseholdMember(
       id: 'm-new-${_next++}',
       name: name.trim(),
       relation: relation,
-      maskedPhone: maskIndianMobile(mobile),
-      status: MemberStatus.invited,
+      maskedPhone: hasPhone ? maskIndianMobile(mobile) : '',
+      status: hasPhone ? MemberStatus.invited : MemberStatus.active,
       access: access,
       addedOn: 'Today',
     );
     _members.add(member);
     _events.insert(
       0,
-      AccessEvent(day: 'TODAY', time: 'Now', title: 'Invite sent to ${member.name}', detail: 'Waiting to accept (demo: no SMS sent)', kind: AccessEventKind.invite),
+      hasPhone
+          ? AccessEvent(day: 'TODAY', time: 'Now', title: 'Invite sent to ${member.name}', detail: 'Waiting to accept (demo: no SMS sent)', kind: AccessEventKind.invite)
+          : AccessEvent(day: 'TODAY', time: 'Now', title: 'Member added', detail: '${member.name}, no invite (no mobile number)', kind: AccessEventKind.invite),
     );
     notifyListeners();
     return member;

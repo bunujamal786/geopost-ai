@@ -290,6 +290,7 @@ class MobileNumberField extends StatelessWidget {
     this.focusNode,
     this.autovalidateMode = AutovalidateMode.disabled,
     this.onChanged,
+    this.validator = validateIndianMobile,
   });
 
   final TextEditingController controller;
@@ -300,6 +301,10 @@ class MobileNumberField extends StatelessWidget {
   /// Disabled by default: errors appear only when the owner validates.
   final AutovalidateMode autovalidateMode;
   final ValueChanged<String>? onChanged;
+
+  /// Required Indian mobile by default (Login). Add member passes an
+  /// optional-number validator instead.
+  final FormFieldValidator<String> validator;
 
   @override
   Widget build(BuildContext context) {
@@ -333,7 +338,7 @@ class MobileNumberField extends StatelessWidget {
         ),
         prefixIconConstraints: const BoxConstraints(minHeight: 24),
       ),
-      validator: validateIndianMobile,
+      validator: validator,
     );
   }
 }

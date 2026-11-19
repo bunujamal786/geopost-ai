@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../data/auth_repository.dart';
 import '../../data/house_repository.dart';
 import '../../data/household_repository.dart';
 import '../../theme/geopost_text.dart';
@@ -180,7 +181,10 @@ class _MemberRow extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(member.name, style: GeoText.label.copyWith(fontSize: 15)),
-                    Text('${member.relation} · ${member.maskedPhone}', style: GeoText.note),
+                    Text(
+                      member.maskedPhone.isEmpty ? member.relation : '${member.relation} · ${member.maskedPhone}',
+                      style: GeoText.note,
+                    ),
                   ],
                 ),
               ),
@@ -231,7 +235,7 @@ class MemberScreen extends StatelessWidget {
     }
     final rows = [
       ('Full name', m.name),
-      ('Mobile', m.maskedPhone),
+      ('Mobile', m.maskedPhone.isEmpty ? 'Not added' : m.maskedPhone),
       ('Email', 'Not added'),
       ('Relationship', m.relation),
       ('Access', m.access == MemberAccess.idAndEntrance ? 'View ID and entrance' : 'View ID only'),
@@ -353,7 +357,13 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
     );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Invite ready for ${member.firstName}. Demo: no SMS was sent.')),
+      SnackBar(
+        content: Text(
+          member.maskedPhone.isEmpty
+              ? '${member.firstName} added to your household.'
+              : 'Invite ready for ${member.firstName}. Demo: no SMS was sent.',
+        ),
+      ),
     );
     context.go(AppRoutes.household);
   }
@@ -388,9 +398,18 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
               validator: (v) => (v ?? '').trim().isEmpty ? 'Enter their name.' : null,
             ),
             const SizedBox(height: 14),
-            Text('Mobile number', style: GeoText.label),
+            Text('Mobile number (optional)', style: GeoText.label),
+            const SizedBox(height: 4),
+            Text(
+              'Add it to send an invite link. Leave empty for children or elders without a phone.',
+              style: GeoText.note,
+            ),
             const SizedBox(height: 8),
-            MobileNumberField(controller: _mobile, autovalidateMode: mode),
+            MobileNumberField(
+              controller: _mobile,
+              autovalidateMode: mode,
+              validator: optionalIndianMobile,
+            ),
             const SizedBox(height: 16),
             Text('Relationship', style: GeoText.label),
             const SizedBox(height: 8),
@@ -439,3 +458,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
     );
   }
 }
+
+/// Add member only: empty is fine (no invite); anything typed must be a
+/// valid Indian mobile. Login keeps the required validator.
+String? optionalIndianMobile(String? value) =>
+    normaliseMobile(value ?? '').isEmpty ? null : validateIndianMobile(value);

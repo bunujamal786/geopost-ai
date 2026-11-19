@@ -94,8 +94,10 @@ abstract class HouseholdRepository extends ChangeNotifier {
     return null;
   }
 
-  /// Adds an invited member. [mobile] is the 10-digit number; only its
-  /// masked form is kept.
+  /// Adds a member. With a 10-digit [mobile] the member is invited (only the
+  /// masked number is kept; access log "Invite sent"). With an empty
+  /// [mobile] (children, elders without a phone) the member is added straight
+  /// away as active, with no invite and `maskedPhone == ''` ("Member added").
   Future<HouseholdMember> invite({
     required String name,
     required String mobile,
