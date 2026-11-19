@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,7 @@ import '../../app/routes.dart';
 import '../../app/session.dart';
 import '../../data/delivery_repository.dart';
 import '../../data/demo_data.dart';
+import '../../data/house_repository.dart';
 import '../../data/household_repository.dart';
 import '../../delivery/maps_handoff.dart';
 import '../../maps/google_map_views.dart';
@@ -16,6 +19,7 @@ import '../../theme/geopost_text.dart';
 import '../../theme/geopost_tokens.dart';
 import '../../widgets/geopost_widgets.dart';
 import '../home/home_widgets.dart';
+import 'last_fifty_screen.dart';
 import 'delivery_widgets.dart';
 
 /// Whether "Start navigation" may hand off to the maps app: the job must be
@@ -45,6 +49,8 @@ class DeliveryHouseScreen extends StatefulWidget {
     required this.session,
     required this.openUrl,
     required this.mapProvider,
+    this.photos,
+    this.residentHouse,
     this.googleMapBuilder = buildGoogleMarkersMap,
     this.clock = DateTime.now,
   });
@@ -55,6 +61,14 @@ class DeliveryHouseScreen extends StatefulWidget {
   final AppSession session;
   final UrlOpener openUrl;
   final MapProvider mapProvider;
+
+  /// The resident's gate/house photos (demo: same phone, this session).
+  final SessionPhotos? photos;
+
+  /// The resident's live landmarks for the demo house (same phone).
+  final HouseRepository? residentHouse;
+
+  static const callLater = 'Coming later';
 
   /// Real Google map by default; a fake in tests (no network).
   final GoogleMarkersMapBuilder googleMapBuilder;
@@ -105,6 +119,8 @@ class _DeliveryHouseScreenState extends State<DeliveryHouseScreen> {
         partner: 'Delivery partner',
         time: '${two(t.hour)}:${two(t.minute)}',
       );
+      // Back from the maps app, the partner lands on the last 50 metres.
+      context.push(AppRoutes.lastFifty(job.id));
     } else {
       _fitBoth(job);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -136,6 +152,10 @@ class _DeliveryHouseScreenState extends State<DeliveryHouseScreen> {
     final position = jobs.indexOf(job) + 1;
     final meters = metersBetween(widget.delivery.partnerPosition, job.entrance);
     final allowed = navigationAllowed(job, widget.session);
+    final sessionPhotos = widget.photos;
+    final photos = sessionPhotos == null ? (gate: null, house: null) : partnerPhotos(job, sessionPhotos);
+    final resident = widget.residentHouse;
+    final landmarks = resident != null && job.houseId == demoHouse.houseId ? resident.landmarks : job.landmarks;
     return Scaffold(
       backgroundColor: const Color(0xFFEFEBE3),
       body: Column(
@@ -201,6 +221,18 @@ class _DeliveryHouseScreenState extends State<DeliveryHouseScreen> {
                                   },
                                   evictErrorTileStrategy: EvictErrorTileStrategy
                                       .notVisibleRespectMargin,
+                                ),
+                                // Straight guide line, not a road route
+                                  // (turn-by-turn is the maps app's job).
+                                PolylineLayer(
+                                  polylines: [
+                                    Polyline(
+                                      points: [widget.delivery.partnerPosition, job.entrance],
+                                      strokeWidth: 4,
+                                      color: GeoColors.ink.withValues(alpha: 0.7),
+                                      pattern: StrokePattern.dashed(segments: const [10, 8]),
+                                    ),
+                                  ],
                                 ),
                                 MarkerLayer(
                                   markers: [
@@ -291,6 +323,22 @@ class _DeliveryHouseScreenState extends State<DeliveryHouseScreen> {
                     onPressed: back,
                   ),
                 ),
+                Positioned(
+                  right: 20,
+                  top: MediaQuery.paddingOf(context).top + 22,
+                  child: Container(
+                    key: const ValueKey('distance-chip'),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: GeoColors.ink,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Text(
+                      '${roundedDistance(meters)} · ${etaMinutes(meters)}',
+                      style: GeoText.label.copyWith(color: GeoColors.card, fontSize: 15),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -317,10 +365,11 @@ class _DeliveryHouseScreenState extends State<DeliveryHouseScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            'DELIVERY $position OF ${jobs.length} · ${job.kind.toUpperCase()}',
+                            '${job.kind.toUpperCase()} · RESIDENT-CONFIRMED ENTRANCE',
                             style: GeoText.eyebrow,
                           ),
                         ),
+                        const SizedBox(width: 8),
                         job.reviewedByPilotTeam
                             ? const VerifiedChip()
                             : const PendingChip(),
@@ -332,40 +381,42 @@ class _DeliveryHouseScreenState extends State<DeliveryHouseScreen> {
                       child: Text(job.houseName, style: GeoText.title),
                     ),
                     Text(
-                      '${job.houseId} · ${roundedDistance(meters)} away · ${etaMinutes(meters)}',
+                      'Delivery $position of ${jobs.length} · ${job.houseId}',
                       style: GeoText.bodyGrey.copyWith(fontSize: 14),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.place_outlined, size: 18),
+                        const Icon(Icons.door_front_door_outlined, size: 20),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Near ${job.landmark}',
-                            style: GeoText.body.copyWith(fontSize: 14),
+                            job.entranceNotes.isEmpty ? 'Entrance confirmed by the resident' : job.entranceNotes.first,
+                            style: GeoText.body.copyWith(fontSize: 15),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        const Icon(Icons.check_circle_outline, size: 18),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Entrance confirmed by the resident',
-                            style: GeoText.body.copyWith(fontSize: 14),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
+                    _PhotoStrip(gate: photos.gate, house: photos.house),
+                    if (landmarks.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final l in landmarks)
+                            ToneChip(label: l, tone: ChipTone.neutral, icon: Icons.place_outlined),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 16),
                     if (allowed)
                       PrimaryPillButton(
                         label: 'Start navigation',
                         icon: Icons.navigation_outlined,
+                        height: GeoSizes.mainButtonHeight,
                         loading: _opening,
                         onPressed: () => _startNavigation(job),
                       )
@@ -373,6 +424,7 @@ class _DeliveryHouseScreenState extends State<DeliveryHouseScreen> {
                       PrimaryPillButton(
                         label: 'Show on map',
                         icon: Icons.map_outlined,
+                        height: GeoSizes.mainButtonHeight,
                         onPressed: () => _fitBoth(job),
                       ),
                       const SizedBox(height: 6),
@@ -381,18 +433,60 @@ class _DeliveryHouseScreenState extends State<DeliveryHouseScreen> {
                         style: GeoText.note,
                       ),
                     ],
-                    const SizedBox(height: 12),
-                    OutlinePillButton(
-                      label: 'Mark delivered',
-                      onPressed: () => context.push(AppRoutes.proof(job.id)),
-                    ),
                     Center(
-                      child: TextButton(
-                        onPressed: () =>
-                            context.push(AppRoutes.deliveryFailed(job.id)),
-                        child: const Text('Report a problem'),
+                      child: TextButton.icon(
+                        style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: GeoColors.ink),
+                        onPressed: () => context.push(AppRoutes.lastFifty(job.id)),
+                        icon: const Icon(Icons.flag_outlined),
+                        label: const Text("I've arrived"),
                       ),
                     ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Semantics(
+                            button: true,
+                            enabled: false,
+                            label: 'Call resident. ${DeliveryHouseScreen.callLater}',
+                            excludeSemantics: true,
+                            child: Column(
+                              children: [
+                                OutlinedButton.icon(
+                                  key: const ValueKey('call-resident'),
+                                  // Needs the backend; the app never dials a
+                                  // number and never shows one.
+                                  onPressed: null,
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(52),
+                                    shape: const StadiumBorder(),
+                                  ),
+                                  icon: const Icon(Icons.call_outlined),
+                                  label: const Text('Call resident'),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(DeliveryHouseScreen.callLater, style: GeoText.note),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => context.push(AppRoutes.deliveryFailed(job.id)),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(52),
+                              shape: const StadiumBorder(),
+                              foregroundColor: GeoColors.ink,
+                              side: const BorderSide(color: GeoColors.ink, width: 1.5),
+                            ),
+                            icon: const Icon(Icons.report_problem_outlined),
+                            label: const Text('Problem'),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
                     const LockNote(
                       'Start navigation opens your maps app. Coordinates are never shown, and your view of this entrance is logged.',
                     ),
@@ -403,6 +497,48 @@ class _DeliveryHouseScreenState extends State<DeliveryHouseScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Gate photo first (large), then the house photo (if any).
+class _PhotoStrip extends StatelessWidget {
+  const _PhotoStrip({required this.gate, required this.house});
+
+  final Uint8List? gate;
+  final Uint8List? house;
+
+  @override
+  Widget build(BuildContext context) {
+    if (gate == null && house == null) {
+      return Container(
+        height: 64,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: GeoColors.sand, borderRadius: BorderRadius.circular(14)),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.door_front_door_outlined, color: GeoColors.grey),
+            const SizedBox(width: 8),
+            Flexible(child: Text(LastFiftyScreen.noGatePhoto, style: GeoText.note)),
+          ],
+        ),
+      );
+    }
+    Widget photo(Uint8List bytes, String label, Key key) => Semantics(
+      image: true,
+      label: label,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: Image.memory(bytes, key: key, height: 120, fit: BoxFit.cover, gaplessPlayback: true),
+      ),
+    );
+    return Row(
+      children: [
+        if (gate case final g?) Expanded(flex: 3, child: photo(g, 'Photo of the gate', const ValueKey('house-gate-photo'))),
+        if (gate != null && house != null) const SizedBox(width: 8),
+        if (house case final h?) Expanded(flex: 2, child: photo(h, 'Photo of the house', const ValueKey('house-house-photo'))),
+      ],
     );
   }
 }

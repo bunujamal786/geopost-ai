@@ -103,8 +103,9 @@ void main() {
     expect(find.text('Rosemount'), findsNothing);
     await _tap(tester, find.text('Open this house'));
 
-    expect(find.text('GP-7K4-92M-Q31 · 550 m away · 3 min'), findsOneWidget);
-    expect(find.text('Entrance confirmed by the resident'), findsOneWidget);
+    expect(find.text('550 m · 3 min'), findsOneWidget);
+    expect(find.text('Delivery 1 of 6 · GP-7K4-92M-Q31'), findsOneWidget);
+    expect(find.text('Blue gate with a white wall'), findsOneWidget);
     _noCoordinates(tester);
   });
 

@@ -193,7 +193,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('fake-google-map')), findsOneWidget);
       expect(find.byType(TileLayer), findsNothing);
-      expect(find.text('GP-7K4-92M-Q31 · 550 m away · 3 min'), findsOneWidget);
+      expect(find.text('550 m · 3 min'), findsOneWidget);
     });
 
     testWidgets('no key -> OSM map', (tester) async {

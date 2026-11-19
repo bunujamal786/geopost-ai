@@ -455,6 +455,8 @@ GoRouter createRouter({
               session: appSession,
               openUrl: urlOpener,
               mapProvider: maps,
+              photos: sessionPhotos,
+              residentHouse: houseRepository,
             ),
             routes: [
               GoRoute(
