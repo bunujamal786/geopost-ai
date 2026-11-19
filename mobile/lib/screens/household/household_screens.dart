@@ -244,7 +244,6 @@ class MemberScreen extends StatelessWidget {
     final rows = [
       ('Full name', m.name),
       ('Mobile', m.maskedPhone.isEmpty ? 'Not added' : m.maskedPhone),
-      ('Email', 'Not added'),
       ('Relationship', m.relation),
       ('Access', m.access == MemberAccess.idAndEntrance ? 'View ID and entrance' : 'View ID only'),
       ('Added', m.addedOn),

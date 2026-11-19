@@ -145,6 +145,7 @@ void main() {
     final h = _H();
     await h.open(tester, AppRoutes.member(AppDemoIds.member));
     expect(find.text('View ID and entrance'), findsOneWidget);
+    expect(find.text('Email'), findsNothing, reason: 'no email field in the app');
     await _tap(tester, find.text('Remove from household'));
     await _tap(tester, find.widgetWithText(TextButton, 'Remove'));
     expect(find.text('3 people are linked to this address.'), findsOneWidget);
