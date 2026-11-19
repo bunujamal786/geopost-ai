@@ -7,7 +7,7 @@ Last checked: 2026-11-16
 - GEOPOST AI is a digital address intelligence system for helping authorized delivery and service workers locate the correct house or building.
 - The house/location is the primary entity. Resident records and contact details must remain separate and access-controlled. GPS alone does not prove ownership or occupancy.
 - Initial product: citizen house-location registration, beginning with a small, consent-based Kerala pilot. The Manjeri–Mongam KML at `mobile/assets/images/maps/my area.kml` is the confirmed pilot file.
-- Prefer a zero-budget pilot and free/open-source options. Never enable billing, create/configure API keys, or use paid services without explicit user approval. Do not claim customer, government, or funding commitments that have not been confirmed.
+- **Budget (updated 2026-11-19, owner decision):** Google Maps Platform is the main map, and the owner accepts Google billing with a budget alert. The owner creates the Google account, billing, budget alert and API key themselves; Claude Code must never sign up, add billing or create keys. Otherwise prefer free/open-source options, and never use any other paid service without explicit user approval. Do not claim customer, government, or funding commitments that have not been confirmed.
 - Preserve existing features, dependencies, and assets. Inspect relevant files and make backups before edits; implement in small stages and run `flutter analyze` after each stage.
 - Read this file and inspect the relevant existing code before starting each task. Update this file after meaningful milestones or confirmed decisions. Keep facts, assumptions, and pending work distinct.
 
@@ -42,7 +42,7 @@ backups/                  Stage 1, Stage 2 review, and Stage 3 pre-edit snapshot
 ## Privacy, cost, and service constraints
 
 - Keep residential locations and resident information private by default. Collect only necessary data, provide correction/deletion paths, and limit access by role and purpose.
-- The pilot preference is zero budget. No Google Cloud billing is enabled, and no Google Maps API key has been created or configured. The active picker requests normal OpenStreetMap tiles; it does not request Google maps/tiles. OSM's public tile service is donation-funded, best-effort, and has no SLA; follow its current [tile usage policy](https://operations.osmfoundation.org/policies/tiles/), including attribution, application identification, caching, and no bulk/offline prefetch.
+- **Maps (current, 2026-11-19):** Google Maps is the main map on every map screen (entrance pin, Navigate, Delivery house), chosen once per app session by `lib/maps/map_provider.dart`. With no key, or if Google rejects the key, every map screen uses OSM (+ Nominatim) for the session. One provider per screen; Google content never on an OSM map. The key lives only in `mobile/.env` (git-ignored), read at build time (`flutter run --dart-define-from-file=.env`; Gradle reads the same file for the Maps SDK manifest entry). **One key must have all three APIs enabled: Maps SDK for Android, Places API (New), Geocoding API.** The session key check uses Geocoding only, so it does not prove the Maps SDK works. When OSM is used: OSM's public tile service is donation-funded, best-effort, and has no SLA; follow its current [tile usage policy](https://operations.osmfoundation.org/policies/tiles/), including attribution, application identification, caching, and no bulk/offline prefetch.
 - Emulator map rendering has been verified with standard OSM tiles. Address search is a separate FastAPI integration and may call Geoapify only when its backend key is configured; live address search was not part of the emulator map-flow verification.
 - Android currently declares internet and fine/coarse location permissions and allows cleartext HTTP for local development. Do not treat this as production security configuration.
 
@@ -203,6 +203,15 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - **APIs to enable:** Maps SDK for Android, Places API (New), Geocoding API (Maps SDK for iOS only if iOS is built).
 - **NOT TESTED on the S23:** all of the above.
 
+## Google Maps becomes the main map (2026-11-19, `8efa28c`)
+
+- Task: `docs/tasks/GOOGLE_MAPS_MAIN.md`. `MapProvider` + `MapProviderSwitch` (`lib/maps/map_provider.dart`) decide Google vs OSM once per session; a rejected key on any screen switches the whole app to OSM with one message. RegPin (Google picker default), Navigate (Google map + entrance marker) and Delivery house (Google map + partner and entrance markers; distance/ETA unchanged) all use it. `lib/maps/google_map_views.dart` holds the shared Google marker map and `MapMover`.
+- **Session key check:** Google's Maps SDK gives no "key rejected" signal (it shows a blank map), so the first Google map screen per session runs ONE Geocoding request for the pilot-area centre (public point, never a house; key and URL never logged; ~1 billed Geocoding request per session). It proves only the Geocoding API; the same key must also have Maps SDK for Android and Places API (New) enabled.
+- Demo house entrance moved off the pilot centre (fictional point; still 850 m / 4 min in the delivery demo) so the check never coincides with a house.
+- `house_map_screen.dart`: reached only by the legacy `RegistrationScreen`, which no route builds — not live; left unchanged.
+- Navigate shows no distance: the screen has no current position (adding one would need a GPS request on that screen). Esri satellite code kept; only appears on the OSM picker.
+- Tests: 296/296 PASS (Google with key, OSM without, fallback on rejection for RegPin, Navigate, Delivery house; no real network). **NOT TESTED on the S23.**
+
 ## Development roadmap (Stages 1–10)
 
 | Stage | Scope | Status |
@@ -247,7 +256,7 @@ Stages 1–3 are complete. Stage 4's client implementation and automated tests a
 - Matcher weights to tune on >= 50 real labels; on-device text reading (ML Kit Latin; Tesseract for Malayalam) to evaluate.
 - Real-device inside/outside GPS and permission field testing for Stage 4.
 - No Android Gradle project change was needed for the diagnosed permission issue. If a future build runs in a restricted environment, ensure the Flutter pub cache and required Flutter/Kotlin tool caches are accessible; keep analytics suppressed when telemetry-file access is restricted. Do not change the wrapper/AGP/JDK configuration without new evidence, review, and backups.
-- Live FastAPI/Geoapify address-search behavior has not been verified in this migration. No Google key or billing is configured. Any future paid map provider, credentials, or billing requires separate explicit approval.
+- Owner: create the Google key (all three APIs: Maps SDK for Android, Places API (New), Geocoding API), billing and budget alert; put the key in `mobile/.env`; restrict it (API restriction to those three; Android app restriction needs `GOOGLE_ANDROID_CERT_SHA1` in `.env` for the web-service calls). Legal review of Google terms before the pilot (registry built on Google imagery; caching limits). Any other paid provider still needs explicit approval.
 - Keep `flutter_map`, `latlong2`, Sentinel image assets, and `main_backup.dart` intact until a later approved cleanup after a successful replacement build.
 - Continue the broader market, legal, business, pilot, production backend/database, and enterprise roadmap only as separately scoped work.
 
