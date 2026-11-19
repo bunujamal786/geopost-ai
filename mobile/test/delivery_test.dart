@@ -6,6 +6,7 @@ import 'package:geopost_ai/app/session.dart';
 import 'package:geopost_ai/data/demo_data.dart';
 import 'package:geopost_ai/data/household_repository.dart';
 import 'package:geopost_ai/delivery/maps_handoff.dart';
+import 'package:geopost_ai/screens/delivery/delivery_screens.dart';
 import 'package:geopost_ai/theme/geopost_theme.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -91,7 +92,7 @@ void main() {
     await h.open(tester, AppRoutes.deliveryList);
     expect(find.text('2 of 6 done'), findsOneWidget);
     await _tap(tester, find.text('Scan parcel label'));
-    expect(find.textContaining('ML Kit has no Malayalam'), findsOneWidget);
+    expect(find.text(ScanLabelScreen.demoNote), findsOneWidget);
     await _tap(tester, find.bySemanticsLabel('Take photo'));
     expect(find.text('Check what we read'), findsOneWidget);
     await _tap(tester, find.text('Find the house'));
@@ -172,8 +173,7 @@ void main() {
   testWidgets('typed label for an unassigned house: no match, nothing named', (tester) async {
     _phone(tester);
     final h = _H();
-    await h.open(tester, AppRoutes.scanLabel);
-    await _tap(tester, find.byTooltip('Type the address instead'));
+    await h.open(tester, AppRoutes.labelRead);
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'Abdul Kareem');
     await tester.enterText(fields.at(1), 'Rose Villa');

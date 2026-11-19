@@ -259,92 +259,247 @@ class _JobCard extends StatelessWidget {
   }
 }
 
-/// Scan the address label (docs/design/screens/ScanLabel.dc.html).
-/// The camera and on-device text reading are placeholders: ML Kit text
-/// recognition does not list Malayalam; Tesseract is still to be tested.
-class ScanLabelScreen extends StatelessWidget {
+/// Scan the parcel label (r5 item 3), dark camera screen.
+///
+/// DEMO STAND-IN: there is no camera preview or text reading yet (real
+/// reading is round r6 and needs the owner's approval). The shutter uses the
+/// demo label; the field boxes show what that demo label contains.
+class ScanLabelScreen extends StatefulWidget {
   const ScanLabelScreen({super.key, required this.delivery});
 
   final DeliveryRepository delivery;
 
-  static const placeholderNote =
-      'Camera and text reading are not connected yet. "Take photo" uses a demo '
-      'label. (ML Kit has no Malayalam; Tesseract is still to be tested.)';
+  static const note = 'Read on your phone, English or Malayalam. The photo is deleted after matching.';
+  static const demoNote = 'Demo: the camera and text reading are not connected yet. The shutter uses a demo label.';
+  static const qrDemo = 'QR scanning is not connected yet. Type the House ID instead.';
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF141413),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  GeoBackButton(label: 'Close camera', onPressed: () => context.canPop() ? context.pop() : context.go(AppRoutes.deliveryList)),
-                  const Spacer(),
-                  IconButton(tooltip: 'Flash', onPressed: () => _snack(context, 'Flash: ${DemoCopy.unavailable}'), icon: const Icon(Icons.flash_off, color: Colors.white)),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text('Scan the address label', style: GeoText.title.copyWith(color: Colors.white, fontSize: 30)),
-              const SizedBox(height: 6),
-              Text('Fit the whole label inside the frame. Keep it flat and in light.', style: GeoText.note.copyWith(color: const Color(0xFFCFCAC0))),
-              const SizedBox(height: 16),
-              Expanded(
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(GeoRadii.tile),
-                    border: Border.all(color: Colors.white54, width: 2),
-                  ),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.all(20),
-                  child: Text(placeholderNote, textAlign: TextAlign.center, style: GeoText.note.copyWith(color: Colors.white70)),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  IconButton(tooltip: 'Choose from gallery', onPressed: () => _snack(context, 'Gallery: ${DemoCopy.unavailable}'), icon: const Icon(Icons.photo_library_outlined, color: Colors.white)),
-                  Semantics(
-                    button: true,
-                    label: 'Take photo',
-                    excludeSemantics: true,
-                    onTap: () => _takeDemo(context),
-                    child: InkResponse(
-                      onTap: () => _takeDemo(context),
-                      child: Container(
-                        width: 72,
-                        height: 72,
-                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 4)),
-                        child: const Center(child: CircleAvatar(radius: 28, backgroundColor: Colors.white)),
-                      ),
-                    ),
-                  ),
-                  IconButton(tooltip: 'Type the address instead', onPressed: () => _type(context), icon: const Icon(Icons.keyboard_outlined, color: Colors.white)),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text('The text is read on your phone. The photo is deleted after matching.', textAlign: TextAlign.center, style: GeoText.note.copyWith(color: Colors.white70)),
-            ],
-          ),
+  State<ScanLabelScreen> createState() => _ScanLabelScreenState();
+}
+
+class _ScanLabelScreenState extends State<ScanLabelScreen> {
+  bool _auto = true;
+  bool _many = false;
+  int _scanned = 0;
+
+  static const _dark = Color(0xFF141413);
+  static const _soft = Color(0xFFCFCAC0);
+
+  LabelFields get _reading => DemoDeliveryRepository.demoLabel;
+
+  void _shutter() {
+    widget.delivery.lastLabel = _reading;
+    if (_many) {
+      setState(() => _scanned++);
+      _snack(context, 'Parcel $_scanned read. Keep going.');
+      return;
+    }
+    context.push(AppRoutes.labelRead);
+  }
+
+  void _qr() {
+    _snack(context, ScanLabelScreen.qrDemo);
+    context.push('${AppRoutes.deliverySearch}?in=id');
+  }
+
+  Widget _toggle(String label, bool value, ValueChanged<bool> onChanged) => MergeSemantics(
+    child: InkWell(
+      onTap: () => onChanged(!value),
+      borderRadius: BorderRadius.circular(24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: GeoSizes.minTouchTarget),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Switch(value: value, onChanged: onChanged, activeTrackColor: GeoColors.verifiedFg),
+            const SizedBox(width: 4),
+            Text(label, style: GeoText.label.copyWith(color: Colors.white, fontSize: 14)),
+          ],
         ),
+      ),
+    ),
+  );
+
+  Widget _fieldBox(LabelField f) {
+    final check = _reading.check.contains(f);
+    final read = _reading.value(f).isNotEmpty && !check;
+    final c = toneColors(check ? ChipTone.amber : ChipTone.green);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: c.bg, width: 2),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 64,
+            child: Text(
+              switch (f) {
+                LabelField.name => 'NAME',
+                LabelField.house => 'HOUSE',
+                LabelField.area => 'AREA',
+                LabelField.pin => 'PIN',
+                LabelField.phone => 'PHONE',
+              },
+              style: GeoText.eyebrow.copyWith(color: _soft),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              f == LabelField.phone ? '•••• ${_reading.phoneLast4}' : _reading.value(f),
+              overflow: TextOverflow.ellipsis,
+              style: GeoText.body.copyWith(color: Colors.white, fontSize: 15),
+            ),
+          ),
+          ToneChip(
+            label: read ? 'Read' : 'Check',
+            tone: read ? ChipTone.green : ChipTone.amber,
+            icon: read ? Icons.check : Icons.warning_amber_rounded,
+          ),
+        ],
       ),
     );
   }
 
-  void _takeDemo(BuildContext context) {
-    delivery.lastLabel = DemoDeliveryRepository.demoLabel;
-    context.push(AppRoutes.labelRead);
+  @override
+  Widget build(BuildContext context) {
+    final found = _reading.clearCount;
+    final status = _many ? '$_scanned scanned · keep going' : '$found of 5 found · hold steady';
+    return Scaffold(
+      backgroundColor: _dark,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          children: [
+            Row(
+              children: [
+                GeoBackButton(label: 'Close camera', onPressed: () => context.canPop() ? context.pop() : context.go(AppRoutes.deliveryList)),
+                const SizedBox(width: 12),
+                Expanded(child: Text('Scan parcel label', style: GeoText.title.copyWith(color: Colors.white, fontSize: 26))),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 12,
+              runSpacing: 4,
+              children: [
+                _toggle('Auto-capture', _auto, (v) => setState(() => _auto = v)),
+                _toggle('Many parcels', _many, (v) => setState(() => _many = v)),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Container(
+              key: const ValueKey('scan-frame'),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(GeoRadii.tile),
+                border: Border.all(color: Colors.white70, width: 2),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: ToneChip(
+                      key: const ValueKey('scan-status'),
+                      label: status,
+                      tone: ChipTone.dark,
+                      icon: _many ? Icons.layers_outlined : Icons.center_focus_strong,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  for (final f in LabelField.values) _fieldBox(f),
+                  const SizedBox(height: 4),
+                  Text(
+                    _auto ? 'Auto-capture is on: hold steady and we take the photo.' : 'Tap the shutter to take the photo.',
+                    style: GeoText.note.copyWith(color: _soft),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _BottomAction(
+                    icon: Icons.keyboard_outlined,
+                    label: 'Type or search',
+                    onTap: () => context.push(AppRoutes.deliverySearch),
+                  ),
+                ),
+                Semantics(
+                  button: true,
+                  label: 'Take photo',
+                  excludeSemantics: true,
+                  onTap: _shutter,
+                  child: InkResponse(
+                    onTap: _shutter,
+                    child: Container(
+                      width: 76,
+                      height: 76,
+                      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 4)),
+                      child: const Center(child: CircleAvatar(radius: 29, backgroundColor: Colors.white)),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: _BottomAction(icon: Icons.qr_code_scanner, label: 'Scan House ID QR', onTap: _qr),
+                ),
+              ],
+            ),
+            if (_many && _scanned > 0) ...[
+              const SizedBox(height: 8),
+              Center(
+                child: TextButton(
+                  style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(48, 48)),
+                  onPressed: () => context.push(AppRoutes.labelRead),
+                  child: const Text('Check what we read'),
+                ),
+              ),
+            ],
+            const SizedBox(height: 14),
+            Text(ScanLabelScreen.note, textAlign: TextAlign.center, style: GeoText.note.copyWith(color: _soft)),
+            const SizedBox(height: 6),
+            Text(ScanLabelScreen.demoNote, textAlign: TextAlign.center, style: GeoText.note.copyWith(color: _soft)),
+          ],
+        ),
+      ),
+    );
   }
+}
 
-  void _type(BuildContext context) {
-    delivery.lastLabel = const LabelFields();
-    context.push(AppRoutes.labelRead);
-  }
+class _BottomAction extends StatelessWidget {
+  const _BottomAction({required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: label,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 76),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: Colors.white),
+            const SizedBox(height: 4),
+            Text(label, textAlign: TextAlign.center, style: GeoText.label.copyWith(color: Colors.white, fontSize: 13)),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 /// Check what we read (docs/design/screens/LabelRead.dc.html).

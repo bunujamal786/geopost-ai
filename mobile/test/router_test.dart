@@ -104,7 +104,7 @@ void main() {
         case 'DeliveryList':
           expect(find.text('Your deliveries'), findsOneWidget);
         case 'ScanLabel':
-          expect(find.text('Scan the address label'), findsOneWidget);
+          expect(find.text('Scan parcel label'), findsOneWidget);
         case 'LabelRead':
           expect(find.text('Check what we read'), findsOneWidget);
         case 'LabelMatch':
