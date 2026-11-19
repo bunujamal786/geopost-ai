@@ -1,4 +1,4 @@
-# GEOPOST AI: handoff note (updated 2026-11-19, round r2)
+# GEOPOST AI: handoff note (updated 2026-11-19, round r3)
 
 Read this first in a new chat, then docs/design/FLOW.md and AGENTS.md.
 
@@ -33,7 +33,10 @@ Main aim: a delivery partner finds the house quickly. The resident only (1) mark
 - Known gaps: camera / label reading / offline detection / admin login are demo stand-ins; Malayalam only on Welcome (draft, needs native review); resident-delivery consent link needs the backend; Navigate shows no distance (no current position on that screen).
 - `house_map_screen.dart` is not reachable from any live route (legacy).
 - Delivery partners sign in from Welcome ("Delivery partner? Sign in here") -> Login (partner) -> Otp -> DeliveryList, skipping Consent and HomeNew. The mode is remembered on the phone (shared_preferences, one flag) until Log out, which returns to Welcome.
-- Build label (bottom of Welcome and Settings): `full-structure · 2026-11-19 · r2`.
+- Build label (bottom of Welcome and Settings): `full-structure · 2026-11-19 · r3`.
+- r3 (S23 feedback on r2): OSM entrance pin is now a marker ON the map — zoom/pinch/pan never move the point; only hold-and-drag does; My location and search results move it; Confirm saves the pin's point. Hint "Hold and drag the pin to your gate." **The Google picker (switched off) was left as a fixed centre pin**: making it drag-based needs a different camera/marker setup and new test fakes, so it was not "simple"; do it only if Google is ever turned on.
+- r3 household: relationship emoji (decoration only); Member detail has no Email row; "Edit details" works (name, optional mobile, relationship, access; owner cannot change own relationship/access); Add member says "Add member"/"Member added" without a mobile and "Send invite"/"Invite sent" with one.
+- Emulator note (r3): with no DNS on the emulator, OSM tiles stayed blank and the "tiles could not load" banner did not appear within ~12 s (it did appear with the network fully off in Part A). Watch for this on the S23.
 - GPS test sheet: all 15 stay NOT TESTED until rerun on the S23.
 
 ## Open decisions
@@ -42,7 +45,7 @@ Main aim: a delivery partner finds the house quickly. The resident only (1) mark
 
 ## Next steps
 1. Delete the old Google key (see "Owner to do").
-2. Install the current `full-structure` build on the S23 and run: Welcome, Login, OTP (any 6 digits), Consent, GPS, entrance pin (search "Olamathil", Satellite), details, review, ID issued, Household; then log out and use "Delivery partner? Sign in here" -> any 6 digits -> DeliveryList -> Rose Cottage -> Start navigation; close and reopen the app (should open DeliveryList); Log out (should return to Welcome). Confirm the build label matches the latest report (r2).
+2. Install the current `full-structure` build on the S23 and run: Welcome, Login, OTP (any 6 digits), Consent, GPS, entrance pin (search "Olamathil", Satellite), details, review, ID issued, Household; then log out and use "Delivery partner? Sign in here" -> any 6 digits -> DeliveryList -> Rose Cottage -> Start navigation; close and reopen the app (should open DeliveryList); Log out (should return to Welcome). On the entrance pin: pinch and pan (the point must not move), then hold and drag the pin. Confirm the build label matches the latest report (r3).
 3. Rerun the 15 GPS tests on the S23 and record real numbers and dates.
 4. Later (owner says when): merge `full-structure` to main, backend, auth, security, admin web.
 
