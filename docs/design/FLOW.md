@@ -11,7 +11,7 @@ Source of truth for screen order. Screen files are in `screens/`, laid out in `c
 - Consent comes after OTP and before the first Home.
 - Household right after registering shows the empty state (HouseholdEmpty: "Only you so far").
 - Tap targets 48 px minimum. Coordinates are never shown in the UI or put in the QR.
-- Map provider (owner decision 2026-11-19): Google Maps is the main map on every map screen (entrance pin, Navigate, Delivery house) when a Google key is configured. OSM (+ Nominatim) is only the automatic fallback when there is no key or Google rejects it, decided once per app session. One provider per screen; Google content is never drawn on an OSM map. Store only the point and address text the resident confirms, never Google's coordinates or place details.
+- Map provider (owner decision 2026-11-19, updated): OSM + Nominatim is the main map on every map screen (entrance pin, Navigate, Delivery house). Google Maps is built but switched off (no key, no billing). It turns on only if a key is added to mobile/.env later; then the provider is decided once per app session, with OSM as the automatic fallback if Google rejects the key. One provider per screen; Google content is never drawn on an OSM map. Store only the point and address text the resident confirms, never Google's coordinates or place details.
 
 ## Resident (the resident only does two things: mark the house, then give the household details)
 1. Welcome -> Login -> Otp -> Consent -> HomeNew (not registered)
@@ -34,13 +34,13 @@ Admin (verification queue) -> AdminAudit
 
 ## Navigation and entrance pin (standard, like food-delivery apps)
 - Entrance pin (RegPin): the pin stays fixed at the centre of the screen and the resident moves/zooms the map under it. Start at the GPS reading, allow zoom to street level, "Use my current location" re-centres. The pin position at confirmation is the resident-confirmed entrance. Never show coordinates.
-- Navigate / Delivery house: "Start navigation in Maps" opens the phone's maps app with directions to the entrance (Android: Google Maps URL or geo intent via url_launcher). No in-app turn-by-turn. The in-app map is Google Maps (Maps SDK for Android) when a key is configured; OSM only as fallback.
+- Navigate / Delivery house: "Start navigation in Maps" opens the phone's maps app with directions to the entrance (Android: Google Maps URL or geo intent via url_launcher). No in-app turn-by-turn. The in-app map is OSM. Google Maps is built but switched off (no key, no billing); it turns on only if a key is added to mobile/.env later.
 - The button shows only for a parcel assigned to this delivery partner AND only if the resident ticked the "delivery partners may open directions" consent box. Otherwise show the map with "Show on map" and no hand-off.
 - Every hand-off writes an access-log entry ("Navigation started") visible in the resident's Activity screen. No coordinates in logs.
 
 ## Map and navigation standard (added)
 - Entrance pin (RegPin): fixed centre pin, map moves under it. Search bar for a road or landmark, "centre on my location" button, address chip above the pin, resident ticks "I placed it myself", then Confirm. Max zoom to street level. Show three values separately: inside reading, entrance GPS reading, resident-confirmed entrance.
-- Search uses Google Places Autocomplete (New) from the app, with session tokens and a short debounce; the address chip uses Google Geocoding once each time the map stops. Fallback (no key, or key rejected): OSM Nominatim from the app (max 1 request per second, app User-Agent, search on submit only, as Nominatim's policy requires). No backend and no emulator-only addresses in phone code paths.
+- Search uses OSM Nominatim from the app (max 1 request per second, app User-Agent, search on submit only, as Nominatim's policy requires); the address chip uses a Nominatim reverse lookup after the map stops moving. Google Places Autocomplete (session tokens, debounce) and Google Geocoding are built but switched off; they are used only if a Google key is added to mobile/.env later. No backend and no emulator-only addresses in phone code paths.
 - Delivery house: map with the delivery partner position, entrance pin, distance and ETA. "Start navigation" opens the phone's maps app (Android intent or Google Maps directions URL, driving mode) for the assigned parcel only. If no maps app, stay on the in-app map.
 - Navigation start is logged and shown to the resident in Access activity. Coordinates are passed to the maps app but are never displayed in GEOPOST screens or logs.
 - One consent only (Consent screen, a single checkbox) covers storing the house location and letting an assigned delivery partner see the entrance and open directions. No separate directions toggle.

@@ -1,4 +1,4 @@
-# GEOPOST AI: handoff note (updated 2026-11-19, after commit 8efa28c)
+# GEOPOST AI: handoff note (updated 2026-11-19, round r1)
 
 Read this first in a new chat, then docs/design/FLOW.md and AGENTS.md.
 
@@ -17,15 +17,15 @@ Main aim: a delivery partner finds the house quickly. The resident only (1) mark
 - "Fixed" by Claude Code is not PASS. The owner tests on the real phone (Samsung S23 Ultra).
 - Blur real home locations in screenshots shared in chat.
 
-## Maps (owner decision 2026-11-19)
-- Google Maps is the main map on every map screen: entrance pin (fixed centre pin, my-location, Places search, Satellite = hybrid), Navigate (entrance marker), Delivery house (partner + entrance markers, distance/ETA).
-- Provider is decided once per app session in `mobile/lib/maps/map_provider.dart`. No key, or Google rejects the key -> OSM + Nominatim on every map screen for that session, with one short message.
-- **One Google key must have all three APIs enabled: Maps SDK for Android, Places API (New), Geocoding API.** Nothing else is needed.
-- Session key check: the first Google map screen runs ONE Geocoding request for the pilot-area centre (public point, never a house; key/URL never logged). It proves only the Geocoding API works, NOT the Maps SDK — if Maps SDK for Android is not enabled, Google screens can still show a blank map.
-- Google billing is accepted with a budget alert. The owner creates the account, billing, budget alert and key; Claude Code never does.
-- Build with the key: put `GOOGLE_MAPS_API_KEY=...` in `mobile/.env`, then `flutter run --dart-define-from-file=.env`. For an Android-app-restricted key also add `GOOGLE_ANDROID_CERT_SHA1=...`.
-- Google terms read (ToS + Service Specific Terms): Places coordinates cacheable max 30 days; Geocoding results only for the app's own end-user feature; no Google content on a non-Google map; no creating content from Google Maps Content. **Legal review needed before the pilot.**
-- Esri satellite (key-optional) remains on the OSM picker only; not needed when Google is on.
+## Maps (owner decision 2026-11-19, updated)
+- **OSM + Nominatim is the main map** on every map screen: entrance pin (fixed centre pin, my-location, Nominatim search on submit, "Road name not on the map here" chip, optional Esri satellite), Navigate (entrance pin), Delivery house (partner + entrance, distance/ETA).
+- **Google Maps is built but switched off** (no key, no billing: the Google Cloud free trial needs a prepayment and all billing accounts are closed). It turns on only if a key is added to `mobile/.env` later. The code (`mobile/lib/maps/map_provider.dart`, Google picker, Places, Geocoding) is kept exactly as built.
+- If Google is ever turned on: one key with Maps SDK for Android, Places API (New) and Geocoding API; budget alert; key only in `mobile/.env`; build with `flutter run --dart-define-from-file=.env`; legal review of Google's terms first (30-day coordinate caching, no Google content on non-Google maps, no creating content from Google maps).
+- Esri satellite stays key-optional (`ESRI_API_KEY` in `mobile/.env`), shown only on the OSM picker.
+
+## Owner to do
+1. **Delete the old Google API key** in Google Cloud > Credentials (it was exposed in a browser tab).
+2. Install the current `full-structure` build on the S23 (check the build label at the bottom of Welcome and Settings).
 
 ## State
 - Branch `full-structure` (not pushed): all designed screens built with demo data (resident flow, registration GPS -> pin -> details -> review -> ID, household, settings, delivery app with matcher and maps hand-off, admin under /admin). 296 tests pass.
@@ -36,11 +36,11 @@ Main aim: a delivery partner finds the house quickly. The resident only (1) mark
 
 ## Open decisions
 1. Keep two GPS readings, or reduce to one (the final pin is placed by the resident anyway).
-2. Legal review: Google terms for a house-entrance registry; consent wording (DPDP).
+2. Legal review: consent wording (DPDP); Google's terms for a house-entrance registry only if Google is ever turned on.
 
 ## Next steps
-1. Owner: create the Google key with the three APIs, billing and budget alert; put the key in `mobile/.env`.
-2. Install the current `full-structure` build on the S23 and run: Welcome, Login, OTP (any 6 digits), Consent, GPS, entrance pin (search "Olamathil", Satellite), details, review, ID issued, Household; then /delivery, Rose Cottage, Start navigation.
+1. Delete the old Google key (see "Owner to do").
+2. Install the current `full-structure` build on the S23 and run: Welcome, Login, OTP (any 6 digits), Consent, GPS, entrance pin (search "Olamathil", Satellite), details, review, ID issued, Household; then /delivery, Rose Cottage, Start navigation. Confirm the build label matches the latest report.
 3. Rerun the 15 GPS tests on the S23 and record real numbers and dates.
 4. Later (owner says when): merge `full-structure` to main, backend, auth, security, admin web.
 
