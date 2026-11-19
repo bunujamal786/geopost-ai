@@ -379,6 +379,34 @@ class DemoHouseholdRepository extends HouseholdRepository {
   }
 
   @override
+  Future<HouseholdMember> updateMember(
+    String id, {
+    required String name,
+    required String mobile,
+    required String relation,
+    required MemberAccess access,
+  }) async {
+    final i = _members.indexWhere((m) => m.id == id);
+    if (i < 0) throw StateError('No such member');
+    final old = _members[i];
+    final cleanName = name.trim();
+    final updated = old.copyWith(
+      // The owner's row keeps its "(You)" marker.
+      name: old.isOwner && !cleanName.endsWith('(You)') ? '$cleanName (You)' : cleanName,
+      maskedPhone: normaliseMobile(mobile).isEmpty ? null : maskIndianMobile(mobile),
+      relation: old.isOwner ? null : relation,
+      access: old.isOwner ? null : access,
+    );
+    _members[i] = updated;
+    _events.insert(
+      0,
+      AccessEvent(day: 'TODAY', time: 'Now', title: 'Member details changed', detail: updated.name, kind: AccessEventKind.invite),
+    );
+    notifyListeners();
+    return updated;
+  }
+
+  @override
   Future<void> remove(String id) async {
     _members.removeWhere((m) => m.id == id && !m.isOwner);
     notifyListeners();

@@ -231,7 +231,12 @@ class MemberScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: household,
+    builder: (context, _) => _build(context),
+  );
+
+  Widget _build(BuildContext context) {
     final m = household.member(memberId);
     void back() => context.canPop() ? context.pop() : context.go(AppRoutes.household);
     if (m == null) {
@@ -305,9 +310,7 @@ class MemberScreen extends StatelessWidget {
           const SizedBox(height: 16),
           OutlinePillButton(
             label: 'Edit details',
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Editing members is not available in the demo.')),
-            ),
+            onPressed: () => context.push(AppRoutes.editMember(m.id)),
           ),
           if (!m.isOwner) ...[
             const SizedBox(height: 4),
@@ -477,3 +480,138 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
 /// valid Indian mobile. Login keeps the required validator.
 String? optionalIndianMobile(String? value) =>
     normaliseMobile(value ?? '').isEmpty ? null : validateIndianMobile(value);
+
+/// Edit a member (demo data, in memory): name, mobile (optional, same rule
+/// as Add member), relationship and access. The owner cannot change their
+/// own relationship or access.
+class EditMemberScreen extends StatefulWidget {
+  const EditMemberScreen({super.key, required this.household, required this.memberId});
+
+  final HouseholdRepository household;
+  final String memberId;
+
+  @override
+  State<EditMemberScreen> createState() => _EditMemberScreenState();
+}
+
+class _EditMemberScreenState extends State<EditMemberScreen> {
+  final _form = GlobalKey<FormState>();
+  late final HouseholdMember? _m = widget.household.member(widget.memberId);
+  late final _name = TextEditingController(text: _m?.name.replaceAll(' (You)', '') ?? '');
+  final _mobile = TextEditingController();
+  late String _relation = memberRelations.contains(_m?.relation) ? _m!.relation : memberRelations.last;
+  late MemberAccess _access = _m?.access ?? MemberAccess.idOnly;
+  bool _submitted = false;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _mobile.dispose();
+    super.dispose();
+  }
+
+  void _back() => context.canPop() ? context.pop() : context.go(AppRoutes.member(widget.memberId));
+
+  Future<void> _save() async {
+    setState(() => _submitted = true);
+    if (!_form.currentState!.validate() || _busy) return;
+    setState(() => _busy = true);
+    await widget.household.updateMember(
+      widget.memberId,
+      name: _name.text,
+      mobile: _mobile.text,
+      relation: _relation,
+      access: _access,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Details saved.')));
+    _back();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = _m;
+    if (m == null) {
+      return ScreenScaffold(
+        onBack: _back,
+        backLabel: 'Back to member',
+        body: Text('This person is no longer in the household.', style: GeoText.bodyGrey),
+      );
+    }
+    final mode = _submitted ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled;
+    final current = m.maskedPhone.isEmpty ? 'No number added.' : 'Current number: ${m.maskedPhone}.';
+    return ScreenScaffold(
+      onBack: _back,
+      backLabel: 'Back to member',
+      fillViewport: true,
+      body: Form(
+        key: _form,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(header: true, child: Text('Edit details', style: GeoText.headline.copyWith(fontSize: 36))),
+            const SizedBox(height: 18),
+            Text('Full name', style: GeoText.label),
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _name,
+              autovalidateMode: mode,
+              style: GeoText.input,
+              decoration: const InputDecoration(hintText: 'As on their ID'),
+              validator: (v) => (v ?? '').trim().isEmpty ? 'Enter their name.' : null,
+            ),
+            const SizedBox(height: 14),
+            Text('Mobile number (optional)', style: GeoText.label),
+            const SizedBox(height: 4),
+            Text('$current Type a new number to change it, or leave empty to keep it.', style: GeoText.note),
+            const SizedBox(height: 8),
+            MobileNumberField(controller: _mobile, autovalidateMode: mode, validator: optionalIndianMobile),
+            if (!m.isOwner) ...[
+              const SizedBox(height: 16),
+              Text('Relationship', style: GeoText.label),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final r in memberRelations)
+                    ChoicePill(
+                      label: r,
+                      emoji: relationEmoji(r),
+                      selected: r == _relation,
+                      onSelected: () => setState(() => _relation = r),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text('What they can see', style: GeoText.label),
+              const SizedBox(height: 8),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final a in MemberAccess.values) ...[
+                      if (a != MemberAccess.values.first) const SizedBox(width: 8),
+                      Expanded(
+                        child: ChoicePill(label: a.label, selected: a == _access, onSelected: () => setState(() => _access = a)),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(_access.hint, style: GeoText.note),
+            ] else ...[
+              const SizedBox(height: 14),
+              Text('You are the owner. Your relationship and access do not change.', style: GeoText.note),
+            ],
+            const Spacer(),
+            const SizedBox(height: 16),
+            PrimaryPillButton(label: 'Save', loading: _busy, onPressed: _save),
+          ],
+        ),
+      ),
+    );
+  }
+}

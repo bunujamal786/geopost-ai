@@ -54,6 +54,22 @@ class HouseholdMember {
   final String addedOn;
   final bool isOwner;
 
+  HouseholdMember copyWith({
+    String? name,
+    String? relation,
+    String? maskedPhone,
+    MemberAccess? access,
+  }) => HouseholdMember(
+    id: id,
+    name: name ?? this.name,
+    relation: relation ?? this.relation,
+    maskedPhone: maskedPhone ?? this.maskedPhone,
+    status: status,
+    access: access ?? this.access,
+    addedOn: addedOn,
+    isOwner: isOwner,
+  );
+
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
     if (parts.isEmpty) return '?';
@@ -118,6 +134,17 @@ abstract class HouseholdRepository extends ChangeNotifier {
   });
 
   Future<void> remove(String id);
+
+  /// Edits a member (demo: in memory). Empty [mobile] keeps the current
+  /// number (or none); a 10-digit [mobile] replaces it (stored masked only).
+  /// For the owner, [relation] and [access] are ignored.
+  Future<HouseholdMember> updateMember(
+    String id, {
+    required String name,
+    required String mobile,
+    required String relation,
+    required MemberAccess access,
+  });
 
   /// Newest first.
   List<AccessEvent> get events;

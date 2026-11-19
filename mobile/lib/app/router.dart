@@ -316,6 +316,16 @@ GoRouter createRouter({
                     household: householdRepository,
                     memberId: state.pathParameters['memberId']!,
                   ),
+                  routes: [
+                    GoRoute(
+                      path: 'edit',
+                      name: 'EditMember',
+                      builder: (context, state) => EditMemberScreen(
+                        household: householdRepository,
+                        memberId: state.pathParameters['memberId']!,
+                      ),
+                    ),
+                  ],
                 ),
                 GoRoute(
                   path: 'add',

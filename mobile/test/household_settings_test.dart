@@ -155,6 +155,56 @@ void main() {
     expect(find.text('Remove from household'), findsNothing);
   });
 
+  testWidgets('edit details: name, relationship, access; empty mobile keeps the number', (tester) async {
+    _phone(tester);
+    final h = _H();
+    await h.open(tester, AppRoutes.member(AppDemoIds.member));
+    await _tap(tester, find.widgetWithText(OutlinedButton, 'Edit details'));
+    expect(find.text('Edit details'), findsWidgets);
+    expect(find.textContaining('Current number: +91 94•••• 0873.'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'As on their ID'), 'Sameera R');
+    await _tap(tester, find.bySemanticsLabel('Parent'));
+    await _tap(tester, find.bySemanticsLabel('ID only'));
+    await _tap(tester, find.widgetWithText(FilledButton, 'Save'));
+
+    expect(find.text('Sameera R'), findsWidgets, reason: 'back on the member page');
+    expect(find.text('View ID only'), findsOneWidget);
+    final m = h.household.member(AppDemoIds.member)!;
+    expect((m.name, m.relation, m.access, m.maskedPhone),
+        ('Sameera R', 'Parent', MemberAccess.idOnly, '+91 94•••• 0873'));
+    expect(h.household.events.first.title, 'Member details changed');
+  });
+
+  testWidgets('edit details: new mobile replaces it (masked); wrong mobile shows the error', (tester) async {
+    _phone(tester);
+    final h = _H();
+    await h.open(tester, AppRoutes.editMember(AppDemoIds.member));
+    await tester.enterText(find.widgetWithText(TextFormField, '98765 43210'), '123');
+    await _tap(tester, find.widgetWithText(FilledButton, 'Save'));
+    expect(find.text('Enter a valid 10-digit Indian mobile number.'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextFormField, '98765 43210'), '9412345678');
+    await _tap(tester, find.widgetWithText(FilledButton, 'Save'));
+    expect(h.household.member(AppDemoIds.member)!.maskedPhone, '+91 94•••• 5678');
+    expect(find.textContaining('9412345678'), findsNothing);
+  });
+
+  testWidgets('edit details: the owner cannot change relationship or access', (tester) async {
+    _phone(tester);
+    final h = _H();
+    await h.open(tester, AppRoutes.editMember('m-owner'));
+    expect(find.text('Relationship'), findsNothing);
+    expect(find.text('What they can see'), findsNothing);
+    expect(find.textContaining('You are the owner'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextFormField, 'As on their ID'), 'Rashid A');
+    await _tap(tester, find.widgetWithText(FilledButton, 'Save'));
+    final owner = h.household.member('m-owner')!;
+    expect(owner.name, 'Rashid A (You)');
+    expect(owner.relation, 'Owner');
+    expect(owner.access, MemberAccess.idAndEntrance);
+  });
+
   testWidgets('activity: revoke links; navigation started is listed', (tester) async {
     _phone(tester);
     final h = _H();
@@ -233,6 +283,7 @@ void main() {
     AppRoutes.household,
     AppRoutes.member(AppDemoIds.member),
     AppRoutes.addMember,
+    AppRoutes.editMember(AppDemoIds.member),
     AppRoutes.activity,
     AppRoutes.settings,
     AppRoutes.settingsLanguage,

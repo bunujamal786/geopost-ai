@@ -26,6 +26,7 @@ abstract final class AppRoutes {
   static const addMember = '/household/add';
   static const activity = '/household/activity';
   static String member(String memberId) => '/household/member/$memberId';
+  static String editMember(String memberId) => '/household/member/$memberId/edit';
   static const settings = '/settings';
   static const settingsLanguage = '/settings/language';
   static const accountLanguage = '/account/language';
