@@ -10,6 +10,7 @@ import '../../app/routes.dart';
 import '../../data/registration_repository.dart';
 import '../../location/location_capture.dart';
 import '../../maps/osm_tiles.dart';
+import '../../maps/satellite.dart';
 import '../../theme/geopost_text.dart';
 import '../../theme/geopost_tokens.dart';
 import '../../widgets/geopost_widgets.dart';
@@ -29,6 +30,7 @@ class RegPinScreen extends StatefulWidget {
     required this.search,
     required this.reverse,
     this.editing = false,
+    this.satelliteKey = EsriImagery.apiKey,
   });
 
   final RegistrationRepository registration;
@@ -36,6 +38,9 @@ class RegPinScreen extends StatefulWidget {
   final AddressSearch search;
   final ReverseGeocoder reverse;
   final bool editing;
+
+  /// Esri key from the build environment; empty hides the Satellite toggle.
+  final String satelliteKey;
 
   static const minZoom = 12.0;
   static const maxZoom = 19.0; // street level
@@ -59,6 +64,7 @@ class _RegPinScreenState extends State<RegPinScreen> {
   bool _placedMyself = false;
   bool _tilesFailing = false;
   int _tileGeneration = 0;
+  bool _satellite = false;
   PlaceAddress? _chip;
   late LatLng _centre;
 
@@ -218,9 +224,11 @@ class _RegPinScreenState extends State<RegPinScreen> {
                       ),
                       children: [
                         TileLayer(
-                          key: ValueKey<int>(_tileGeneration),
-                          urlTemplate: OsmTiles.urlTemplate,
+                          key: ValueKey('${_satellite ? 'sat' : 'osm'}-$_tileGeneration'),
+                          urlTemplate: _satellite ? EsriImagery.urlTemplate : OsmTiles.urlTemplate,
                           userAgentPackageName: OsmTiles.userAgentPackageName,
+                          tileProvider: _satellite ? EsriImagery.tileProvider(widget.satelliteKey) : null,
+                          maxNativeZoom: _satellite ? 18 : 19,
                           errorTileCallback: (tile, error, stack) {
                             if (!_tilesFailing && mounted) {
                               setState(() => _tilesFailing = true);
@@ -375,6 +383,17 @@ class _RegPinScreenState extends State<RegPinScreen> {
                         label: 'Centre on my location',
                         onPressed: _centreOnMe,
                       ),
+                      if (widget.satelliteKey.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        _MapButton(
+                          icon: _satellite ? Icons.map_outlined : Icons.satellite_alt_outlined,
+                          label: _satellite ? 'Show map' : 'Satellite',
+                          onPressed: () => setState(() {
+                            _satellite = !_satellite;
+                            _tilesFailing = false;
+                          }),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -387,9 +406,12 @@ class _RegPinScreenState extends State<RegPinScreen> {
                       color: Colors.white.withValues(alpha: 0.85),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Text(
-                      OsmTiles.attribution,
-                      style: GeoText.note.copyWith(fontSize: 10.5, color: const Color(0xFF4F4B44)),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 260),
+                      child: Text(
+                        _satellite ? EsriImagery.attribution : OsmTiles.attribution,
+                        style: GeoText.note.copyWith(fontSize: 10.5, color: const Color(0xFF4F4B44)),
+                      ),
                     ),
                   ),
                 ),
