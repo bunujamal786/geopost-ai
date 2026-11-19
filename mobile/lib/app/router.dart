@@ -10,7 +10,7 @@ import '../data/demo_data.dart';
 import '../delivery/maps_handoff.dart';
 import '../screens/delivery/delivery_house_screens.dart';
 import '../screens/delivery/delivery_screens.dart';
-import '../data/geocoding_backend.dart';
+import '../data/nominatim.dart';
 import '../data/house_repository.dart';
 import '../data/household_repository.dart';
 import '../screens/household/activity_screen.dart';
@@ -84,8 +84,11 @@ GoRouter createRouter({
   final registrationRepository =
       registration ?? DemoRegistrationRepository(houses: houseRepository);
   final location = locationService ?? LocationCaptureService.device();
-  final addressSearch = search ?? BackendAddressSearch();
-  final reverseGeocoder = reverse ?? BackendReverseGeocoder();
+  // One shared Nominatim client so search and road lookups together stay
+  // within 1 request per second.
+  final nominatim = (search == null || reverse == null) ? NominatimClient() : null;
+  final addressSearch = search ?? nominatim!;
+  final reverseGeocoder = reverse ?? nominatim!;
   final openSettings =
       openAppSettings ?? () async => geolocator.Geolocator.openAppSettings();
   bool editing(GoRouterState state) => state.uri.queryParameters['edit'] == '1';

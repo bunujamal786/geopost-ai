@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
@@ -38,8 +39,9 @@ class RegPinScreen extends StatefulWidget {
 
   static const minZoom = 12.0;
   static const maxZoom = 19.0; // street level
-  static const searchPause = Duration(milliseconds: 600);
   static const lookupPause = Duration(milliseconds: 1100); // <= 1 request/s
+  static const noResult = 'No result found';
+  static const searchFailed = 'Search failed. Move the map instead.';
 
   @override
   State<RegPinScreen> createState() => _RegPinScreenState();
@@ -48,7 +50,6 @@ class RegPinScreen extends StatefulWidget {
 class _RegPinScreenState extends State<RegPinScreen> {
   final _map = MapController();
   final _searchField = TextEditingController();
-  Timer? _searchTimer;
   Timer? _lookupTimer;
   int _lookupId = 0;
   List<PlaceResult> _results = const [];
@@ -75,7 +76,6 @@ class _RegPinScreenState extends State<RegPinScreen> {
 
   @override
   void dispose() {
-    _searchTimer?.cancel();
     _lookupTimer?.cancel();
     _searchField.dispose();
     _map.dispose();
@@ -97,19 +97,20 @@ class _RegPinScreenState extends State<RegPinScreen> {
     });
   }
 
+  // Nominatim's policy forbids search-as-you-type: typing only clears old
+  // results; the search runs on submit or the search button.
   void _onSearchChanged(String value) {
-    _searchTimer?.cancel();
-    if (value.trim().length < 3) {
-      setState(() => _results = const []);
-      return;
+    if (_results.isNotEmpty || _searchError != null) {
+      setState(() {
+        _results = const [];
+        _searchError = null;
+      });
     }
-    _searchTimer = Timer(RegPinScreen.searchPause, _runSearch);
   }
 
   Future<void> _runSearch() async {
-    _searchTimer?.cancel();
     final query = _searchField.text.trim();
-    if (query.length < 3) return;
+    if (query.length < 2 || _searching) return;
     setState(() {
       _searching = true;
       _searchError = null;
@@ -119,12 +120,11 @@ class _RegPinScreenState extends State<RegPinScreen> {
       if (!mounted) return;
       setState(() {
         _results = results;
-        if (results.isEmpty) _searchError = 'No places found. Try a road or landmark.';
+        if (results.isEmpty) _searchError = RegPinScreen.noResult;
       });
-    } catch (_) {
-      if (mounted) {
-        setState(() => _searchError = 'Search is not available right now. Move the map instead.');
-      }
+    } catch (error) {
+      if (kDebugMode) debugPrint('GEOPOST search error: ${error.runtimeType}: $error');
+      if (mounted) setState(() => _searchError = RegPinScreen.searchFailed);
     } finally {
       if (mounted) setState(() => _searching = false);
     }
