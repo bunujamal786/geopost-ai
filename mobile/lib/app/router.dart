@@ -184,7 +184,7 @@ GoRouter createRouter({
           ),
           GoRoute(
             path: 'profile',
-            builder: (context, state) => ProfileScreen(session: appSession),
+            builder: (context, state) => ProfileScreen(session: appSession, household: householdRepository),
           ),
         ],
       ),
@@ -389,7 +389,7 @@ GoRouter createRouter({
                 GoRoute(
                   path: 'profile',
                   name: 'Profile',
-                  builder: (context, state) => ProfileScreen(session: appSession),
+                  builder: (context, state) => ProfileScreen(session: appSession, household: householdRepository),
                 ),
               ],
             ),

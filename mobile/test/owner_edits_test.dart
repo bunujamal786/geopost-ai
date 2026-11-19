@@ -174,6 +174,19 @@ void main() {
       expect(find.text('Name saved.'), findsOneWidget);
     });
 
+    testWidgets('Household and Member detail show the edited name (You)', (tester) async {
+      final session = AppSession.registeredDemo();
+      await _open(tester, AppRoutes.settingsProfile, session: session);
+      await tester.enterText(find.byKey(const ValueKey('profile-name')), 'Rashid Kunnath');
+      await _tap(tester, find.text('Save'));
+      await _tap(tester, find.text('Household'));
+      expect(find.text('Rashid Kunnath (You)'), findsOneWidget);
+      expect(find.text('Rashid Ali (You)'), findsNothing);
+      await _tap(tester, find.text('Rashid Kunnath (You)'));
+      expect(find.text('Rashid Kunnath (You)'), findsWidgets, reason: 'Member detail');
+      expect(find.textContaining('Rashid Ali'), findsNothing);
+    });
+
     testWidgets('an empty name is not saved', (tester) async {
       final session = AppSession.registeredDemo();
       await _open(tester, AppRoutes.settingsProfile, session: session);

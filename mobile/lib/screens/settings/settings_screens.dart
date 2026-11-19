@@ -265,9 +265,13 @@ class _SwitchRow extends StatelessWidget {
 /// in memory for this session); the mobile number is shown masked and cannot
 /// be changed here.
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key, required this.session});
+  const ProfileScreen({super.key, required this.session, this.household});
 
   final AppSession session;
+
+  /// When given, the owner's row in Household (and Member detail) follows
+  /// the new name, shown as "Name (You)" (r5 item 9).
+  final HouseholdRepository? household;
 
   static const mobileNote =
       'Your mobile number is how you sign in. It cannot be changed here.';
@@ -293,9 +297,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return null;
   }
 
-  void _save() {
+  Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
-    widget.session.setUserName(_name.text);
+    final name = _name.text.trim();
+    widget.session.setUserName(name);
+    final household = widget.household;
+    if (household != null) {
+      for (final owner in household.members.where((m) => m.isOwner)) {
+        // Empty mobile keeps the number; owner relation/access are ignored.
+        await household.updateMember(owner.id, name: name, mobile: '', relation: owner.relation, access: owner.access);
+      }
+    }
+    if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(const SnackBar(content: Text('Name saved.')));
