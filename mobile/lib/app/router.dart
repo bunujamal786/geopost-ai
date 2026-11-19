@@ -282,7 +282,11 @@ GoRouter createRouter({
                   path: 'navigate',
                   name: 'Navigate',
                   builder: (context, state) =>
-                      NavigateScreen(repo: houseRepository, mapProvider: maps),
+                      NavigateScreen(
+                        repo: houseRepository,
+                        mapProvider: maps,
+                        openUrl: urlOpener,
+                      ),
                 ),
                 GoRoute(
                   path: 'photo',

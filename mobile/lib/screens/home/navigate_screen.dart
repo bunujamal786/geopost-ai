@@ -4,8 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../app/routes.dart';
-import '../../data/demo_data.dart';
 import '../../data/house_repository.dart';
+import '../../delivery/maps_handoff.dart';
 import '../../maps/google_map_views.dart';
 import '../../maps/map_provider.dart';
 import '../../maps/osm_tiles.dart';
@@ -26,6 +26,7 @@ class NavigateScreen extends StatefulWidget {
     required this.repo,
     required this.mapProvider,
     this.googleMapBuilder = buildGoogleMarkersMap,
+    this.openUrl = defaultUrlOpener,
   });
 
   final HouseRepository repo;
@@ -33,6 +34,12 @@ class NavigateScreen extends StatefulWidget {
 
   /// Real Google map by default; a fake in tests (no network).
   final GoogleMarkersMapBuilder googleMapBuilder;
+
+  /// Opens the phone's maps app (same hand-off as the delivery partner).
+  final UrlOpener openUrl;
+
+  static const noMapsApp =
+      'No maps app found. Use the map here to reach the entrance.';
 
   static const mapSemanticLabel =
       'Map of the pilot area with the entrance pin of your house';
@@ -58,6 +65,19 @@ class _NavigateScreenState extends State<NavigateScreen> {
     }
   }
 
+  /// Hands the entrance to the phone's maps app. The point travels only in
+  /// the hand-off URI; it is never shown or logged.
+  Future<void> _startNavigation() async {
+    final opened = await openDirections(
+      widget.repo.house.entrance,
+      widget.openUrl,
+    );
+    if (opened || !mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text(NavigateScreen.noMapsApp)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final house = widget.repo.house;
@@ -77,7 +97,12 @@ class _NavigateScreenState extends State<NavigateScreen> {
                       provider: widget.mapProvider,
                       google: (_) => widget.googleMapBuilder(
                         markers: [
-                          MapMarkerSpec(id: 'entrance', point: house.entrance, kind: MarkerKind.entrance, title: 'Entrance'),
+                          MapMarkerSpec(
+                            id: 'entrance',
+                            point: house.entrance,
+                            kind: MarkerKind.entrance,
+                            title: 'Entrance',
+                          ),
                         ],
                         onReady: (_) {},
                       ),
@@ -106,14 +131,20 @@ class _NavigateScreenState extends State<NavigateScreen> {
                             left: 12,
                             bottom: 12,
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
                               decoration: BoxDecoration(
                                 color: Colors.white.withValues(alpha: 0.85),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
                                 OsmTiles.attribution,
-                                style: GeoText.note.copyWith(fontSize: 10.5, color: const Color(0xFF4F4B44)),
+                                style: GeoText.note.copyWith(
+                                  fontSize: 10.5,
+                                  color: const Color(0xFF4F4B44),
+                                ),
                               ),
                             ),
                           ),
@@ -125,7 +156,10 @@ class _NavigateScreenState extends State<NavigateScreen> {
                 Positioned(
                   left: 20,
                   top: MediaQuery.paddingOf(context).top + 20,
-                  child: GeoBackButton(onPressed: _back, label: 'Back to House ID'),
+                  child: GeoBackButton(
+                    onPressed: _back,
+                    label: 'Back to House ID',
+                  ),
                 ),
               ],
             ),
@@ -133,11 +167,7 @@ class _NavigateScreenState extends State<NavigateScreen> {
           _EntranceSheet(
             house: house,
             nearLandmark: landmarks.isEmpty ? null : landmarks.first,
-            onStart: () => ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                const SnackBar(content: Text(DemoCopy.navigationUnavailable)),
-              ),
+            onStart: _startNavigation,
             onBack: _back,
           ),
         ],
@@ -176,7 +206,8 @@ class _EntranceMap extends StatelessWidget {
           urlTemplate: OsmTiles.urlTemplate,
           userAgentPackageName: OsmTiles.userAgentPackageName,
           errorTileCallback: onTileError,
-          evictErrorTileStrategy: EvictErrorTileStrategy.notVisibleRespectMargin,
+          evictErrorTileStrategy:
+              EvictErrorTileStrategy.notVisibleRespectMargin,
         ),
         MarkerLayer(
           markers: [
@@ -238,7 +269,10 @@ class _EntrancePin extends StatelessWidget {
                 'Entrance',
                 maxLines: 1,
                 softWrap: false,
-                style: GeoText.chip.copyWith(fontSize: 11, color: GeoColors.text),
+                style: GeoText.chip.copyWith(
+                  fontSize: 11,
+                  color: GeoColors.text,
+                ),
               ),
             ),
           ),
@@ -270,7 +304,9 @@ class _EntranceSheet extends StatelessWidget {
       decoration: const BoxDecoration(
         color: GeoColors.card,
         border: Border(top: BorderSide(color: GeoColors.stone)),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(GeoRadii.card)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(GeoRadii.card),
+        ),
       ),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),

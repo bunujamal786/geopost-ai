@@ -10,6 +10,7 @@ import 'package:geopost_ai/data/house_repository.dart';
 import 'package:geopost_ai/maps/osm_tiles.dart';
 import 'package:geopost_ai/screens/home/home_screen.dart';
 import 'package:geopost_ai/screens/home/house_id_screen.dart';
+import 'package:geopost_ai/screens/home/navigate_screen.dart';
 import 'package:geopost_ai/theme/geopost_theme.dart';
 import 'package:geopost_ai/theme/geopost_tokens.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -36,12 +37,14 @@ Future<DemoHouseRepository> _open(
   WidgetTester tester,
   String location, {
   DemoHouseRepository? repo,
+  Future<bool> Function(Uri)? openUrl,
 }) async {
   final house = repo ?? DemoHouseRepository();
   final router = createRouter(
     initialLocation: location,
     house: house,
     session: AppSession.registeredDemo(),
+    openUrl: openUrl ?? (_) async => false,
   );
   addTearDown(router.dispose);
   await tester.pumpWidget(
@@ -283,11 +286,41 @@ void main() {
       expect(find.text('Near India Post, Olamathil'), findsOneWidget);
     });
 
-    testWidgets('Start navigation says it is not connected yet', (tester) async {
+    testWidgets('Start navigation hands the entrance to the maps app', (tester) async {
       _phoneView(tester);
-      await _open(tester, AppRoutes.navigate);
+      final opened = <Uri>[];
+      final repo = await _open(
+        tester,
+        AppRoutes.navigate,
+        openUrl: (uri) async {
+          opened.add(uri);
+          return true;
+        },
+      );
       await _tapVisible(tester, find.text('Start navigation'));
-      expect(find.text(DemoCopy.navigationUnavailable), findsOneWidget);
+      expect(opened, hasLength(1), reason: 'first hand-off URI opened');
+      final e = repo.house.entrance;
+      expect(opened.single.toString(), contains('${e.latitude},${e.longitude}'));
+      expect(find.text(NavigateScreen.noMapsApp), findsNothing);
+      expect(find.textContaining(_coordinatePattern), findsNothing);
+    });
+
+    testWidgets('Start navigation with no maps app shows a short message', (tester) async {
+      _phoneView(tester);
+      final tried = <Uri>[];
+      await _open(
+        tester,
+        AppRoutes.navigate,
+        openUrl: (uri) async {
+          tried.add(uri);
+          return false;
+        },
+      );
+      await _tapVisible(tester, find.text('Start navigation'));
+      expect(tried, isNotEmpty, reason: 'every hand-off was tried');
+      expect(find.text(NavigateScreen.noMapsApp), findsOneWidget);
+      expect(find.text(DemoCopy.navigationUnavailable), findsNothing);
+      expect(find.textContaining(_coordinatePattern), findsNothing);
     });
   });
 
