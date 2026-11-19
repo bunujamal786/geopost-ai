@@ -21,7 +21,9 @@ Source of truth for screen order. Screen files are in `screens/`, laid out in `c
 - Add member: name required; mobile number optional ("Add it to send an invite link. Leave empty for children or elders without a phone."). With a mobile: an invite is sent and only the masked number is kept ("Invite sent"). Without: the person is added straight away as a household member, with no invite ("Member added").
 
 ## Delivery partner (separate app mode)
-DeliveryList -> ScanLabel -> LabelRead -> LabelMatch (or NoMatch) -> DeliveryHouse -> Proof (or DeliveryFailed) -> History. Offline is the no-network state.
+- Entry: Welcome -> "Delivery partner? Sign in here" (small link under Log in) -> Login in partner mode ("Delivery partner sign in") -> Otp -> DeliveryList. Partners skip Consent and HomeNew (those are for residents) and see no "Register your home" link. Demo: any 6-digit code.
+- The mode is remembered on the phone (one on/off flag, no personal data): the next app start opens DeliveryList until "Log out". Log out returns to Welcome and clears the mode.
+- DeliveryList -> ScanLabel -> LabelRead -> LabelMatch (or NoMatch) -> DeliveryHouse -> Proof (or DeliveryFailed) -> History. Offline is the no-network state.
 
 ## Pilot team (web)
 Admin (verification queue) -> AdminAudit

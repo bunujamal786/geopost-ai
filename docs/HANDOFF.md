@@ -1,4 +1,4 @@
-# GEOPOST AI: handoff note (updated 2026-11-19, round r1)
+# GEOPOST AI: handoff note (updated 2026-11-19, round r2)
 
 Read this first in a new chat, then docs/design/FLOW.md and AGENTS.md.
 
@@ -32,6 +32,8 @@ Main aim: a delivery partner finds the house quickly. The resident only (1) mark
 - NOT verified on a real phone: everything. The S23 has been running an old build (before the search fix and Household). S23 was not visible over USB in these sessions (use a data cable, File transfer, allow USB debugging).
 - Known gaps: camera / label reading / offline detection / admin login are demo stand-ins; Malayalam only on Welcome (draft, needs native review); resident-delivery consent link needs the backend; Navigate shows no distance (no current position on that screen).
 - `house_map_screen.dart` is not reachable from any live route (legacy).
+- Delivery partners sign in from Welcome ("Delivery partner? Sign in here") -> Login (partner) -> Otp -> DeliveryList, skipping Consent and HomeNew. The mode is remembered on the phone (shared_preferences, one flag) until Log out, which returns to Welcome.
+- Build label (bottom of Welcome and Settings): `full-structure · 2026-11-19 · r2`.
 - GPS test sheet: all 15 stay NOT TESTED until rerun on the S23.
 
 ## Open decisions
@@ -40,7 +42,7 @@ Main aim: a delivery partner finds the house quickly. The resident only (1) mark
 
 ## Next steps
 1. Delete the old Google key (see "Owner to do").
-2. Install the current `full-structure` build on the S23 and run: Welcome, Login, OTP (any 6 digits), Consent, GPS, entrance pin (search "Olamathil", Satellite), details, review, ID issued, Household; then /delivery, Rose Cottage, Start navigation. Confirm the build label matches the latest report.
+2. Install the current `full-structure` build on the S23 and run: Welcome, Login, OTP (any 6 digits), Consent, GPS, entrance pin (search "Olamathil", Satellite), details, review, ID issued, Household; then log out and use "Delivery partner? Sign in here" -> any 6 digits -> DeliveryList -> Rose Cottage -> Start navigation; close and reopen the app (should open DeliveryList); Log out (should return to Welcome). Confirm the build label matches the latest report (r2).
 3. Rerun the 15 GPS tests on the S23 and record real numbers and dates.
 4. Later (owner says when): merge `full-structure` to main, backend, auth, security, admin web.
 
