@@ -8,6 +8,7 @@ import '../data/delivery_repository.dart';
 import '../screens/admin/admin_screens.dart';
 import '../data/demo_data.dart';
 import '../delivery/maps_handoff.dart';
+import '../photos/photo_capture.dart';
 import '../screens/delivery/delivery_house_screens.dart';
 import '../screens/delivery/delivery_screens.dart';
 import '../data/google_maps_services.dart';
@@ -68,6 +69,7 @@ GoRouter createRouter({
   DeliveryRepository? delivery,
   AdminRepository? admin,
   UrlOpener? openUrl,
+  PhotoCapture? camera,
   RegistrationRepository? registration,
   LocationCaptureService? locationService,
   AddressSearch? search,
@@ -89,6 +91,8 @@ GoRouter createRouter({
       household ?? DemoHouseholdRepository(fullDemo: appSession.registered);
   final deliveryRepository = delivery ?? DemoDeliveryRepository();
   final urlOpener = openUrl ?? defaultUrlOpener;
+  final photoCamera = camera ?? const ImagePickerCapture();
+  final sessionPhotos = SessionPhotos(); // in memory, this session only
   final adminRepository = admin ?? DemoAdminRepository();
   final registrationRepository =
       registration ?? DemoRegistrationRepository(houses: houseRepository);
@@ -291,7 +295,11 @@ GoRouter createRouter({
                 GoRoute(
                   path: 'photo',
                   name: 'Photo',
-                  builder: (context, state) => PhotoScreen(repo: houseRepository),
+                  builder: (context, state) => PhotoScreen(
+                    repo: houseRepository,
+                    camera: photoCamera,
+                    photos: sessionPhotos,
+                  ),
                 ),
                 GoRoute(
                   path: 'report',
@@ -425,6 +433,8 @@ GoRouter createRouter({
                 builder: (context, state) => ProofScreen(
                   jobId: state.pathParameters['jobId']!,
                   delivery: deliveryRepository,
+                  camera: photoCamera,
+                  photos: sessionPhotos,
                 ),
               ),
               GoRoute(

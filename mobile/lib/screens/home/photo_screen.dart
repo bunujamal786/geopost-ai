@@ -2,19 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
-import '../../data/demo_data.dart';
 import '../../data/house_repository.dart';
+import '../../photos/photo_capture.dart';
 import '../../theme/geopost_text.dart';
 import '../../theme/geopost_tokens.dart';
 import '../../widgets/geopost_widgets.dart';
 import 'home_widgets.dart';
 
-/// Photo and landmarks (docs/design/screens/Photo.dc.html). The camera is a
-/// placeholder; landmarks are edited locally and saved through the repository.
+/// Photo and landmarks (docs/design/screens/Photo.dc.html). The gate photo
+/// is taken with the phone camera and kept in memory for this session only
+/// (never uploaded or logged); landmarks are saved through the repository.
 class PhotoScreen extends StatefulWidget {
-  const PhotoScreen({super.key, required this.repo});
+  const PhotoScreen({
+    super.key,
+    required this.repo,
+    required this.camera,
+    required this.photos,
+  });
 
   final HouseRepository repo;
+  final PhotoCapture camera;
+  final SessionPhotos photos;
 
   @override
   State<PhotoScreen> createState() => _PhotoScreenState();
@@ -36,6 +44,25 @@ class _PhotoScreenState extends State<PhotoScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _takePhoto() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final result = await widget.camera.take();
+      if (!mounted) return;
+      switch (result) {
+        case PhotoTaken(:final bytes):
+          setState(() => widget.photos.gate = bytes);
+        case PhotoCancelled():
+          _message(PhotoCopy.cancelled);
+        case PhotoFailed():
+          _message(PhotoCopy.failed);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   void _close() {
@@ -111,16 +138,40 @@ class _PhotoScreenState extends State<PhotoScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
-                    Icons.photo_camera_outlined,
-                    size: 28,
-                    color: GeoColors.grey,
-                  ),
+                  if (widget.photos.gate case final gate?)
+                    ExcludeSemantics(
+                      child: ClipRRect(
+                        key: const ValueKey('gate-photo'),
+                        borderRadius: BorderRadius.circular(16),
+                        child: Image.memory(
+                          gate,
+                          height: 140,
+                          fit: BoxFit.cover,
+                          gaplessPlayback: true,
+                        ),
+                      ),
+                    )
+                  else
+                    const Icon(
+                      Icons.photo_camera_outlined,
+                      size: 28,
+                      color: GeoColors.grey,
+                    ),
                   const SizedBox(height: 10),
                   SmallOutlinePill(
-                    label: 'Take a photo',
-                    onPressed: () => _message(DemoCopy.cameraUnavailable),
+                    label: widget.photos.gate == null
+                        ? 'Take a photo'
+                        : 'Retake photo',
+                    onPressed: _busy ? null : _takePhoto,
                   ),
+                  if (widget.photos.gate != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      PhotoCopy.sessionOnly,
+                      style: GeoText.note,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ],
               ),
             ),

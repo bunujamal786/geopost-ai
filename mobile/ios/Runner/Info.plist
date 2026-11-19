@@ -26,6 +26,8 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>GEOPOST AI uses the camera to take a photo of your gate or a delivered parcel. The photo stays on this phone.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>GEOPOST AI uses your location to mark your house entrance for delivery navigation.</string>
 	<key>UIApplicationSceneManifest</key>

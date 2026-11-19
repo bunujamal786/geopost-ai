@@ -355,12 +355,7 @@ void main() {
       expect(find.text('Landmarks saved on this device only (demo).'), findsOneWidget);
     });
 
-    testWidgets('camera is a labelled demo placeholder', (tester) async {
-      _phoneView(tester);
-      await _open(tester, AppRoutes.photo);
-      await _tapVisible(tester, find.text('Take a photo'));
-      expect(find.text(DemoCopy.cameraUnavailable), findsOneWidget);
-    });
+    // Camera: see test/photo_capture_test.dart (r4, fake picker).
   });
 
   group('Notifications', () {

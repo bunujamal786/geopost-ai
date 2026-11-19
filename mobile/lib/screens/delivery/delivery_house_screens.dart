@@ -12,6 +12,7 @@ import '../../delivery/maps_handoff.dart';
 import '../../maps/google_map_views.dart';
 import '../../maps/map_provider.dart';
 import '../../maps/osm_tiles.dart';
+import '../../photos/photo_capture.dart';
 import '../../theme/geopost_text.dart';
 import '../../theme/geopost_tokens.dart';
 import '../../widgets/geopost_widgets.dart';
@@ -421,10 +422,20 @@ class _PartnerDot extends StatelessWidget {
 
 /// Confirm the handover (docs/design/screens/Proof.dc.html).
 class ProofScreen extends StatefulWidget {
-  const ProofScreen({super.key, required this.jobId, required this.delivery});
+  const ProofScreen({
+    super.key,
+    required this.jobId,
+    required this.delivery,
+    required this.camera,
+    required this.photos,
+  });
 
   final String jobId;
   final DeliveryRepository delivery;
+
+  /// Proof photo: phone camera, kept in memory for this session only.
+  final PhotoCapture camera;
+  final SessionPhotos photos;
 
   @override
   State<ProofScreen> createState() => _ProofScreenState();
@@ -454,6 +465,32 @@ class _ProofScreenState extends State<ProofScreen> {
     HandoverMethod.photo => true,
     HandoverMethod.neighbour => _neighbour.text.trim().isNotEmpty,
   };
+
+  bool _taking = false;
+
+  Future<void> _takePhoto() async {
+    if (_taking) return;
+    setState(() => _taking = true);
+    try {
+      final result = await widget.camera.take();
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+      switch (result) {
+        case PhotoTaken(:final bytes):
+          setState(() => widget.photos.setProof(widget.jobId, bytes));
+        case PhotoCancelled():
+          messenger.showSnackBar(
+            const SnackBar(content: Text(PhotoCopy.cancelled)),
+          );
+        case PhotoFailed():
+          messenger.showSnackBar(
+            const SnackBar(content: Text(PhotoCopy.failed)),
+          );
+      }
+    } finally {
+      if (mounted) setState(() => _taking = false);
+    }
+  }
 
   Future<void> _complete() async {
     await widget.delivery.complete(widget.jobId, _method);
@@ -561,12 +598,29 @@ class _ProofScreenState extends State<ProofScreen> {
                   style: GeoText.note,
                 ),
                 const SizedBox(height: 8),
-                SmallOutlinePill(
-                  label: 'Take a photo',
-                  icon: Icons.photo_camera_outlined,
-                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text(DemoCopy.cameraUnavailable)),
+                if (widget.photos.proofFor(widget.jobId) case final proof?) ...[
+                  ExcludeSemantics(
+                    child: ClipRRect(
+                      key: const ValueKey('proof-photo'),
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.memory(
+                        proof,
+                        height: 120,
+                        fit: BoxFit.cover,
+                        gaplessPlayback: true,
+                      ),
+                    ),
                   ),
+                  const SizedBox(height: 4),
+                  Text(PhotoCopy.sessionOnly, style: GeoText.note),
+                  const SizedBox(height: 8),
+                ],
+                SmallOutlinePill(
+                  label: widget.photos.proofFor(widget.jobId) == null
+                      ? 'Take a photo'
+                      : 'Retake photo',
+                  icon: Icons.photo_camera_outlined,
+                  onPressed: _taking ? null : _takePhoto,
                 ),
               ],
             ),

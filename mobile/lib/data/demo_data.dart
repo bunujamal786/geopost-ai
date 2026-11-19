@@ -81,7 +81,6 @@ abstract final class DemoCopy {
       'Demo: no link was created. Secure sharing needs the backend.';
   static const navigationUnavailable =
       'Demo: turn-by-turn directions are not connected yet.';
-  static const cameraUnavailable = 'Demo: the camera is not connected yet.';
 }
 
 /// Fictional resident shown on Home ("Good morning, Rashid").
