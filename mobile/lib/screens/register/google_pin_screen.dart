@@ -9,18 +9,12 @@ import '../../app/routes.dart';
 import '../../data/google_maps_services.dart';
 import '../../data/registration_repository.dart';
 import '../../location/location_capture.dart';
+import '../../maps/google_map_views.dart';
 import '../../maps/osm_tiles.dart';
 import '../../theme/geopost_text.dart';
 import '../../theme/geopost_tokens.dart';
 import '../../widgets/geopost_widgets.dart';
 import 'reg_pin_screen.dart';
-
-/// Moves the camera of whichever map is shown (real Google map, or a fake in
-/// tests).
-abstract interface class MapMover {
-  Future<void> moveTo(LatLng point, double zoom);
-  Future<void> zoomBy(double delta);
-}
 
 typedef GoogleMapBuilder = Widget Function({
   required LatLng initialCentre,
@@ -95,12 +89,9 @@ class _GooglePinScreenState extends State<GooglePinScreen> {
     super.dispose();
   }
 
+  // The app-wide switch (MapProvider) shows the one fallback message.
   void _fallBack() {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Google map is not available. Using the OSM map instead.')),
-    );
-    widget.onUnavailable();
+    if (mounted) widget.onUnavailable();
   }
 
   void _onMove(LatLng centre) {
@@ -375,49 +366,8 @@ Widget buildGoogleMap({
     mapToolbarEnabled: false,
     rotateGesturesEnabled: false,
     tiltGesturesEnabled: false,
-    onMapCreated: (c) => onReady(_GoogleMover(c)),
+    onMapCreated: (c) => onReady(GoogleMover(c)),
     onCameraMove: (p) => onMove(LatLng(p.target.latitude, p.target.longitude)),
     onCameraIdle: onIdle,
   );
-}
-
-class _GoogleMover implements MapMover {
-  _GoogleMover(this._c);
-
-  final gm.GoogleMapController _c;
-
-  @override
-  Future<void> moveTo(LatLng point, double zoom) =>
-      _c.animateCamera(gm.CameraUpdate.newLatLngZoom(gm.LatLng(point.latitude, point.longitude), zoom));
-
-  @override
-  Future<void> zoomBy(double delta) => _c.animateCamera(gm.CameraUpdate.zoomBy(delta));
-}
-
-/// Chooses the entrance picker: Google when a key is configured and has not
-/// been rejected, otherwise the OSM picker with Nominatim. Never both.
-class EntrancePinScreen extends StatefulWidget {
-  const EntrancePinScreen({
-    super.key,
-    required this.googleKey,
-    required this.osmBuilder,
-    required this.googleBuilder,
-  });
-
-  final String googleKey;
-  final WidgetBuilder osmBuilder;
-  final Widget Function(BuildContext context, VoidCallback onUnavailable) googleBuilder;
-
-  @override
-  State<EntrancePinScreen> createState() => _EntrancePinScreenState();
-}
-
-class _EntrancePinScreenState extends State<EntrancePinScreen> {
-  bool _googleRejected = false;
-
-  @override
-  Widget build(BuildContext context) {
-    if (widget.googleKey.isEmpty || _googleRejected) return widget.osmBuilder(context);
-    return widget.googleBuilder(context, () => setState(() => _googleRejected = true));
-  }
 }

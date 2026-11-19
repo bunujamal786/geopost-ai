@@ -6,6 +6,8 @@ import 'package:latlong2/latlong.dart';
 import '../../app/routes.dart';
 import '../../data/demo_data.dart';
 import '../../data/house_repository.dart';
+import '../../maps/google_map_views.dart';
+import '../../maps/map_provider.dart';
 import '../../maps/osm_tiles.dart';
 import '../../theme/geopost_text.dart';
 import '../../theme/geopost_tokens.dart';
@@ -13,14 +15,24 @@ import '../../widgets/geopost_widgets.dart';
 
 /// Navigate to the entrance (docs/design/screens/Navigate.dc.html).
 ///
-/// Uses the same OpenStreetMap tiles as the entrance picker, kept light:
-/// one view, zoom 15–18, no rotation, no prefetch or offline caching.
+/// Map: Google Maps (entrance marker) when the app-wide provider is Google;
+/// otherwise OpenStreetMap tiles, kept light: one view, zoom 15–18, no
+/// rotation, no prefetch or offline caching. One provider per screen.
 /// The pilot KML is not loaded (not required; owner decision 2026-11-18).
 /// Coordinates are never shown as text.
 class NavigateScreen extends StatefulWidget {
-  const NavigateScreen({super.key, required this.repo});
+  const NavigateScreen({
+    super.key,
+    required this.repo,
+    required this.mapProvider,
+    this.googleMapBuilder = buildGoogleMarkersMap,
+  });
 
   final HouseRepository repo;
+  final MapProvider mapProvider;
+
+  /// Real Google map by default; a fake in tests (no network).
+  final GoogleMarkersMapBuilder googleMapBuilder;
 
   static const mapSemanticLabel =
       'Map of the pilot area with the entrance pin of your house';
@@ -61,10 +73,52 @@ class _NavigateScreenState extends State<NavigateScreen> {
                 Positioned.fill(
                   child: Semantics(
                     label: NavigateScreen.mapSemanticLabel,
-                    child: _EntranceMap(
-                      entrance: house.entrance,
-                      tileGeneration: _tileGeneration,
-                      onTileError: _onTileError,
+                    child: MapProviderSwitch(
+                      provider: widget.mapProvider,
+                      google: (_) => widget.googleMapBuilder(
+                        markers: [
+                          MapMarkerSpec(id: 'entrance', point: house.entrance, kind: MarkerKind.entrance, title: 'Entrance'),
+                        ],
+                        onReady: (_) {},
+                      ),
+                      osm: (_) => Stack(
+                        children: [
+                          Positioned.fill(
+                            child: _EntranceMap(
+                              entrance: house.entrance,
+                              tileGeneration: _tileGeneration,
+                              onTileError: _onTileError,
+                            ),
+                          ),
+                          if (_tilesFailing)
+                            Positioned(
+                              left: 80,
+                              right: 16,
+                              top: MediaQuery.paddingOf(context).top + 20,
+                              child: TileErrorBanner(
+                                onRetry: () => setState(() {
+                                  _tilesFailing = false;
+                                  _tileGeneration++;
+                                }),
+                              ),
+                            ),
+                          Positioned(
+                            left: 12,
+                            bottom: 12,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                OsmTiles.attribution,
+                                style: GeoText.note.copyWith(fontSize: 10.5, color: const Color(0xFF4F4B44)),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -72,36 +126,6 @@ class _NavigateScreenState extends State<NavigateScreen> {
                   left: 20,
                   top: MediaQuery.paddingOf(context).top + 20,
                   child: GeoBackButton(onPressed: _back, label: 'Back to House ID'),
-                ),
-                if (_tilesFailing)
-                  Positioned(
-                    left: 80,
-                    right: 16,
-                    top: MediaQuery.paddingOf(context).top + 20,
-                    child: TileErrorBanner(
-                      onRetry: () => setState(() {
-                        _tilesFailing = false;
-                        _tileGeneration++;
-                      }),
-                    ),
-                  ),
-                Positioned(
-                  left: 12,
-                  bottom: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.85),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      OsmTiles.attribution,
-                      style: GeoText.note.copyWith(
-                        fontSize: 10.5,
-                        color: const Color(0xFF4F4B44),
-                      ),
-                    ),
-                  ),
                 ),
               ],
             ),

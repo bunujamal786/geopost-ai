@@ -96,9 +96,10 @@ abstract final class DemoResident {
 /// cryptographic random source). It holds no coordinates, address, name or
 /// House ID.
 ///
-/// The entrance point is the vertex-average centre of the Manjeri–Mongam
-/// pilot polygon, rounded. It is not a real house or a KML point record; it
-/// only places the demo pin on the Navigate map and is never shown as text.
+/// The entrance point is a fictional demo point near (but deliberately NOT
+/// at) the pilot-area centre, so the session map-key check, which uses the
+/// centre, never sends a house location. Not a real house or KML point; it
+/// only places the demo pin on maps and is never shown as text.
 const demoHouse = HouseSummary(
   name: 'Rose Cottage',
   shortAddress: 'Kozhithai Road, Mongam, Manjeri',
@@ -107,7 +108,7 @@ const demoHouse = HouseSummary(
   qrToken: 'gpt1_demo_dg6BPpp1RMPJVnfuqm8gvUcE',
   reviewedByPilotTeam: true,
   entranceSource: EntranceSource.residentConfirmed,
-  entrance: LatLng(11.1477, 76.0447),
+  entrance: LatLng(11.1474, 76.0450),
   householdCount: 4,
   activeLinks: 1,
 );

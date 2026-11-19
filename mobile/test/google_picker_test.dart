@@ -11,6 +11,8 @@ import 'package:geopost_ai/app/session.dart';
 import 'package:geopost_ai/data/demo_data.dart';
 import 'package:geopost_ai/data/google_maps_services.dart';
 import 'package:geopost_ai/location/location_capture.dart';
+import 'package:geopost_ai/maps/google_map_views.dart';
+import 'package:geopost_ai/maps/map_provider.dart';
 import 'package:geopost_ai/screens/register/google_pin_screen.dart';
 import 'package:geopost_ai/screens/register/reg_pin_screen.dart';
 import 'package:geopost_ai/theme/geopost_theme.dart';
@@ -60,6 +62,8 @@ class _FakeMover implements MapMover {
   Future<void> moveTo(LatLng point, double zoom) async => moves.add(point);
   @override
   Future<void> zoomBy(double delta) async {}
+  @override
+  Future<void> fitPoints(List<LatLng> points) async {}
 }
 
 class _NoGps implements LocationPlatform {
@@ -156,21 +160,22 @@ void main() {
       g = _FakeGoogle();
       mover = _FakeMover();
       final reg = DemoRegistrationRepository(houses: DemoHouseRepository());
+      final provider = MapProvider(googleKey: _key, services: GoogleMapsServices(apiKey: _key, client: g.client));
       final router = GoRouter(routes: [
         GoRoute(path: AppRoutes.regAddress, builder: (_, _) => const Text('details stand-in')),
-        GoRoute(path: '/', builder: (_, _) => EntrancePinScreen(
-          googleKey: _key,
-          osmBuilder: (_) => RegPinScreen(
+        GoRoute(path: '/', builder: (_, _) => MapProviderSwitch(
+          provider: provider,
+          osm: (_) => RegPinScreen(
             registration: reg,
             locationService: LocationCaptureService(platform: _NoGps()),
             search: const DemoAddressSearch(),
             reverse: const DemoReverseGeocoder(),
           ),
-          googleBuilder: (_, onUnavailable) => GooglePinScreen(
+          google: (_) => GooglePinScreen(
             registration: reg,
             locationService: LocationCaptureService(platform: _NoGps()),
-            google: GoogleMapsServices(apiKey: _key, client: g.client),
-            onUnavailable: onUnavailable,
+            google: provider.google!,
+            onUnavailable: provider.reject,
             mapBuilder: ({required initialCentre, required hybrid, required onMove, required onIdle, required onReady}) {
               _setHybrid(hybrid);
               return fakeMap(initialCentre: initialCentre, hybrid: hybrid, onMove: onMove, onIdle: onIdle, onReady: onReady);
@@ -211,17 +216,20 @@ void main() {
       expect(find.byType(GooglePinScreen), findsOneWidget);
       expect(find.byType(TileLayer), findsNothing, reason: 'no mixing with OSM');
 
+      // One session key check already ran when the screen opened.
+      final base = g.count('geocode');
+      expect(base, 1);
       move(const LatLng(11.1480, 76.0450));
       move(const LatLng(11.1481, 76.0451));
       await tester.pump();
-      expect(g.count('geocode'), 0, reason: 'not while moving');
+      expect(g.count('geocode'), base, reason: 'not while moving');
       idle();
       await tester.pumpAndSettle();
-      expect(g.count('geocode'), 1);
+      expect(g.count('geocode'), base + 1);
       expect(find.text('Mongam'), findsOneWidget, reason: 'chip (road unnamed)');
       idle();
       await tester.pumpAndSettle();
-      expect(g.count('geocode'), 1, reason: 'same stop: no second lookup');
+      expect(g.count('geocode'), base + 1, reason: 'same stop: no second lookup');
     });
 
     testWidgets('autocomplete is debounced; picking moves the camera and ends the session', (tester) async {

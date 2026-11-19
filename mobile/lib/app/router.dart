@@ -11,6 +11,7 @@ import '../delivery/maps_handoff.dart';
 import '../screens/delivery/delivery_house_screens.dart';
 import '../screens/delivery/delivery_screens.dart';
 import '../data/google_maps_services.dart';
+import '../maps/map_provider.dart';
 import '../data/nominatim.dart';
 import '../screens/register/google_pin_screen.dart';
 import '../data/house_repository.dart';
@@ -73,7 +74,12 @@ GoRouter createRouter({
   ReverseGeocoder? reverse,
   Future<void> Function()? openAppSettings,
   String googleMapsKey = GoogleMapsConfig.apiKey,
+  MapProvider? mapProvider,
 }) {
+  // App-wide map provider, decided once for this session (Google when a key
+  // is configured, OSM otherwise; OSM for the rest of the session if Google
+  // rejects the key).
+  final maps = mapProvider ?? MapProvider(googleKey: googleMapsKey);
   final appSession = session ?? AppSession();
   final authRepository = auth ?? DemoAuthRepository();
   final houseRepository = house ?? DemoHouseRepository();
@@ -184,20 +190,20 @@ GoRouter createRouter({
             name: 'RegPin',
             // Google picker only with a key (from .env at build time);
             // otherwise, or if Google rejects the key, the OSM picker.
-            builder: (context, state) => EntrancePinScreen(
-              googleKey: googleMapsKey,
-              osmBuilder: (_) => RegPinScreen(
+            builder: (context, state) => MapProviderSwitch(
+              provider: maps,
+              osm: (_) => RegPinScreen(
                 registration: registrationRepository,
                 locationService: location,
                 search: addressSearch,
                 reverse: reverseGeocoder,
                 editing: editing(state),
               ),
-              googleBuilder: (_, onUnavailable) => GooglePinScreen(
+              google: (_) => GooglePinScreen(
                 registration: registrationRepository,
                 locationService: location,
-                google: GoogleMapsServices(apiKey: googleMapsKey),
-                onUnavailable: onUnavailable,
+                google: maps.google!,
+                onUnavailable: maps.reject,
                 editing: editing(state),
               ),
             ),
@@ -264,7 +270,7 @@ GoRouter createRouter({
                   path: 'navigate',
                   name: 'Navigate',
                   builder: (context, state) =>
-                      NavigateScreen(repo: houseRepository),
+                      NavigateScreen(repo: houseRepository, mapProvider: maps),
                 ),
                 GoRoute(
                   path: 'photo',
@@ -381,6 +387,7 @@ GoRouter createRouter({
               household: householdRepository,
               session: appSession,
               openUrl: urlOpener,
+              mapProvider: maps,
             ),
             routes: [
               GoRoute(
