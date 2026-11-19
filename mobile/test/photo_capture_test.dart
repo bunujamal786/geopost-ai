@@ -26,8 +26,10 @@ class _FakeCamera implements PhotoCapture {
   _FakeCamera(this.result);
   PhotoResult result;
   int calls = 0;
+  PhotoSource? lastSource;
   @override
-  Future<PhotoResult> take() async {
+  Future<PhotoResult> take({PhotoSource source = PhotoSource.camera}) async {
+    lastSource = source;
     calls++;
     return result;
   }
@@ -62,45 +64,7 @@ Future<void> _tap(WidgetTester tester, Finder f) async {
 }
 
 void main() {
-  group('Gate photo (Photo and landmarks)', () {
-    testWidgets('photo taken: shown on screen, session-only note, Retake', (tester) async {
-      final camera = _FakeCamera(PhotoTaken(_png));
-      await _open(tester, AppRoutes.photo, camera);
-      expect(find.byKey(const ValueKey('gate-photo')), findsNothing);
-      await _tap(tester, find.text('Take a photo'));
-      expect(camera.calls, 1);
-      expect(find.byKey(const ValueKey('gate-photo')), findsOneWidget);
-      expect(find.text(PhotoCopy.sessionOnly), findsOneWidget);
-      expect(find.text('Retake photo'), findsOneWidget);
-      expect(find.text(PhotoCopy.cancelled), findsNothing);
-      expect(find.text(PhotoCopy.failed), findsNothing);
-    });
-
-    testWidgets('cancelled: short message, no photo', (tester) async {
-      await _open(tester, AppRoutes.photo, _FakeCamera(const PhotoCancelled()));
-      await _tap(tester, find.text('Take a photo'));
-      expect(find.text(PhotoCopy.cancelled), findsOneWidget);
-      expect(find.byKey(const ValueKey('gate-photo')), findsNothing);
-      expect(find.text('Take a photo'), findsOneWidget);
-    });
-
-    testWidgets('failed: short message, no photo', (tester) async {
-      await _open(tester, AppRoutes.photo, _FakeCamera(const PhotoFailed()));
-      await _tap(tester, find.text('Take a photo'));
-      expect(find.text(PhotoCopy.failed), findsOneWidget);
-      expect(find.byKey(const ValueKey('gate-photo')), findsNothing);
-    });
-
-    testWidgets('a cancelled retake keeps the earlier photo', (tester) async {
-      final camera = _FakeCamera(PhotoTaken(_png));
-      await _open(tester, AppRoutes.photo, camera);
-      await _tap(tester, find.text('Take a photo'));
-      camera.result = const PhotoCancelled();
-      await _tap(tester, find.text('Retake photo'));
-      expect(find.byKey(const ValueKey('gate-photo')), findsOneWidget);
-      expect(find.text(PhotoCopy.cancelled), findsOneWidget);
-    });
-  });
+  // Gate/house photos: see test/photo_screen_test.dart (r5 design B).
 
   group('Delivery Proof photo', () {
     Future<void> openProof(WidgetTester tester, PhotoCapture camera) async {

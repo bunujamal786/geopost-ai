@@ -451,6 +451,11 @@ void main() {
           expect(tester.takeException(), isNull);
         }
 
+        // Tap targets are checked on a tall view where nothing is scrolled
+        // off or half-clipped at the scroll edge (a clipped 48 px chip would
+        // otherwise be measured at its visible height).
+        tester.view.physicalSize = const Size(360, 3000);
+        await tester.pumpAndSettle();
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         handle.dispose();

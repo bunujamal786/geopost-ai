@@ -486,6 +486,10 @@ class _ProofScreenState extends State<ProofScreen> {
           messenger.showSnackBar(
             const SnackBar(content: Text(PhotoCopy.failed)),
           );
+        case PhotoUnsupported():
+          messenger.showSnackBar(
+            const SnackBar(content: Text(PhotoCopy.unsupported)),
+          );
       }
     } finally {
       if (mounted) setState(() => _taking = false);
