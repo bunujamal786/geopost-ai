@@ -55,6 +55,7 @@ abstract final class AppRoutes {
   static const offline = '/delivery/offline';
   static String deliveryHouse(String jobId) => '/delivery/house/$jobId';
   static String proof(String jobId) => '/delivery/house/$jobId/proof';
+  static String lastFifty(String jobId) => '/delivery/house/$jobId/arrive';
   static String deliveryFailed(String jobId) => '/delivery/house/$jobId/failed';
 
   // Pilot-team admin (demo; separate web build later).
@@ -133,6 +134,7 @@ const List<ScreenSpec> appScreens = [
   ScreenSpec(name: 'LabelMatch', title: 'House match', path: AppRoutes.labelMatch, step: 7, links: ['DeliveryHouse', 'NoMatch', 'LabelRead']),
   ScreenSpec(name: 'NoMatch', title: 'No match', path: AppRoutes.noMatch, step: 7, links: ['ScanLabel', 'LabelMatch', 'DeliveryList']),
   ScreenSpec(name: 'DeliveryHouse', title: 'House', path: _house, step: 7, links: ['Proof', 'DeliveryFailed', 'DeliveryList']),
+  ScreenSpec(name: 'LastFifty', title: 'Last 50 metres', path: '$_house/arrive', step: 7, links: ['Proof', 'DeliveryFailed', 'DeliveryHouse']),
   ScreenSpec(name: 'Proof', title: 'Proof of delivery', path: '$_house/proof', step: 7, links: ['DeliveryList', 'DeliveryHouse']),
   ScreenSpec(name: 'DeliveryFailed', title: 'Report a problem', path: '$_house/failed', step: 7, links: ['DeliveryList', 'DeliveryHouse']),
   ScreenSpec(name: 'History', title: 'Delivery history', path: AppRoutes.history, step: 7, links: ['DeliveryList']),

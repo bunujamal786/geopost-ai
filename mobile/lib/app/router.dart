@@ -12,6 +12,7 @@ import '../delivery/parcel_search.dart';
 import '../photos/photo_capture.dart';
 import '../screens/delivery/delivery_house_screens.dart';
 import '../screens/delivery/delivery_search_screen.dart';
+import '../screens/delivery/last_fifty_screen.dart';
 import '../screens/delivery/delivery_screens.dart';
 import '../data/google_maps_services.dart';
 import '../maps/map_provider.dart';
@@ -456,6 +457,15 @@ GoRouter createRouter({
               mapProvider: maps,
             ),
             routes: [
+              GoRoute(
+                path: 'arrive',
+                name: 'LastFifty',
+                builder: (context, state) => LastFiftyScreen(
+                  jobId: state.pathParameters['jobId']!,
+                  delivery: deliveryRepository,
+                  photos: sessionPhotos,
+                ),
+              ),
               GoRoute(
                 path: 'proof',
                 name: 'Proof',
