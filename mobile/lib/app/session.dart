@@ -1,6 +1,16 @@
+import 'dart:ui' show Locale, PlatformDispatcher;
+
 import 'package:flutter/foundation.dart';
 
 enum AppLanguage { english, malayalam }
+
+/// Pre-selects the phone's language on first launch (FLOW.md): Malayalam if
+/// the device locale is Malayalam, otherwise English.
+AppLanguage languageForLocale(Locale locale) =>
+    locale.languageCode == 'ml' ? AppLanguage.malayalam : AppLanguage.english;
+
+AppLanguage deviceLanguage() =>
+    languageForLocale(PlatformDispatcher.instance.locale);
 
 /// In-memory app session (demo; no backend). Drives the FLOW.md order:
 /// Welcome -> Login/Otp -> Consent -> HomeNew (not registered, no tabs)

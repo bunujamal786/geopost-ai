@@ -47,7 +47,7 @@ class GeoPostApp extends StatefulWidget {
 class _GeoPostAppState extends State<GeoPostApp> {
   late final GoRouter _router = createRouter(
     initialLocation: widget.initialLocation,
-    session: widget.session,
+    session: widget.session ?? AppSession(language: deviceLanguage()),
   );
 
   @override

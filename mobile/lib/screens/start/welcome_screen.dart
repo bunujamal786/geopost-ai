@@ -6,6 +6,7 @@ import '../../app/session.dart';
 import '../../theme/geopost_text.dart';
 import '../../theme/geopost_tokens.dart';
 import '../../widgets/geopost_widgets.dart';
+import 'welcome_pictures.dart';
 
 /// Welcome, "3 steps" version (docs/design/screens/Welcome.dc.html), with the
 /// steps in the FLOW.md registration order (GPS -> pin -> details).
@@ -27,20 +28,26 @@ class WelcomeScreen extends StatelessWidget {
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 12),
+              const SizedBox(height: 4),
               Text(t.eyebrow, style: GeoText.eyebrow),
               const SizedBox(height: 10),
               Semantics(
                 header: true,
-                child: Text(t.title, style: GeoText.display),
+                child: Text(t.title, style: GeoText.display.copyWith(fontSize: 40)),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 18),
               for (var i = 0; i < t.steps.length; i++) ...[
-                if (i > 0) const SizedBox(height: 14),
-                _StepRow(number: i + 1, title: t.steps[i].$1, sub: t.steps[i].$2),
+                if (i > 0) const SizedBox(height: 10),
+                _StepRow(
+                  number: i + 1,
+                  title: t.steps[i].$1,
+                  sub: t.steps[i].$2,
+                ),
               ],
+              const SizedBox(height: 8),
+              const WelcomePictures(),
               const Spacer(),
-              const SizedBox(height: 24),
+              const SizedBox(height: 12),
               PrimaryPillButton(
                 label: t.register,
                 onPressed: () => context.push(AppRoutes.login),
@@ -61,7 +68,11 @@ class WelcomeScreen extends StatelessWidget {
 }
 
 class _StepRow extends StatelessWidget {
-  const _StepRow({required this.number, required this.title, required this.sub});
+  const _StepRow({
+    required this.number,
+    required this.title,
+    required this.sub,
+  });
 
   final int number;
   final String title;
@@ -70,34 +81,50 @@ class _StepRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MergeSemantics(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: GeoColors.ink,
-              shape: BoxShape.circle,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: GeoColors.card,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: GeoColors.stone),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: GeoColors.ink,
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                '$number',
+                style: GeoText.label.copyWith(
+                  color: GeoColors.card,
+                  fontSize: 14,
+                ),
+              ),
             ),
-            child: Text(
-              '$number',
-              style: GeoText.label.copyWith(color: GeoColors.card, fontSize: 14),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: GeoText.label
+                        .withWeight(FontWeight.w600)
+                        .copyWith(fontSize: 15),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(sub, style: GeoText.note.copyWith(fontSize: 13)),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: GeoText.label.copyWith(fontSize: 16)),
-                const SizedBox(height: 2),
-                Text(sub, style: GeoText.note.copyWith(fontSize: 13.5)),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -189,9 +216,9 @@ class WelcomeStrings {
     eyebrow: 'REGISTER IN 3 STEPS',
     title: 'Find your home. Show your door.',
     steps: [
-      ('Capture your location', 'Inside the house, then at the gate'),
-      ('Place the entrance pin', 'Mark the gate a delivery partner should reach'),
-      ('Add house details', 'House name, then get your House ID'),
+      ('Mark your gate', 'Take a GPS reading outside'),
+      ('Place the entrance pin', 'Move the map, pin the door'),
+      ('Add house details', 'House name and landmark, get your ID'),
     ],
     register: 'Register your home',
     logIn: 'Log in',
@@ -202,9 +229,9 @@ class WelcomeStrings {
     eyebrow: 'മൂന്ന് ഘട്ടങ്ങളിൽ രജിസ്റ്റർ ചെയ്യൂ',
     title: 'വീട് കണ്ടെത്തൂ. വാതിൽ കാണിക്കൂ.',
     steps: [
-      ('ലൊക്കേഷൻ എടുക്കൂ', 'ആദ്യം വീടിനുള്ളിൽ, പിന്നെ ഗേറ്റിൽ'),
-      ('പ്രവേശന പിൻ വെക്കൂ', 'ഡെലിവറി പാർട്ണർ എത്തേണ്ട ഗേറ്റ് അടയാളപ്പെടുത്തൂ'),
-      ('വീടിന്റെ വിവരങ്ങൾ ചേർക്കൂ', 'വീട്ടുപേര് നൽകി ഹൗസ് ഐഡി നേടൂ'),
+      ('ഗേറ്റ് അടയാളപ്പെടുത്തൂ', 'പുറത്തുനിന്ന് GPS റീഡിംഗ് എടുക്കൂ'),
+      ('പ്രവേശന പിൻ വെക്കൂ', 'ഭൂപടം നീക്കി വാതിലിൽ പിൻ വെക്കൂ'),
+      ('വീടിന്റെ വിവരങ്ങൾ ചേർക്കൂ', 'വീട്ടുപേരും ലാൻഡ്മാർക്കും നൽകി ഐഡി നേടൂ'),
     ],
     register: 'വീട് രജിസ്റ്റർ ചെയ്യൂ',
     logIn: 'ലോഗിൻ',

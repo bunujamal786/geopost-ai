@@ -6,8 +6,8 @@ Source of truth for screen order. Screen files are in `screens/`, laid out in `c
 - Register the home FIRST. Household, Share, Navigate and My ID exist only after the home is registered.
 - Before registering there is NO bottom tab bar (screen HomeNew). Settings opens from the avatar at top right.
 - After registering the bottom tabs are Home, My ID, Household, Settings.
-- Language is chosen with the EN | Malayalam switch on Welcome and in Settings > Language. No separate first-run language screen.
-- Welcome is the "3 steps" version. Both buttons go to Login.
+- Language: chosen with the EN | Malayalam switch on Welcome (top right, one tap). No separate first-run language screen. Later changes in Settings > Language (screen Language). Pre-select the phone's language on first launch.
+- Welcome is the "3 steps" version (mark your gate, place the pin, add house details). Both buttons go to Login.
 - Consent comes after OTP and before the first Home.
 - Household right after registering shows the empty state (HouseholdEmpty: "Only you so far").
 - Tap targets 48 px minimum. Coordinates are never shown in the UI or put in the QR.
@@ -44,3 +44,6 @@ Admin (verification queue) -> AdminAudit
 - Navigation start is logged and shown to the resident in Access activity. Coordinates are passed to the maps app but are never displayed in GEOPOST screens or logs.
 - One consent only (Consent screen, a single checkbox) covers storing the house location and letting an assigned delivery partner see the entrance and open directions. No separate directions toggle.
 - Settings > Privacy > "Delivery partner access" lets the resident withdraw that consent later (required for consent to be valid). If withdrawn, delivery partners see "Show on map" only until it is turned back on.
+
+## Welcome pictures
+Welcome shows 3 pictures that change every 3 seconds (House ID card with QR, house with pin, delivery route to the pin), with 3 tappable dots below. Pause the auto-change when the user taps a dot or when the system "reduce motion" setting is on.

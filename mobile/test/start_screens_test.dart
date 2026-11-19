@@ -5,6 +5,7 @@ import 'package:geopost_ai/app/session.dart';
 import 'package:geopost_ai/data/auth_repository.dart';
 import 'package:geopost_ai/data/demo_data.dart';
 import 'package:geopost_ai/main.dart';
+import 'package:geopost_ai/screens/start/welcome_pictures.dart';
 import 'package:geopost_ai/screens/start/welcome_screen.dart';
 
 void _phoneView(WidgetTester tester) {
@@ -62,12 +63,45 @@ void main() {
       await _open(tester, AppRoutes.welcome);
       expect(find.text('REGISTER IN 3 STEPS'), findsOneWidget);
       expect(find.text('Find your home. Show your door.'), findsOneWidget);
-      final first = tester.getTopLeft(find.text('Capture your location'));
+      final first = tester.getTopLeft(find.text('Mark your gate'));
       final second = tester.getTopLeft(find.text('Place the entrance pin'));
       final third = tester.getTopLeft(find.text('Add house details'));
       expect(first.dy < second.dy && second.dy < third.dy, isTrue);
       expect(find.text('Pilot area · Mongam, Manjeri, Malappuram'), findsOneWidget);
       expect(find.text('Get Started'), findsNothing);
+    });
+
+    testWidgets('pictures change every 3 s; a dot tap stops them', (tester) async {
+      _phoneView(tester);
+      await _open(tester, AppRoutes.welcome);
+      expect(find.bySemanticsLabel(WelcomePictures.labels[0]), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.bySemanticsLabel(WelcomePictures.labels[1]), findsOneWidget);
+
+      await tester.ensureVisible(find.bySemanticsLabel('Picture 3'));
+      await tester.tap(find.bySemanticsLabel('Picture 3'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.bySemanticsLabel(WelcomePictures.labels[2]), findsOneWidget);
+      await tester.pump(const Duration(seconds: 7));
+      expect(find.bySemanticsLabel(WelcomePictures.labels[2]), findsOneWidget,
+          reason: 'auto-change paused after the user picked a picture');
+    });
+
+    testWidgets('reduce motion: pictures do not auto-change', (tester) async {
+      _phoneView(tester);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await _open(tester, AppRoutes.welcome);
+      await tester.pump(const Duration(seconds: 7));
+      expect(find.bySemanticsLabel(WelcomePictures.labels[0]), findsOneWidget);
+    });
+
+    test('phone language is pre-selected on first launch', () {
+      expect(languageForLocale(const Locale('ml', 'IN')), AppLanguage.malayalam);
+      expect(languageForLocale(const Locale('en', 'IN')), AppLanguage.english);
+      expect(languageForLocale(const Locale('hi')), AppLanguage.english);
     });
 
     testWidgets('both buttons go to Login', (tester) async {
