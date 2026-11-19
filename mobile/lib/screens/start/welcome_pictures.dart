@@ -6,8 +6,9 @@ import '../../theme/geopost_tokens.dart';
 
 /// The three Welcome pictures (FLOW.md "Welcome pictures"): House ID card
 /// with QR, house with pin, delivery route to the pin. They change every
-/// 3 seconds; auto-change stops when the user taps a dot or when the system
-/// "reduce motion" (disable animations) setting is on.
+/// 3 seconds. There are no dots and nothing to tap (owner decision,
+/// 2026-11-19); auto-change stops only when the system "reduce motion"
+/// (disable animations) setting is on.
 class WelcomePictures extends StatefulWidget {
   const WelcomePictures({super.key, this.interval = const Duration(seconds: 3)});
 
@@ -25,7 +26,6 @@ class WelcomePictures extends StatefulWidget {
 
 class _WelcomePicturesState extends State<WelcomePictures> {
   int _index = 0;
-  bool _userPaused = false;
   Timer? _timer;
 
   @override
@@ -43,7 +43,7 @@ class _WelcomePicturesState extends State<WelcomePictures> {
   bool get _reduceMotion => MediaQuery.disableAnimationsOf(context);
 
   void _syncTimer() {
-    final shouldRun = !_userPaused && !_reduceMotion;
+    final shouldRun = !_reduceMotion;
     if (!shouldRun) {
       _timer?.cancel();
       _timer = null;
@@ -52,14 +52,6 @@ class _WelcomePicturesState extends State<WelcomePictures> {
         if (mounted) setState(() => _index = (_index + 1) % 3);
       });
     }
-  }
-
-  void _pick(int i) {
-    setState(() {
-      _index = i;
-      _userPaused = true;
-    });
-    _syncTimer();
   }
 
   @override
@@ -91,41 +83,6 @@ class _WelcomePicturesState extends State<WelcomePictures> {
                 ),
               ),
             ),
-          ),
-        ),
-        Semantics(
-          label: 'Pictures',
-          container: true,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var i = 0; i < 3; i++)
-                Semantics(
-                  button: true,
-                  selected: i == _index,
-                  label: 'Picture ${i + 1}',
-                  excludeSemantics: true,
-                  onTap: () => _pick(i),
-                  child: InkResponse(
-                    onTap: () => _pick(i),
-                    radius: 24,
-                    child: SizedBox.square(
-                      dimension: GeoSizes.minTouchTarget,
-                      child: Center(
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          width: i == _index ? 22 : 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: i == _index ? GeoColors.ink : GeoColors.dashed,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
           ),
         ),
       ],

@@ -71,21 +71,17 @@ void main() {
       expect(find.text('Get Started'), findsNothing);
     });
 
-    testWidgets('pictures change every 3 s; a dot tap stops them', (tester) async {
+    testWidgets('pictures change every 3 s; no dots, nothing to tap', (tester) async {
       _phoneView(tester);
       await _open(tester, AppRoutes.welcome);
       expect(find.bySemanticsLabel(WelcomePictures.labels[0]), findsOneWidget);
-      await tester.pump(const Duration(seconds: 3));
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.bySemanticsLabel(WelcomePictures.labels[1]), findsOneWidget);
-
-      await tester.ensureVisible(find.bySemanticsLabel('Picture 3'));
-      await tester.tap(find.bySemanticsLabel('Picture 3'));
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.bySemanticsLabel(WelcomePictures.labels[2]), findsOneWidget);
-      await tester.pump(const Duration(seconds: 7));
-      expect(find.bySemanticsLabel(WelcomePictures.labels[2]), findsOneWidget,
-          reason: 'auto-change paused after the user picked a picture');
+      expect(find.bySemanticsLabel('Pictures'), findsNothing);
+      expect(find.bySemanticsLabel(RegExp(r'^Picture \d')), findsNothing);
+      for (final next in [1, 2, 0]) {
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.bySemanticsLabel(WelcomePictures.labels[next]), findsOneWidget);
+      }
     });
 
     testWidgets('reduce motion: pictures do not auto-change', (tester) async {
