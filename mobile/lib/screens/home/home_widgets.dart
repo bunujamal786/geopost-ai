@@ -216,11 +216,16 @@ class ChoicePill extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onSelected,
+    this.emoji,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onSelected;
+
+  /// Optional decoration before the label (not read by screen readers; the
+  /// pill's accessible label is [label]).
+  final String? emoji;
 
   @override
   Widget build(BuildContext context) {
@@ -247,13 +252,24 @@ class ChoicePill extends StatelessWidget {
             child: Center(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: GeoText.label.copyWith(
-                    fontSize: 14,
-                    color: selected ? GeoColors.card : GeoColors.text,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (emoji != null) ...[
+                      Text(emoji!, style: const TextStyle(fontSize: 15)),
+                      const SizedBox(width: 6),
+                    ],
+                    Flexible(
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: GeoText.label.copyWith(
+                          fontSize: 14,
+                          color: selected ? GeoColors.card : GeoColors.text,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

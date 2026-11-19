@@ -181,9 +181,17 @@ class _MemberRow extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(member.name, style: GeoText.label.copyWith(fontSize: 15)),
-                    Text(
-                      member.maskedPhone.isEmpty ? member.relation : '${member.relation} · ${member.maskedPhone}',
-                      style: GeoText.note,
+                    Row(
+                      children: [
+                        Text(relationEmoji(member.relation), style: const TextStyle(fontSize: 13)),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            member.maskedPhone.isEmpty ? member.relation : '${member.relation} · ${member.maskedPhone}',
+                            style: GeoText.note,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -261,6 +269,8 @@ class MemberScreen extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                ExcludeSemantics(child: Text(relationEmoji(m.relation), style: const TextStyle(fontSize: 16))),
+                const SizedBox(width: 6),
                 Text(m.relation, style: GeoText.bodyGrey),
                 const SizedBox(width: 10),
                 _StatusChip(m.status),
@@ -418,7 +428,12 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
               runSpacing: 8,
               children: [
                 for (final r in memberRelations)
-                  ChoicePill(label: r, selected: r == _relation, onSelected: () => setState(() => _relation = r)),
+                  ChoicePill(
+                    label: r,
+                    emoji: relationEmoji(r),
+                    selected: r == _relation,
+                    onSelected: () => setState(() => _relation = r),
+                  ),
               ],
             ),
             const SizedBox(height: 16),

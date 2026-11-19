@@ -17,6 +17,18 @@ enum MemberAccess {
 
 const memberRelations = ['Spouse', 'Parent', 'Child', 'Tenant', 'Other'];
 
+/// Decoration only (never part of screen-reader labels).
+const _relationEmoji = {
+  'Owner': '🏠',
+  'Spouse': '💑',
+  'Parent': '🧓',
+  'Child': '🧒',
+  'Tenant': '🔑',
+  'Other': '👤',
+};
+
+String relationEmoji(String relation) => _relationEmoji[relation] ?? '👤';
+
 @immutable
 class HouseholdMember {
   const HouseholdMember({

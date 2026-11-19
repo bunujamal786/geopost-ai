@@ -101,6 +101,26 @@ void main() {
     expect(find.text('Not added'), findsWidgets);
   });
 
+  testWidgets('relationship emoji are shown but not read by screen readers', (tester) async {
+    _phone(tester);
+    final handle = tester.ensureSemantics();
+    await _H().open(tester, AppRoutes.household);
+    expect(find.text('🏠'), findsOneWidget, reason: 'owner row');
+    expect(find.text('💑'), findsOneWidget);
+    expect(find.text('🧒'), findsOneWidget);
+    expect(find.text('🧓'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Sameera Rashid, Spouse, active\$')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('💑')), findsNothing);
+
+    await _tap(tester, find.widgetWithText(FilledButton, 'Add a member'));
+    for (final e in ['💑', '🧓', '🧒', '🔑', '👤']) {
+      expect(find.text(e), findsOneWidget, reason: e);
+    }
+    expect(find.bySemanticsLabel('Tenant'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('🔑')), findsNothing);
+    handle.dispose();
+  });
+
   testWidgets('add member: a wrong mobile still shows the error', (tester) async {
     _phone(tester);
     final h = _H(fullDemo: false);
