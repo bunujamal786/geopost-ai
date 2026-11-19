@@ -374,18 +374,18 @@ class _RegPinScreenState extends State<RegPinScreen> {
                   bottom: 16,
                   child: Column(
                     children: [
-                      _MapButton(icon: Icons.add, label: 'Zoom in', onPressed: () => _zoom(1)),
+                      MapRoundButton(icon: Icons.add, label: 'Zoom in', onPressed: () => _zoom(1)),
                       const SizedBox(height: 8),
-                      _MapButton(icon: Icons.remove, label: 'Zoom out', onPressed: () => _zoom(-1)),
+                      MapRoundButton(icon: Icons.remove, label: 'Zoom out', onPressed: () => _zoom(-1)),
                       const SizedBox(height: 8),
-                      _MapButton(
+                      MapRoundButton(
                         icon: _locating ? Icons.hourglass_top : Icons.my_location,
                         label: 'Centre on my location',
                         onPressed: _centreOnMe,
                       ),
                       if (widget.satelliteKey.isNotEmpty) ...[
                         const SizedBox(height: 8),
-                        _MapButton(
+                        MapRoundButton(
                           icon: _satellite ? Icons.map_outlined : Icons.satellite_alt_outlined,
                           label: _satellite ? 'Show map' : 'Satellite',
                           onPressed: () => setState(() {
@@ -418,7 +418,7 @@ class _RegPinScreenState extends State<RegPinScreen> {
               ],
             ),
           ),
-          _PinSheet(
+          PinSheet(
             draft: _draft,
             placedMyself: _placedMyself,
             onPlacedMyself: (v) => setState(() => _placedMyself = v),
@@ -430,8 +430,8 @@ class _RegPinScreenState extends State<RegPinScreen> {
   }
 }
 
-class _MapButton extends StatelessWidget {
-  const _MapButton({required this.icon, required this.label, required this.onPressed});
+class MapRoundButton extends StatelessWidget {
+  const MapRoundButton({super.key, required this.icon, required this.label, required this.onPressed});
 
   final IconData icon;
   final String label;
@@ -453,8 +453,9 @@ class _MapButton extends StatelessWidget {
   }
 }
 
-class _PinSheet extends StatelessWidget {
-  const _PinSheet({
+class PinSheet extends StatelessWidget {
+  const PinSheet({
+    super.key,
     required this.draft,
     required this.placedMyself,
     required this.onPlacedMyself,

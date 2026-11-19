@@ -39,6 +39,13 @@
             android:name="flutterEmbedding"
             android:value="2" />
 
+        <!-- Optional Google Maps key, injected at build time from mobile/.env
+             (git-ignored). Empty when not provided; the app then never
+             creates a Google map. -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${googleMapsApiKey}" />
+
     </application>
 
 </manifest>

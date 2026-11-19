@@ -1,3 +1,14 @@
+// Google Maps key for the optional entrance-picker map. Read at build time
+// from mobile/.env (git-ignored), line `GOOGLE_MAPS_API_KEY=...`. Never in
+// source, logs or commits. Missing file/key -> empty value; the app then
+// never creates a Google map and uses the OSM picker.
+val googleMapsApiKey: String = rootProject.file("../.env").let { env ->
+    if (!env.exists()) "" else env.readLines()
+        .map { it.trim() }
+        .firstOrNull { it.startsWith("GOOGLE_MAPS_API_KEY=") }
+        ?.substringAfter("=")?.trim()?.trim('"') ?: ""
+}
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -27,6 +38,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["googleMapsApiKey"] = googleMapsApiKey
     }
 
     buildTypes {

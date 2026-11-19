@@ -10,7 +10,9 @@ import '../data/demo_data.dart';
 import '../delivery/maps_handoff.dart';
 import '../screens/delivery/delivery_house_screens.dart';
 import '../screens/delivery/delivery_screens.dart';
+import '../data/google_maps_services.dart';
 import '../data/nominatim.dart';
+import '../screens/register/google_pin_screen.dart';
 import '../data/house_repository.dart';
 import '../data/household_repository.dart';
 import '../screens/household/activity_screen.dart';
@@ -70,6 +72,7 @@ GoRouter createRouter({
   AddressSearch? search,
   ReverseGeocoder? reverse,
   Future<void> Function()? openAppSettings,
+  String googleMapsKey = GoogleMapsConfig.apiKey,
 }) {
   final appSession = session ?? AppSession();
   final authRepository = auth ?? DemoAuthRepository();
@@ -179,12 +182,24 @@ GoRouter createRouter({
           GoRoute(
             path: 'pin',
             name: 'RegPin',
-            builder: (context, state) => RegPinScreen(
-              registration: registrationRepository,
-              locationService: location,
-              search: addressSearch,
-              reverse: reverseGeocoder,
-              editing: editing(state),
+            // Google picker only with a key (from .env at build time);
+            // otherwise, or if Google rejects the key, the OSM picker.
+            builder: (context, state) => EntrancePinScreen(
+              googleKey: googleMapsKey,
+              osmBuilder: (_) => RegPinScreen(
+                registration: registrationRepository,
+                locationService: location,
+                search: addressSearch,
+                reverse: reverseGeocoder,
+                editing: editing(state),
+              ),
+              googleBuilder: (_, onUnavailable) => GooglePinScreen(
+                registration: registrationRepository,
+                locationService: location,
+                google: GoogleMapsServices(apiKey: googleMapsKey),
+                onUnavailable: onUnavailable,
+                editing: editing(state),
+              ),
             ),
           ),
           GoRoute(
