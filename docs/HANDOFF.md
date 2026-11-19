@@ -1,4 +1,4 @@
-# GEOPOST AI: handoff note (updated 2026-11-19, round r3)
+# GEOPOST AI: handoff note (updated 2026-11-19, round r4)
 
 Read this first in a new chat, then docs/design/FLOW.md and AGENTS.md.
 
@@ -25,15 +25,22 @@ Main aim: a delivery partner finds the house quickly. The resident only (1) mark
 
 ## Owner to do
 1. **Delete the old Google API key** in Google Cloud > Credentials (it was exposed in a browser tab).
-2. Install the current `full-structure` build on the S23 (check the build label at the bottom of Welcome and Settings).
+2. Install the current `full-structure` build on the S23 (check the build label at the bottom of Welcome and Settings: r4).
 
 ## State
-- Branch `full-structure` (not pushed): all designed screens built with demo data (resident flow, registration GPS -> pin -> details -> review -> ID, household, settings, delivery app with matcher and maps hand-off, admin under /admin). 296 tests pass.
+- Branch `full-structure` (not pushed): all designed screens built with demo data (resident flow, registration GPS -> pin -> details -> review -> ID, household, settings, delivery app with matcher and maps hand-off, admin under /admin). 350 tests pass (r4).
 - NOT verified on a real phone: everything. The S23 has been running an old build (before the search fix and Household). S23 was not visible over USB in these sessions (use a data cable, File transfer, allow USB debugging).
-- Known gaps: camera / label reading / offline detection / admin login are demo stand-ins; Malayalam only on Welcome (draft, needs native review); resident-delivery consent link needs the backend; Navigate shows no distance (no current position on that screen).
+- Known gaps: label reading / offline detection / admin login are demo stand-ins (the camera is real since r4: photos stay in memory for the session only); Malayalam only on Welcome (draft, needs native review); resident-delivery consent link needs the backend; Navigate shows no distance (no current position on that screen).
 - `house_map_screen.dart` is not reachable from any live route (legacy).
 - Delivery partners sign in from Welcome ("Delivery partner? Sign in here") -> Login (partner) -> Otp -> DeliveryList, skipping Consent and HomeNew. The mode is remembered on the phone (shared_preferences, one flag) until Log out, which returns to Welcome.
-- Build label (bottom of Welcome and Settings): `full-structure · 2026-11-19 · r3`.
+- Build label (bottom of Welcome and Settings): `full-structure · 2026-11-19 · r4`.
+- r4 (S23 feedback on r3):
+  - Entrance pin: with the keyboard open the bottom panel and map buttons hide; search bar and results (max 5, scroll) stay above the keyboard; picking a result or closing the keyboard brings the panel back. Drag pin unchanged.
+  - Navigate "Start navigation" uses `lib/delivery/maps_handoff.dart` (same as delivery); "No maps app found…" if none opens. No coordinates shown.
+  - Camera (owner approved `image_picker`): gate photo (Photo) and parcel photo (Proof). Photo read into memory, the picker's temp file deleted; session only; no upload; never logged. No Android CAMERA permission (the picker uses the camera app); iOS `NSCameraUsageDescription` added. No path_provider.
+  - Owner-only "Edit house details" and "Move entrance pin" on House ID > More options; saving sets "Pending verification" again (House ID and QR token unchanged). New `viewerIsOwner` on the house repository (demo: true).
+  - Settings > Profile details is a real screen (name editable, in memory; masked mobile, not editable). "Change password" removed. Household still shows the owner as "Rashid Ali (You)" (Household not changed this round).
+  - Home: "Register another house" hidden (`kAllowMultipleHouses = false`, route kept). Small decorative house + pin animation on the Your house card (still under reduce motion). The "YOUR HOUSE" badge row now wraps instead of overflowing on 360 px (10 px overflow found by the new test; existed before r4).
 - r3 (S23 feedback on r2): OSM entrance pin is now a marker ON the map — zoom/pinch/pan never move the point; only hold-and-drag does; My location and search results move it; Confirm saves the pin's point. Hint "Hold and drag the pin to your gate." **The Google picker (switched off) was left as a fixed centre pin**: making it drag-based needs a different camera/marker setup and new test fakes, so it was not "simple"; do it only if Google is ever turned on.
 - r3 household: relationship emoji (decoration only); Member detail has no Email row; "Edit details" works (name, optional mobile, relationship, access; owner cannot change own relationship/access); Add member says "Add member"/"Member added" without a mobile and "Send invite"/"Invite sent" with one.
 - Emulator note (r3): with no DNS on the emulator, OSM tiles stayed blank and the "tiles could not load" banner did not appear within ~12 s (it did appear with the network fully off in Part A). Watch for this on the S23.
@@ -45,7 +52,7 @@ Main aim: a delivery partner finds the house quickly. The resident only (1) mark
 
 ## Next steps
 1. Delete the old Google key (see "Owner to do").
-2. Install the current `full-structure` build on the S23 and run: Welcome, Login, OTP (any 6 digits), Consent, GPS, entrance pin (search "Olamathil", Satellite), details, review, ID issued, Household; then log out and use "Delivery partner? Sign in here" -> any 6 digits -> DeliveryList -> Rose Cottage -> Start navigation; close and reopen the app (should open DeliveryList); Log out (should return to Welcome). On the entrance pin: pinch and pan (the point must not move), then hold and drag the pin. Confirm the build label matches the latest report (r3).
+2. Install the current `full-structure` build on the S23 and run: Welcome, Login, OTP (any 6 digits), Consent, GPS, entrance pin (search "Olamathil", Satellite), details, review, ID issued, Household; then log out and use "Delivery partner? Sign in here" -> any 6 digits -> DeliveryList -> Rose Cottage -> Start navigation; close and reopen the app (should open DeliveryList); Log out (should return to Welcome). On the entrance pin: pinch and pan (the point must not move), then hold and drag the pin. Confirm the build label matches the latest report (r4). r4 checks: entrance pin search with the keyboard open; Navigate > Start navigation; Take a photo on Photo and on Proof (take, cancel); House ID > More options > Edit house details / Move entrance pin (status turns Pending); Settings > Profile details; Home animation (and with Remove animations on).
 3. Rerun the 15 GPS tests on the S23 and record real numbers and dates.
 4. Later (owner says when): merge `full-structure` to main, backend, auth, security, admin web.
 

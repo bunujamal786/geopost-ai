@@ -20,6 +20,11 @@ Source of truth for screen order. Screen files are in `screens/`, laid out in `c
 4. Registered: Home, Main (House ID card), Photo (gate photo and landmarks, added later from the ID card), Share, Navigate, Activity, Notifications, Settings, Language, ReportWrong
 - Add member: name required; mobile number optional ("Add it to send an invite link. Leave empty for children or elders without a phone."). With a mobile: button "Send invite", an invite is sent and only the masked number is kept ("Invite sent"). Without: button "Add member", the intro does not promise an invite, and the person is added straight away as a household member ("Member added").
 - Relationship emoji (decoration only, not read by screen readers): Owner 🏠, Spouse 💑, Parent 🧓, Child 🧒, Tenant 🔑, Other 👤.
+- One house per account in the pilot: Home does not show "Register another house" (hidden behind `kAllowMultipleHouses = false`; the code and the route `/register/gps?new=1` are kept).
+- Owner edits (House ID > More options, owner only; members do not see them): "Edit house details" opens RegAddress in edit mode (pre-filled, "Save changes", no landmark field: landmarks are edited under Photo); "Move entrance pin" opens RegPin in edit mode at the current pin. Saving keeps the House ID and QR token and sets the status back to "Pending verification". Going back saves nothing.
+- Settings > Profile details (screen Profile): the name can be edited (Home and Settings follow it); the mobile is shown masked and cannot be changed there. There is no "Change password" (sign-in is by mobile + OTP).
+- Photos (gate photo on Photo, parcel photo on Proof): taken with the phone camera (image_picker). They stay on the phone in memory for this session only: no upload, no backend, never logged. Cancel or failure shows a short message. Label reading stays a demo.
+- Home "Your house" card: a small decorative picture of a house where the orange entrance pin drops onto the gate, then pulses gently about every 4 s. Not read by screen readers; still under "reduce motion".
 - Member detail: no Email row. "Edit details" edits name, mobile (optional; empty keeps the current number), relationship and access; the owner cannot change their own relationship or access.
 
 ## Delivery partner (separate app mode)
@@ -33,9 +38,10 @@ Admin (verification queue) -> AdminAudit
 ## Map and navigation
 ### In-app maps
 - Provider: OSM + Nominatim (see Decisions; Google Maps is built but switched off).
+- Entrance pin search (r4, S23 keyboard bug): while the keyboard is open (or the search field has focus) the bottom panel and the map buttons hide, so the search bar and the results list (max 5, scrolls) stay above the keyboard. Choosing a result or closing the keyboard closes it, moves the pin and map, and brings the panel back.
 - Entrance pin (RegPin, OSM; changed in r3 after the S23 test): the pin is drawn ON the map at the selected point. Zoom (buttons and pinch) and panning never change the point; it changes ONLY when the resident holds and drags the pin (hint: "Hold and drag the pin to your gate."). It starts at the GPS reading; "Centre on my location" and choosing a search result move the pin (and the map) there. The address chip sits above the pin. The resident ticks "I placed it myself", then Confirm, which saves the pin's point (not the map centre) as the resident-confirmed entrance. Zoom to street level. Show three values separately: inside reading, entrance GPS reading, resident-confirmed entrance. (The switched-off Google picker still uses a fixed centre pin.)
 - Search uses OSM Nominatim from the app (max 1 request per second, app User-Agent, search on submit only, as Nominatim's policy requires); the address chip uses a Nominatim reverse lookup after the map stops moving. Google Places Autocomplete (session tokens, debounce) and Google Geocoding are built but switched off; they are used only if a Google key is added to mobile/.env later. No backend and no emulator-only addresses in phone code paths.
-- Navigate: in-app map with the entrance pin and a rounded distance (distance not built yet: it needs the resident's current position).
+- Navigate: in-app map with the entrance pin and a rounded distance (distance not built yet: it needs the resident's current position). "Start navigation" uses the same maps hand-off as the delivery partner (below); if no maps app opens: "No maps app found. Use the map here to reach the entrance."
 - Delivery house: in-app map with the delivery partner position, the entrance pin, distance and ETA.
 - Coordinates are never shown in the UI, logs or QR. They are passed only to the phone's maps app.
 
