@@ -13,6 +13,7 @@ import 'package:geopost_ai/screens/home/house_id_screen.dart';
 import 'package:geopost_ai/screens/home/navigate_screen.dart';
 import 'package:geopost_ai/theme/geopost_theme.dart';
 import 'package:geopost_ai/theme/geopost_tokens.dart';
+import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 const _step4Routes = [
@@ -159,13 +160,47 @@ void main() {
       expect(find.text('Start navigation'), findsOneWidget);
     });
 
-    testWidgets('Register another house starts registration at GPS', (
+    testWidgets('Register another house is hidden (one house per account)', (
+      tester,
+    ) async {
+      expect(kAllowMultipleHouses, isFalse);
+      _phoneView(tester);
+      await _open(tester, AppRoutes.home);
+      expect(find.bySemanticsLabel('Register another house'), findsNothing);
+      expect(find.text('Register another house'), findsNothing);
+    });
+
+    testWidgets('the route is kept: /register/gps?new=1 still opens GPS', (
       tester,
     ) async {
       _phoneView(tester);
-      await _open(tester, AppRoutes.home);
-      await _tapVisible(tester, find.bySemanticsLabel('Register another house'));
+      await _open(tester, '${AppRoutes.regGps}?new=1');
       expect(find.text('Take two GPS readings'), findsOneWidget);
+    });
+
+    testWidgets('with the flag on, the button shows and starts at GPS', (
+      tester,
+    ) async {
+      _phoneView(tester);
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, _) => HomeScreen(
+              repo: DemoHouseRepository(),
+              allowMultipleHouses: true,
+            ),
+          ),
+          GoRoute(path: AppRoutes.regGps, builder: (_, _) => const Text('gps stand-in')),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: GeoTheme.light(), routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+      await _tapVisible(tester, find.bySemanticsLabel('Register another house'));
+      expect(find.text('gps stand-in'), findsOneWidget);
     });
   });
 

@@ -11,6 +11,11 @@ import '../../theme/geopost_tokens.dart';
 import '../../widgets/geopost_widgets.dart';
 import 'home_widgets.dart';
 
+/// One house per account in the pilot (owner decision, r4). When false,
+/// Home hides "Register another house"; the code and the route
+/// (`/register/gps?new=1`) stay so it can be turned back on.
+const kAllowMultipleHouses = false;
+
 /// Home (docs/design/screens/Home.dc.html).
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -19,7 +24,11 @@ class HomeScreen extends StatelessWidget {
     this.household,
     this.session,
     this.clock = DateTime.now,
+    this.allowMultipleHouses = kAllowMultipleHouses,
   });
+
+  /// Shows "Register another house" (see [kAllowMultipleHouses]).
+  final bool allowMultipleHouses;
 
   final HouseRepository repo;
 
@@ -125,10 +134,12 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              _RegisterAnotherHouse(
-                onPressed: () => context.push('${AppRoutes.regGps}?new=1'),
-              ),
+              if (allowMultipleHouses) ...[
+                const SizedBox(height: 12),
+                _RegisterAnotherHouse(
+                  onPressed: () => context.push('${AppRoutes.regGps}?new=1'),
+                ),
+              ],
             ],
           ),
         );
