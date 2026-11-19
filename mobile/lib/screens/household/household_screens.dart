@@ -357,6 +357,9 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
     super.dispose();
   }
 
+  /// Invite wording only when a number is typed (FLOW.md Add-member rule).
+  bool get _hasMobile => normaliseMobile(_mobile.text).isNotEmpty;
+
   Future<void> _send() async {
     setState(() => _submitted = true);
     if (!_form.currentState!.validate() || _busy) return;
@@ -372,8 +375,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
       SnackBar(
         content: Text(
           member.maskedPhone.isEmpty
-              ? '${member.firstName} added to your household.'
-              : 'Invite ready for ${member.firstName}. Demo: no SMS was sent.',
+              ? 'Member added: ${member.firstName}.'
+              : 'Invite sent to ${member.firstName} (demo: no SMS was sent).',
         ),
       ),
     );
@@ -395,7 +398,9 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
             Semantics(header: true, child: Text('Add a member', style: GeoText.headline.copyWith(fontSize: 36))),
             const SizedBox(height: 6),
             Text(
-              'They get an invite link and confirm they live at ${widget.houses.house.name}.',
+              _hasMobile
+                  ? 'They get an invite link and confirm they live at ${widget.houses.house.name}.'
+                  : 'Add someone who lives at ${widget.houses.house.name}. Add a mobile number if you also want to send them an invite link.',
               style: GeoText.bodyGrey.copyWith(fontSize: 14.5),
             ),
             const SizedBox(height: 18),
@@ -421,6 +426,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
               controller: _mobile,
               autovalidateMode: mode,
               validator: optionalIndianMobile,
+              onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 16),
             Text('Relationship', style: GeoText.label),
@@ -465,7 +471,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
             const Spacer(),
             const SizedBox(height: 14),
             PrimaryPillButton(
-              label: 'Send invite',
+              label: _hasMobile ? 'Send invite' : 'Add member',
               loading: _busy,
               onPressed: _agreed ? _send : null,
             ),

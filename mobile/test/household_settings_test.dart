@@ -56,20 +56,28 @@ void main() {
     final h = _H(fullDemo: false);
     await h.open(tester, AppRoutes.household);
     await _tap(tester, find.widgetWithText(FilledButton, 'Add a member'));
+    // No mobile yet: no invite wording.
+    expect(find.widgetWithText(FilledButton, 'Send invite'), findsNothing);
     expect(
-      tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Send invite')).onPressed,
+      tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Add member')).onPressed,
       isNull,
     );
+    expect(find.textContaining('They get an invite link'), findsNothing);
     await _tap(tester, find.bySemanticsLabel('This person has agreed to be listed at this address.'));
-    await _tap(tester, find.widgetWithText(FilledButton, 'Send invite'));
+    await _tap(tester, find.widgetWithText(FilledButton, 'Add member'));
     expect(find.text('Enter their name.'), findsOneWidget);
 
     await tester.enterText(find.widgetWithText(TextFormField, 'As on their ID'), 'Sameera Rashid');
     await tester.enterText(find.widgetWithText(TextFormField, '98765 43210'), '9412340873');
+    await tester.pump();
+    // With a mobile: invite wording.
+    expect(find.widgetWithText(FilledButton, 'Send invite'), findsOneWidget);
+    expect(find.textContaining('They get an invite link'), findsOneWidget);
     await _tap(tester, find.bySemanticsLabel('ID and entrance'));
     expect(find.textContaining('They can also see the entrance pin'), findsOneWidget);
     await _tap(tester, find.widgetWithText(FilledButton, 'Send invite'));
 
+    expect(find.text('Invite sent to Sameera (demo: no SMS was sent).'), findsOneWidget);
     expect(find.text('2 people are linked to this address.'), findsOneWidget);
     expect(find.text('Spouse · +91 94•••• 0873'), findsOneWidget);
     expect(find.textContaining('9412340873'), findsNothing);
@@ -86,9 +94,9 @@ void main() {
     await tester.enterText(find.widgetWithText(TextFormField, 'As on their ID'), 'Ayisha Rashid');
     await _tap(tester, find.bySemanticsLabel('Child'));
     await _tap(tester, find.bySemanticsLabel('This person has agreed to be listed at this address.'));
-    await _tap(tester, find.widgetWithText(FilledButton, 'Send invite'));
+    await _tap(tester, find.widgetWithText(FilledButton, 'Add member'));
 
-    expect(find.text('Ayisha added to your household.'), findsOneWidget);
+    expect(find.text('Member added: Ayisha.'), findsOneWidget);
     expect(find.text('2 people are linked to this address.'), findsOneWidget);
     final added = h.household.members.last;
     expect(added.maskedPhone, isEmpty);

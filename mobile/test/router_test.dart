@@ -88,7 +88,7 @@ void main() {
         case 'Member':
           expect(find.text('Sameera Rashid'), findsWidgets);
         case 'AddMember':
-          expect(find.text('Send invite'), findsOneWidget);
+          expect(find.text('Add member'), findsOneWidget);
         case 'Activity':
           expect(find.text('Access activity'), findsOneWidget);
         case 'Settings':
