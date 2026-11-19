@@ -147,19 +147,7 @@ void main() {
     expect(find.text('Show on map'), findsOneWidget);
   });
 
-  testWidgets('proof: 4-digit code required, then the job is done', (tester) async {
-    _phone(tester);
-    final h = _H();
-    await h.open(tester, AppRoutes.proof('j-demo-01'));
-    final complete = find.widgetWithText(FilledButton, 'Complete delivery');
-    expect(tester.widget<FilledButton>(complete).onPressed, isNull);
-    await tester.enterText(find.byType(TextField), '4821');
-    await tester.pump();
-    await _tap(tester, complete);
-    expect(find.text('Your deliveries'), findsOneWidget);
-    expect(h.delivery.job('j-demo-01')!.status.name, 'done');
-    expect(h.delivery.history.first.outcome, 'Code confirmed');
-  });
+  // Proof (photo required, Handed to): see test/delivery_proof_test.dart.
 
   testWidgets('report a problem goes to history', (tester) async {
     _phone(tester);

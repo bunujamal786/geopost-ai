@@ -118,7 +118,20 @@ class HistoryEntry {
   final bool ok;
 }
 
-enum HandoverMethod { code, photo, neighbour }
+/// Who took the parcel (Proof, "2. Handed to"). A photo is always required.
+enum HandoverMethod {
+  resident('Resident', 'Handed to the resident'),
+  family('Family member', 'Handed to a family member'),
+  neighbour('Neighbour', 'Left with a neighbour'),
+  leftAtGate('Left at gate', 'Left at the gate');
+
+  const HandoverMethod(this.label, this.outcome);
+
+  final String label;
+
+  /// History line (house names and times only, never locations).
+  final String outcome;
+}
 
 const deliveryProblems = [
   ('Pin was in the wrong place', 'The entrance was not where the map showed'),

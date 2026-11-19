@@ -662,11 +662,7 @@ class DemoDeliveryRepository extends DeliveryRepository {
     _history.insert(0, HistoryEntry(
       houseName: j.houseName,
       when: 'Today, just now',
-      outcome: switch (method) {
-        HandoverMethod.code => 'Code confirmed',
-        HandoverMethod.photo => 'Photo at the door',
-        HandoverMethod.neighbour => 'Left with a neighbour',
-      },
+      outcome: '${method.outcome} · photo taken',
       ok: true,
     ));
     notifyListeners();

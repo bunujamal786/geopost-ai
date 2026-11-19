@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 
@@ -17,6 +16,7 @@ import '../../theme/geopost_text.dart';
 import '../../theme/geopost_tokens.dart';
 import '../../widgets/geopost_widgets.dart';
 import '../home/home_widgets.dart';
+import 'delivery_widgets.dart';
 
 /// Whether "Start navigation" may hand off to the maps app: the job must be
 /// assigned to this partner (every job in the list is) and still open, and
@@ -420,7 +420,9 @@ class _PartnerDot extends StatelessWidget {
   );
 }
 
-/// Confirm the handover (docs/design/screens/Proof.dc.html).
+/// Proof of delivery (r5 item 8). A photo of the parcel at the gate is
+/// REQUIRED (owner decision); then who took it. Complete ends the partner's
+/// access to this entrance and moves the parcel to Done.
 class ProofScreen extends StatefulWidget {
   const ProofScreen({
     super.key,
@@ -433,40 +435,20 @@ class ProofScreen extends StatefulWidget {
   final String jobId;
   final DeliveryRepository delivery;
 
-  /// Proof photo: phone camera, kept in memory for this session only.
+  /// Camera; metadata is removed and the photo stays in memory (session).
   final PhotoCapture camera;
   final SessionPhotos photos;
+
+  static const photoFirst = 'Take the photo first.';
 
   @override
   State<ProofScreen> createState() => _ProofScreenState();
 }
 
 class _ProofScreenState extends State<ProofScreen> {
-  HandoverMethod _method = HandoverMethod.code;
-  final _code = TextEditingController();
-  final _neighbour = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    _code.addListener(() => setState(() {}));
-    _neighbour.addListener(() => setState(() {}));
-  }
-
-  @override
-  void dispose() {
-    _code.dispose();
-    _neighbour.dispose();
-    super.dispose();
-  }
-
-  bool get _ready => switch (_method) {
-    HandoverMethod.code => _code.text.length == 4,
-    HandoverMethod.photo => true,
-    HandoverMethod.neighbour => _neighbour.text.trim().isNotEmpty,
-  };
-
+  HandoverMethod _method = HandoverMethod.resident;
   bool _taking = false;
+  bool _completing = false;
 
   Future<void> _takePhoto() async {
     if (_taking) return;
@@ -474,22 +456,12 @@ class _ProofScreenState extends State<ProofScreen> {
     try {
       final result = await widget.camera.take();
       if (!mounted) return;
-      final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-      switch (result) {
-        case PhotoTaken(:final bytes):
-          setState(() => widget.photos.setProof(widget.jobId, bytes));
-        case PhotoCancelled():
-          messenger.showSnackBar(
-            const SnackBar(content: Text(PhotoCopy.cancelled)),
-          );
-        case PhotoFailed():
-          messenger.showSnackBar(
-            const SnackBar(content: Text(PhotoCopy.failed)),
-          );
-        case PhotoUnsupported():
-          messenger.showSnackBar(
-            const SnackBar(content: Text(PhotoCopy.unsupported)),
-          );
+      if (result case PhotoTaken(:final bytes)) {
+        setState(() => widget.photos.setProof(widget.jobId, bytes));
+      } else {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(PhotoCopy.messageFor(result)!)));
       }
     } finally {
       if (mounted) setState(() => _taking = false);
@@ -497,6 +469,8 @@ class _ProofScreenState extends State<ProofScreen> {
   }
 
   Future<void> _complete() async {
+    if (_completing) return;
+    setState(() => _completing = true);
     await widget.delivery.complete(widget.jobId, _method);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -512,6 +486,7 @@ class _ProofScreenState extends State<ProofScreen> {
   @override
   Widget build(BuildContext context) {
     final job = widget.delivery.job(widget.jobId);
+    final photo = widget.photos.proofFor(widget.jobId);
     return ScreenScaffold(
       onBack: () =>
           context.canPop() ? context.pop() : context.go(AppRoutes.deliveryList),
@@ -532,134 +507,76 @@ class _ProofScreenState extends State<ProofScreen> {
               style: GeoText.headline.copyWith(fontSize: 34),
             ),
           ),
+          const SizedBox(height: 16),
+          Text('1. Photo of the parcel at the gate', style: GeoText.label.copyWith(fontSize: 16)),
           Text(
-            'Choose how you handed over the parcel.',
-            style: GeoText.bodyGrey.copyWith(fontSize: 14.5),
+            'Show the parcel only. Keep people and number plates out of the frame.',
+            style: GeoText.note,
           ),
-          const SizedBox(height: 14),
-          Semantics(
-            label: 'Handover method',
-            container: true,
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final m in HandoverMethod.values) ...[
-                    if (m != HandoverMethod.code) const SizedBox(width: 8),
-                    Expanded(
-                      child: ChoicePill(
-                        label: switch (m) {
-                          HandoverMethod.code => 'Code',
-                          HandoverMethod.photo => 'Photo',
-                          HandoverMethod.neighbour => 'Neighbour',
-                        },
-                        selected: _method == m,
-                        onSelected: () => setState(() => _method = m),
-                      ),
-                    ),
-                  ],
-                ],
+          const SizedBox(height: 10),
+          if (photo != null) ...[
+            ExcludeSemantics(
+              child: ClipRRect(
+                key: const ValueKey('proof-photo'),
+                borderRadius: BorderRadius.circular(16),
+                child: Image.memory(photo, height: 160, width: double.infinity, fit: BoxFit.cover, gaplessPlayback: true),
               ),
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                const Icon(Icons.check_circle, size: 16, color: GeoColors.verifiedFg),
+                const SizedBox(width: 6),
+                Expanded(child: Text('Photo taken. ${PhotoCopy.sessionOnly}', style: GeoText.note)),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
+          OutlinePillButton(
+            label: photo == null ? 'Take photo' : 'Retake photo',
+            icon: Icons.photo_camera_outlined,
+            loading: _taking,
+            onPressed: _takePhoto,
+          ),
+          const SizedBox(height: 20),
+          Text('2. Handed to', style: GeoText.label.copyWith(fontSize: 16)),
+          const SizedBox(height: 10),
+          Semantics(
+            container: true,
+            label: 'Handed to',
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final m in HandoverMethod.values)
+                  SelectChip(label: m.label, selected: _method == m, onSelected: () => setState(() => _method = m)),
+              ],
             ),
           ),
           const SizedBox(height: 16),
-          switch (_method) {
-            HandoverMethod.code => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Ask for the 4-digit code',
-                  style: GeoText.label.copyWith(fontSize: 15),
-                ),
-                Text(
-                  'The recipient sees it in their GEOPOST app or by text. (Demo: any 4 digits.)',
-                  style: GeoText.note,
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _code,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(4),
-                  ],
-                  style: GeoText.input.copyWith(fontSize: 22, letterSpacing: 8),
-                  decoration: const InputDecoration(
-                    labelText: '4-digit delivery code',
-                  ),
-                ),
-              ],
-            ),
-            HandoverMethod.photo => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Photograph the parcel at the door',
-                  style: GeoText.label.copyWith(fontSize: 15),
-                ),
-                Text(
-                  'Show the parcel only. Keep people and number plates out of the frame.',
-                  style: GeoText.note,
-                ),
-                const SizedBox(height: 8),
-                if (widget.photos.proofFor(widget.jobId) case final proof?) ...[
-                  ExcludeSemantics(
-                    child: ClipRRect(
-                      key: const ValueKey('proof-photo'),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.memory(
-                        proof,
-                        height: 120,
-                        fit: BoxFit.cover,
-                        gaplessPlayback: true,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(PhotoCopy.sessionOnly, style: GeoText.note),
-                  const SizedBox(height: 8),
-                ],
-                SmallOutlinePill(
-                  label: widget.photos.proofFor(widget.jobId) == null
-                      ? 'Take a photo'
-                      : 'Retake photo',
-                  icon: Icons.photo_camera_outlined,
-                  onPressed: _taking ? null : _takePhoto,
-                ),
-              ],
-            ),
-            HandoverMethod.neighbour => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Left with a neighbour',
-                  style: GeoText.label.copyWith(fontSize: 15),
-                ),
-                Text(
-                  'We tell the resident where the parcel is, so nothing is lost.',
-                  style: GeoText.note,
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _neighbour,
-                  style: GeoText.input,
-                  decoration: const InputDecoration(
-                    labelText: "Neighbour's house name",
-                    hintText: 'For example, Blue gate house',
-                  ),
-                ),
-              ],
-            ),
-          },
-          const SizedBox(height: 14),
           const LockNote(
             'Your access to this entrance ends as soon as you complete the delivery.',
           ),
           const Spacer(),
           const SizedBox(height: 16),
+          if (photo == null) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.info_outline, size: 16, color: GeoColors.amberFg),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(ProofScreen.photoFirst, style: GeoText.label.copyWith(color: GeoColors.amberFg, fontSize: 14)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
           PrimaryPillButton(
             label: 'Complete delivery',
-            onPressed: _ready ? _complete : null,
+            height: GeoSizes.mainButtonHeight,
+            loading: _completing,
+            onPressed: photo == null ? null : _complete,
           ),
         ],
       ),
