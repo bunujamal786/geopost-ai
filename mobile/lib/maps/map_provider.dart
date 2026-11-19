@@ -7,11 +7,14 @@ import 'osm_tiles.dart';
 
 enum MapProviderKind { google, osm }
 
-/// App-wide map provider, decided ONCE per app session (owner decision
-/// 2026-11-19: Google Maps is the main map; OSM is only the fallback).
+/// App-wide map provider, decided ONCE per app session.
 ///
+/// Today (owner decision 2026-11-19, updated): OSM + Nominatim is the main
+/// map. Google Maps is built but switched off — no key and no billing — so
+/// every map screen uses OSM. Google turns on only if a key is added to
+/// mobile/.env later:
 /// - Key present (mobile/.env -> --dart-define-from-file) -> Google on every
-///   map screen. No key -> OSM on every map screen.
+///   map screen. No key (the current setup) -> OSM on every map screen.
 /// - If Google rejects the key on any screen, the whole app switches to OSM
 ///   for the rest of the session and shows one short message.
 /// - One provider per screen; Google content is never drawn on an OSM map.
