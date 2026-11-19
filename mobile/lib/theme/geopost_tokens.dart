@@ -40,6 +40,12 @@ abstract final class GeoColors {
   /// Dashed "add" borders and their text.
   static const dashed = Color(0xFFBDB8AD);
   static const dashedText = Color(0xFF3F3C36);
+
+  /// r5 delivery screens. Clay is the same hex as [coral]: "Next" and the
+  /// entrance pin. Amber pair = "Check" / problem (contrast >= 4.5:1).
+  static const clay = Color(0xFFC93D1B);
+  static const amberFg = Color(0xFF6B4402);
+  static const amberBg = Color(0xFFFCEBC7);
 }
 
 abstract final class GeoRadii {
@@ -51,6 +57,9 @@ abstract final class GeoRadii {
 
 abstract final class GeoSizes {
   static const buttonHeight = 56.0;
+
+  /// r5: the one main action on a delivery screen (owner range 60-68 px).
+  static const mainButtonHeight = 64.0;
   /// 48 px minimum (Android/Material guideline), approved 2026-11-18.
   /// Replaces the 44 px value in the original design mock-ups.
   static const minTouchTarget = 48.0;

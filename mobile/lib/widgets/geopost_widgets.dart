@@ -64,11 +64,13 @@ class _PillButton extends StatelessWidget {
     this.icon,
     this.loading = false,
     this.semanticLabel,
+    this.height = GeoSizes.buttonHeight,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool filled;
+  final double height;
   final IconData? icon;
   final bool loading;
   final String? semanticLabel;
@@ -99,9 +101,7 @@ class _PillButton extends StatelessWidget {
           );
 
     final style = ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll(
-        Size(double.infinity, GeoSizes.buttonHeight),
-      ),
+      minimumSize: WidgetStatePropertyAll(Size(double.infinity, height)),
       padding: const WidgetStatePropertyAll(
         EdgeInsets.symmetric(horizontal: 24, vertical: 12),
       ),
@@ -158,6 +158,7 @@ class PrimaryPillButton extends StatelessWidget {
     this.icon,
     this.loading = false,
     this.semanticLabel,
+    this.height = GeoSizes.buttonHeight,
   });
 
   final String label;
@@ -165,6 +166,9 @@ class PrimaryPillButton extends StatelessWidget {
   final IconData? icon;
   final bool loading;
   final String? semanticLabel;
+
+  /// 56 px by default; [GeoSizes.mainButtonHeight] on r5 delivery screens.
+  final double height;
 
   @override
   Widget build(BuildContext context) => _PillButton(
@@ -174,6 +178,7 @@ class PrimaryPillButton extends StatelessWidget {
     icon: icon,
     loading: loading,
     semanticLabel: semanticLabel,
+    height: height,
   );
 }
 
@@ -186,6 +191,7 @@ class OutlinePillButton extends StatelessWidget {
     this.icon,
     this.loading = false,
     this.semanticLabel,
+    this.height = GeoSizes.buttonHeight,
   });
 
   final String label;
@@ -193,6 +199,7 @@ class OutlinePillButton extends StatelessWidget {
   final IconData? icon;
   final bool loading;
   final String? semanticLabel;
+  final double height;
 
   @override
   Widget build(BuildContext context) => _PillButton(
@@ -202,6 +209,7 @@ class OutlinePillButton extends StatelessWidget {
     icon: icon,
     loading: loading,
     semanticLabel: semanticLabel,
+    height: height,
   );
 }
 
@@ -361,6 +369,7 @@ class ScreenScaffold extends StatelessWidget {
     this.bottom,
     this.bottomNavigationBar,
     this.showWordmark = true,
+    this.wordmarkSuffix,
     this.scrollable = true,
     this.fillViewport = false,
     this.padding = const EdgeInsets.fromLTRB(
@@ -383,6 +392,9 @@ class ScreenScaffold extends StatelessWidget {
   final Widget? bottom;
   final Widget? bottomNavigationBar;
   final bool showWordmark;
+
+  /// Grey text after the wordmark, e.g. "· Delivery".
+  final String? wordmarkSuffix;
   final bool scrollable;
 
   /// Scrollable body that is at least as tall as the screen; the body must be
@@ -401,9 +413,9 @@ class ScreenScaffold extends StatelessWidget {
                 // Flexible + Spacer pair would split it in half).
                 Expanded(
                   child: showWordmark
-                      ? const Align(
+                      ? Align(
                           alignment: Alignment.centerLeft,
-                          child: WordmarkDot(),
+                          child: WordmarkDot(suffix: wordmarkSuffix),
                         )
                       : const SizedBox.shrink(),
                 ),

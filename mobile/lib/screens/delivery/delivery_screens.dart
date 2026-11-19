@@ -5,11 +5,13 @@ import '../../app/routes.dart';
 import '../../app/session.dart';
 import '../../data/delivery_repository.dart';
 import '../../data/demo_data.dart';
+import '../../delivery/maps_handoff.dart';
 import '../../delivery/matcher.dart';
 import '../../theme/geopost_text.dart';
 import '../../theme/geopost_tokens.dart';
 import '../../widgets/geopost_widgets.dart';
 import '../home/home_widgets.dart';
+import 'delivery_widgets.dart';
 
 void _snack(BuildContext context, String text) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
@@ -20,7 +22,9 @@ String _todayLine(DateTime d) {
   return 'TODAY · ${d.day} ${months[d.month - 1]}';
 }
 
-/// Delivery partner home (docs/design/screens/DeliveryList.dc.html).
+/// Delivery partner home, "Today" (r5 owner design): progress, the big
+/// "Scan parcel label" button, a search box, filters and the parcel cards,
+/// nearest first. Only parcels assigned to this partner today are listed.
 class DeliveryListScreen extends StatefulWidget {
   const DeliveryListScreen({
     super.key,
@@ -35,30 +39,22 @@ class DeliveryListScreen extends StatefulWidget {
   final AppSession? session;
   final DateTime Function() clock;
 
+  static const footer = 'Nearest first. You see only parcels assigned to you today.';
+
   @override
   State<DeliveryListScreen> createState() => _DeliveryListScreenState();
 }
 
+enum _Filter { toGo, done, problems }
+
 class _DeliveryListScreenState extends State<DeliveryListScreen> {
-  final _id = TextEditingController();
-  String? _lookupError;
+  _Filter _filter = _Filter.toGo;
 
-  @override
-  void dispose() {
-    _id.dispose();
-    super.dispose();
-  }
-
-  void _lookup() {
-    final job = widget.delivery.lookupAssigned(_id.text);
-    if (job == null) {
-      // Does not reveal whether the ID exists.
-      setState(() => _lookupError = 'You can only open houses assigned to you.');
-      return;
-    }
-    setState(() => _lookupError = null);
-    context.push(AppRoutes.deliveryHouse(job.id));
-  }
+  bool _in(_Filter f, DeliveryJob j) => switch (f) {
+    _Filter.toGo => j.isOpen,
+    _Filter.done => j.status == JobStatus.done,
+    _Filter.problems => j.status == JobStatus.problem || j.status == JobStatus.unmatched,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -70,11 +66,17 @@ class _DeliveryListScreenState extends State<DeliveryListScreen> {
         }
         final jobs = widget.delivery.jobs;
         final done = jobs.where((j) => j.status == JobStatus.done).length;
+        int count(_Filter f) => jobs.where((j) => _in(f, j)).length;
+        final shown = [
+          for (var i = 0; i < jobs.length; i++)
+            if (_in(_filter, jobs[i])) (number: i + 1, job: jobs[i]),
+        ];
         return ScreenScaffold(
+          wordmarkSuffix: '· Delivery',
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              RoundIconButton(icon: Icons.history, label: 'Delivery history', onPressed: () => context.push(AppRoutes.history)),
+              RoundIconButton(icon: Icons.history, label: 'History', onPressed: () => context.push(AppRoutes.history)),
               const SizedBox(width: 8),
               RoundIconButton(
                 icon: Icons.logout,
@@ -92,69 +94,97 @@ class _DeliveryListScreenState extends State<DeliveryListScreen> {
               Text(_todayLine(widget.clock()), style: GeoText.eyebrow),
               const SizedBox(height: 8),
               Semantics(header: true, child: Text('Your deliveries', style: GeoText.headline.copyWith(fontSize: 36))),
-              Text('$done done · ${jobs.length - done} to go', style: GeoText.bodyGrey),
-              const SizedBox(height: 16),
-              GeoCard(
-                radius: GeoRadii.tile,
-                onTap: () => context.push(AppRoutes.scanLabel),
-                semanticLabel: 'Scan parcel label. Take a photo of the address. We find the registered house for you.',
-                padding: const EdgeInsets.all(18),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: const BoxDecoration(color: GeoColors.ink, shape: BoxShape.circle),
-                      child: const Icon(Icons.document_scanner_outlined, color: GeoColors.card),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(height: 4),
+              Text('$done of ${jobs.length} done', style: GeoText.bodyGrey),
+              const SizedBox(height: 8),
+              ExcludeSemantics(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: jobs.isEmpty ? 0 : done / jobs.length,
+                    minHeight: 8,
+                    color: GeoColors.verifiedFg,
+                    backgroundColor: GeoColors.stone,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              PrimaryPillButton(
+                label: 'Scan parcel label',
+                icon: Icons.document_scanner_outlined,
+                height: GeoSizes.mainButtonHeight,
+                onPressed: () => context.push(AppRoutes.scanLabel),
+              ),
+              const SizedBox(height: 12),
+              Semantics(
+                button: true,
+                label: 'Search name, address, phone or ID',
+                excludeSemantics: true,
+                onTap: () => context.push(AppRoutes.deliverySearch),
+                child: Material(
+                  color: GeoColors.card,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(GeoRadii.field),
+                    side: const BorderSide(color: GeoColors.stone),
+                  ),
+                  child: InkWell(
+                    key: const ValueKey('today-search'),
+                    borderRadius: BorderRadius.circular(GeoRadii.field),
+                    onTap: () => context.push(AppRoutes.deliverySearch),
+                    child: SizedBox(
+                      height: 56,
+                      child: Row(
                         children: [
-                          Text('Scan parcel label', style: GeoText.label.copyWith(fontSize: 16)),
-                          Text('Take a photo of the address. We find the registered house for you.', style: GeoText.note),
+                          const SizedBox(width: 16),
+                          const Icon(Icons.search, color: GeoColors.grey),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Search name, address, phone or ID',
+                              overflow: TextOverflow.ellipsis,
+                              style: GeoText.body.copyWith(color: GeoColors.grey, fontSize: 15),
+                            ),
+                          ),
                         ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
-              Text('Or look up a House ID', style: GeoText.label),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _id,
-                textCapitalization: TextCapitalization.characters,
-                onSubmitted: (_) => _lookup(),
-                style: GeoText.input,
-                decoration: InputDecoration(
-                  hintText: 'GP-XXX-XXX-XXX',
-                  errorText: _lookupError,
-                  suffixIcon: IconButton(tooltip: 'Look up House ID', onPressed: _lookup, icon: const Icon(Icons.arrow_forward)),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text('Scan the QR or type the ID. You can only open houses assigned to you.', style: GeoText.note),
-              const SizedBox(height: 16),
-              GeoCard(
-                radius: GeoRadii.tile,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                child: Column(
-                  children: [
-                    for (var i = 0; i < jobs.length; i++) ...[
-                      if (i > 0) const Divider(color: Color(0xFFEEE9DF)),
-                      _JobRow(
-                        number: i + 1,
-                        job: jobs[i],
-                        onTap: jobs[i].status == JobStatus.done ? null : () => context.push(AppRoutes.deliveryHouse(jobs[i].id)),
-                      ),
-                    ],
-                  ],
-                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (f, label) in [
+                    (_Filter.toGo, 'To go'),
+                    (_Filter.done, 'Done'),
+                    (_Filter.problems, 'Problems'),
+                  ])
+                    SelectChip(
+                      label: '$label · ${count(f)}',
+                      selected: _filter == f,
+                      onSelected: () => setState(() => _filter = f),
+                    ),
+                ],
               ),
               const SizedBox(height: 14),
-              const LockNote('Entrance access ends when you mark a delivery done or its link expires.'),
+              if (shown.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  child: Text('Nothing here.', style: GeoText.bodyGrey, textAlign: TextAlign.center),
+                ),
+              for (final s in shown) ...[
+                _JobCard(
+                  number: s.number,
+                  job: s.job,
+                  distance: roundedDistance(widget.delivery.metersTo(s.job)),
+                  onTap: s.job.isOpen ? () => context.push(AppRoutes.deliveryHouse(s.job.id)) : null,
+                ),
+                const SizedBox(height: 10),
+              ],
+              const SizedBox(height: 6),
+              Text(DeliveryListScreen.footer, style: GeoText.note, textAlign: TextAlign.center),
             ],
           ),
         );
@@ -163,56 +193,64 @@ class _DeliveryListScreenState extends State<DeliveryListScreen> {
   }
 }
 
-String _statusLabel(JobStatus s) => switch (s) {
-  JobStatus.next => 'Next',
-  JobStatus.queued => 'Queued',
-  JobStatus.done => 'Done',
-  JobStatus.problem => 'Problem',
-  JobStatus.unmatched => 'Unmatched',
-};
-
-class _JobRow extends StatelessWidget {
-  const _JobRow({required this.number, required this.job, required this.onTap});
+class _JobCard extends StatelessWidget {
+  const _JobCard({required this.number, required this.job, required this.distance, required this.onTap});
 
   final int number;
   final DeliveryJob job;
+  final String distance;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final status = _statusLabel(job.status);
-    final sub = [job.area, job.kind, if (job.linkEnds.isNotEmpty) job.linkEnds].join(' · ');
+    final next = job.status == JobStatus.next;
+    final sub = '${job.area} · ${job.kind}';
     return Semantics(
       button: onTap != null,
-      label: '$number. ${job.houseName}. $sub. $status',
+      label: '$number. ${job.houseName}. $sub. $distance. ${jobStatusLabel(job.status)}',
       excludeSemantics: true,
       onTap: onTap,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 60),
-          child: Row(
-            children: [
-              SizedBox(width: 24, child: Text('$number', style: GeoText.label)),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(job.houseName, style: GeoText.label.copyWith(fontSize: 15)),
-                    Text(sub, style: GeoText.note),
-                  ],
-                ),
+      child: Material(
+        color: GeoColors.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(GeoRadii.tile),
+          side: BorderSide(color: next ? GeoColors.clay : GeoColors.stone, width: next ? 2 : 1),
+        ),
+        child: InkWell(
+          key: ValueKey('job-${job.id}'),
+          borderRadius: BorderRadius.circular(GeoRadii.tile),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 72),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  NumberBadge(number, highlight: next),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(job.houseName, style: GeoText.label.copyWith(fontSize: 16)),
+                        Text(sub, style: GeoText.note),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(distance, style: GeoText.label.copyWith(fontSize: 14)),
+                      const SizedBox(height: 4),
+                      JobStatusChip(job.status),
+                    ],
+                  ),
+                ],
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: job.status == JobStatus.next ? GeoColors.ink : GeoColors.sand,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(status, style: GeoText.chip.copyWith(color: job.status == JobStatus.next ? GeoColors.card : GeoColors.text)),
-              ),
-            ],
+            ),
           ),
         ),
       ),

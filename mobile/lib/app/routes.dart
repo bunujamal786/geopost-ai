@@ -47,6 +47,7 @@ abstract final class AppRoutes {
   // Delivery partner app (no citizen tab bar)
   static const deliveryList = '/delivery';
   static const scanLabel = '/delivery/scan';
+  static const deliverySearch = '/delivery/search';
   static const labelRead = '/delivery/label';
   static const labelMatch = '/delivery/match';
   static const noMatch = '/delivery/no-match';

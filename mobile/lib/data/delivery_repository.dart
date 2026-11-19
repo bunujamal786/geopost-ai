@@ -16,11 +16,19 @@ class DeliveryJob {
     required this.area,
     required this.kind,
     required this.status,
-    required this.landmark,
     required this.entrance,
     required this.reviewedByPilotTeam,
     required this.residentConsented,
+    this.landmarks = const [],
     this.linkEnds = '',
+    this.residentName = '',
+    this.residentNameMl = '',
+    this.houseNameMl = '',
+    this.road = '',
+    this.pin = '',
+    this.phoneLast4 = '',
+    this.entranceNotes = const [],
+    this.gateSide = '',
   });
 
   /// Opaque job id used in routes.
@@ -33,7 +41,9 @@ class DeliveryJob {
   /// "Parcel", "Food order", "Medicine".
   final String kind;
   final JobStatus status;
-  final String landmark;
+
+  /// Landmarks the resident added (house names and places only).
+  final List<String> landmarks;
 
   /// Entrance (resident-confirmed). Used only for the in-app map and the
   /// maps-app hand-off; never shown as text or logged.
@@ -45,6 +55,34 @@ class DeliveryJob {
   final bool residentConsented;
   final String linkEnds;
 
+  /// Recipient on the parcel, in English and (if known) Malayalam.
+  final String residentName;
+  final String residentNameMl;
+  final String houseNameMl;
+  final String road;
+
+  /// 6-digit India Post PIN code.
+  final String pin;
+
+  /// Only the LAST 4 digits of the recipient's phone are ever held.
+  final String phoneLast4;
+
+  /// The resident's entrance notes, e.g. "Blue gate, left of the mosque".
+  final List<String> entranceNotes;
+
+  /// Demo hint for the last 50 metres: "left" or "right" ('' = unknown).
+  final String gateSide;
+
+  String get landmark => landmarks.isEmpty ? '' : landmarks.first;
+
+  /// "Kozhithai Road, Mongam 676121" (no coordinates).
+  String get addressLine {
+    final parts = [road, area].where((p) => p.isNotEmpty).join(', ');
+    return pin.isEmpty ? parts : '$parts $pin';
+  }
+
+  bool get isOpen => status == JobStatus.next || status == JobStatus.queued;
+
   DeliveryJob withStatus(JobStatus s) => DeliveryJob(
     id: id,
     houseKey: houseKey,
@@ -53,11 +91,19 @@ class DeliveryJob {
     area: area,
     kind: kind,
     status: s,
-    landmark: landmark,
+    landmarks: landmarks,
     entrance: entrance,
     reviewedByPilotTeam: reviewedByPilotTeam,
     residentConsented: residentConsented,
     linkEnds: linkEnds,
+    residentName: residentName,
+    residentNameMl: residentNameMl,
+    houseNameMl: houseNameMl,
+    road: road,
+    pin: pin,
+    phoneLast4: phoneLast4,
+    entranceNotes: entranceNotes,
+    gateSide: gateSide,
   );
 }
 
@@ -90,7 +136,12 @@ abstract class DeliveryRepository extends ChangeNotifier {
   bool get online;
   set online(bool value);
 
+  /// Today's parcels assigned to this partner, nearest first.
   List<DeliveryJob> get jobs;
+
+  /// Straight-line metres from the partner to the entrance (rounded for
+  /// display with roundedDistance; never shown as coordinates).
+  double metersTo(DeliveryJob job);
 
   DeliveryJob? job(String id) {
     for (final j in jobs) {

@@ -90,8 +90,8 @@ void main() {
     _phone(tester);
     final h = _H();
     await h.open(tester, AppRoutes.deliveryList);
-    expect(find.text('1 done · 3 to go'), findsOneWidget);
-    await _tap(tester, find.bySemanticsLabel(RegExp('^Scan parcel label')));
+    expect(find.text('2 of 6 done'), findsOneWidget);
+    await _tap(tester, find.text('Scan parcel label'));
     expect(find.textContaining('ML Kit has no Malayalam'), findsOneWidget);
     await _tap(tester, find.bySemanticsLabel('Take photo'));
     expect(find.text('Check what we read'), findsOneWidget);
@@ -105,7 +105,7 @@ void main() {
     expect(find.text('Rosemount'), findsNothing);
     await _tap(tester, find.text('Yes, this is the house'));
 
-    expect(find.text('GP-7K4-92M-Q31 · 850 m away · 4 min'), findsOneWidget);
+    expect(find.text('GP-7K4-92M-Q31 · 550 m away · 3 min'), findsOneWidget);
     expect(find.text('Entrance confirmed by the resident'), findsOneWidget);
     _noCoordinates(tester);
   });
@@ -170,18 +170,6 @@ void main() {
     await _tap(tester, find.bySemanticsLabel(RegExp('^Gate was locked')));
     await _tap(tester, find.text('Submit report'));
     expect(h.delivery.history.first.outcome, 'Gate was locked');
-  });
-
-  testWidgets('House ID lookup opens assigned houses only', (tester) async {
-    _phone(tester);
-    final h = _H();
-    await h.open(tester, AppRoutes.deliveryList);
-    await tester.enterText(find.byType(TextField), 'GP-AAA-BBB-CCC');
-    await _tap(tester, find.byTooltip('Look up House ID'));
-    expect(find.text('You can only open houses assigned to you.'), findsWidgets);
-    await tester.enterText(find.byType(TextField), 'gp-3qd-71n-k28');
-    await _tap(tester, find.byTooltip('Look up House ID'));
-    expect(find.text('Palliyal House'), findsOneWidget);
   });
 
   testWidgets('typed label for an unassigned house: no match, nothing named', (tester) async {

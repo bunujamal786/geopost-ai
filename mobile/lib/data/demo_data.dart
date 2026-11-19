@@ -10,6 +10,7 @@ import 'dart:math';
 
 import 'package:latlong2/latlong.dart';
 
+import '../delivery/maps_handoff.dart';
 import '../delivery/matcher.dart';
 import 'admin_repository.dart';
 import 'auth_repository.dart';
@@ -525,12 +526,72 @@ class DemoDeliveryRepository extends DeliveryRepository {
     const HistoryEntry(houseName: 'Kunnath Villa', when: 'Yesterday 15:40', outcome: 'Gate was locked', ok: false),
   ];
 
-  late final List<DeliveryJob> _jobs = [
-    DeliveryJob(id: 'j-demo-01', houseKey: 'h-rose', houseName: 'Rose Cottage', houseId: 'GP-7K4-92M-Q31', area: 'Mongam', kind: 'Parcel', status: JobStatus.next, landmark: 'India Post, Olamathil', entrance: demoHouse.entrance, reviewedByPilotTeam: true, residentConsented: true, linkEnds: 'Link ends 10:42 tomorrow'),
-    const DeliveryJob(id: 'j-demo-02', houseKey: 'h-palliyal', houseName: 'Palliyal House', houseId: 'GP-3QD-71N-K28', area: 'Olamathil', kind: 'Food order', status: JobStatus.queued, landmark: 'Opposite the mosque', entrance: LatLng(11.1489, 76.0431), reviewedByPilotTeam: true, residentConsented: true),
-    const DeliveryJob(id: 'j-demo-03', houseKey: 'h-kunnath', houseName: 'Kunnath Villa', houseId: 'GP-8MR-24T-W53', area: 'Kozhithai Road', kind: 'Parcel', status: JobStatus.queued, landmark: 'Second lane after the school', entrance: LatLng(11.1462, 76.0459), reviewedByPilotTeam: false, residentConsented: false),
-    const DeliveryJob(id: 'j-demo-04', houseKey: 'h-thekkan', houseName: 'Thekkan Home', houseId: 'GP-5HX-62C-P17', area: 'Mongam', kind: 'Medicine', status: JobStatus.done, landmark: 'Blue gate, Mongam', entrance: LatLng(11.1471, 76.0412), reviewedByPilotTeam: true, residentConsented: true),
-  ];
+  /// Six parcels today (two done). Phones are LAST 4 digits only.
+  /// Malayalam names are drafts and need a native speaker's review.
+  late final List<DeliveryJob> _jobs = _nearestFirst([
+    DeliveryJob(
+      id: 'j-demo-01', houseKey: 'h-rose', houseName: 'Rose Cottage', houseNameMl: 'റോസ് കോട്ടേജ്',
+      houseId: 'GP-7K4-92M-Q31', road: 'Kozhithai Road', area: 'Mongam', pin: '676121', kind: 'Parcel',
+      status: JobStatus.queued, landmarks: const ['India Post, Olamathil', 'Blue gate', 'Opposite the mosque'],
+      entrance: demoHouse.entrance, reviewedByPilotTeam: true, residentConsented: true,
+      linkEnds: 'Link ends 10:42 tomorrow', residentName: 'Sameera Rashid', residentNameMl: 'സമീറ റഷീദ്',
+      phoneLast4: '4821', entranceNotes: const ['Blue gate with a white wall', 'Ring the bell by the mango tree'],
+      gateSide: 'left',
+    ),
+    const DeliveryJob(
+      id: 'j-demo-02', houseKey: 'h-palliyal', houseName: 'Palliyal House', houseNameMl: 'പള്ളിയാൽ ഹൗസ്',
+      houseId: 'GP-3QD-71N-K28', road: 'Olamathil Road', area: 'Olamathil', pin: '676121', kind: 'Food order',
+      status: JobStatus.queued, landmarks: ['Opposite the mosque'], entrance: LatLng(11.1489, 76.0431),
+      reviewedByPilotTeam: true, residentConsented: true, residentName: 'Fathima Palliyal', phoneLast4: '3307',
+      entranceNotes: ['Green gate opposite the mosque', 'Second house in the lane'], gateSide: 'right',
+    ),
+    const DeliveryJob(
+      id: 'j-demo-03', houseKey: 'h-kunnath', houseName: 'Kunnath Villa', houseId: 'GP-8MR-24T-W53',
+      road: 'Kozhithai Road', area: 'Kozhithai Road', pin: '676121', kind: 'Parcel', status: JobStatus.queued,
+      landmarks: ['Second lane after the school'], entrance: LatLng(11.1462, 76.0459),
+      reviewedByPilotTeam: false, residentConsented: false, residentName: 'Suresh Kunnath', phoneLast4: '9140',
+      entranceNotes: ['Second lane after the school'], gateSide: 'left',
+    ),
+    const DeliveryJob(
+      id: 'j-demo-04', houseKey: 'h-thekkan', houseName: 'Thekkan Home', houseId: 'GP-5HX-62C-P17',
+      road: 'School Road', area: 'Mongam', pin: '676121', kind: 'Medicine', status: JobStatus.done,
+      landmarks: ['Blue gate, Mongam'], entrance: LatLng(11.1471, 76.0412), reviewedByPilotTeam: true,
+      residentConsented: true, residentName: 'Mary Thekkan', phoneLast4: '2265',
+    ),
+    const DeliveryJob(
+      id: 'j-demo-05', houseKey: 'h-puthiya', houseName: 'Puthiya Veedu', houseNameMl: 'പുതിയ വീട്',
+      houseId: 'GP-6TB-35K-H82', road: 'Pokkalathur Road', area: 'Olamathil', pin: '676121', kind: 'Documents',
+      status: JobStatus.queued, landmarks: ['Near the bus stop'], entrance: LatLng(11.1440, 76.0445),
+      reviewedByPilotTeam: true, residentConsented: true, residentName: 'Abdul Salam', phoneLast4: '7718',
+      entranceNotes: ['White gate next to the bus stop', 'House behind the tea shop'], gateSide: 'right',
+    ),
+    const DeliveryJob(
+      id: 'j-demo-06', houseKey: 'h-kizhakkethil', houseName: 'Kizhakkethil', houseId: 'GP-2WN-58R-D46',
+      road: 'Pokkalathur Road', area: 'Pokkalathur', pin: '676121', kind: 'Parcel', status: JobStatus.done,
+      landmarks: ['Big mango tree'], entrance: LatLng(11.1530, 76.0420), reviewedByPilotTeam: true,
+      residentConsented: true, residentName: 'Lakshmi K', phoneLast4: '5502',
+    ),
+  ]);
+
+  /// Nearest first; the nearest open parcel is "Next", other open ones are
+  /// "Queued".
+  List<DeliveryJob> _nearestFirst(List<DeliveryJob> jobs) {
+    final sorted = [...jobs]..sort((a, b) => metersTo(a).compareTo(metersTo(b)));
+    final result = <DeliveryJob>[];
+    var nextGiven = false;
+    for (final j in sorted) {
+      if (!j.isOpen) {
+        result.add(j);
+      } else {
+        result.add(j.withStatus(nextGiven ? JobStatus.queued : JobStatus.next));
+        nextGiven = true;
+      }
+    }
+    return result;
+  }
+
+  @override
+  double metersTo(DeliveryJob job) => metersBetween(partnerPosition, job.entrance);
 
   static const _candidates = [
     MatchCandidate(houseKey: 'h-rose', name: 'Rose Cottage', road: 'Kozhithai Road', area: 'Mongam, Manjeri', pin: '676121', householdNames: ['Rashid Ali', 'Sameera Rashid', 'Ayisha Rashid', 'Moideen Haji'], insidePilot: true, assignedJobId: 'j-demo-01'),
@@ -588,16 +649,16 @@ class DemoDeliveryRepository extends DeliveryRepository {
   }
 
   @override
-  LatLng get partnerPosition => const LatLng(11.1542, 76.0487); // demo, ~850 m
+  LatLng get partnerPosition => const LatLng(11.1515, 76.0480); // demo, ~550 m from Rose Cottage
 
   void _setStatus(String jobId, JobStatus status) {
     final i = _jobs.indexWhere((j) => j.id == jobId);
     if (i >= 0) _jobs[i] = _jobs[i].withStatus(status);
-    // The next queued job becomes "next".
-    if (!_jobs.any((j) => j.status == JobStatus.next)) {
-      final q = _jobs.indexWhere((j) => j.status == JobStatus.queued);
-      if (q >= 0) _jobs[q] = _jobs[q].withStatus(JobStatus.next);
-    }
+    // The nearest open parcel becomes "Next".
+    final again = _nearestFirst(_jobs);
+    _jobs
+      ..clear()
+      ..addAll(again);
   }
 
   @override
