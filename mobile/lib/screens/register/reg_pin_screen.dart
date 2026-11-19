@@ -45,6 +45,7 @@ class RegPinScreen extends StatefulWidget {
   static const minZoom = 12.0;
   static const maxZoom = 19.0; // street level
   static const lookupPause = Duration(milliseconds: 1100); // <= 1 request/s
+  static const dragHint = 'Hold and drag the pin to your gate.';
   static const noResult = 'No result found';
   static const searchFailed = 'Search failed. Move the map instead.';
 
@@ -66,14 +67,21 @@ class _RegPinScreenState extends State<RegPinScreen> {
   int _tileGeneration = 0;
   bool _satellite = false;
   PlaceAddress? _chip;
-  late LatLng _centre;
+  /// The entrance point. It is a marker ON the map: zoom and pan never
+  /// change it; only dragging the pin (or My location / a search result)
+  /// moves it. Confirm saves this point.
+  late LatLng _pin;
+  final _mapKey = GlobalKey();
+  bool _dragging = false;
+  Offset? _dragStartGlobal;
+  Offset? _dragStartPinScreen;
 
   RegistrationDraft get _draft => widget.registration.draft;
 
   @override
   void initState() {
     super.initState();
-    _centre = _draft.confirmedEntrance ??
+    _pin = _draft.confirmedEntrance ??
         _draft.entranceReading?.latLng ??
         _draft.insideReading?.latLng ??
         OsmTiles.pilotAreaCentre;
@@ -88,9 +96,28 @@ class _RegPinScreenState extends State<RegPinScreen> {
     super.dispose();
   }
 
-  void _onMapMoved(MapCamera camera, bool hasGesture) {
-    _centre = camera.center;
-    if (hasGesture && _placedMyself) setState(() => _placedMyself = false);
+  // --- Hold and drag the pin -------------------------------------------
+  void _onPinDragStart(LongPressStartDetails d) {
+    setState(() => _dragging = true); // the map stops panning while held
+    _dragStartGlobal = d.globalPosition;
+    _dragStartPinScreen = _map.camera.latLngToScreenOffset(_pin);
+  }
+
+  void _onPinDragUpdate(LongPressMoveUpdateDetails d) {
+    final start = _dragStartGlobal, pinStart = _dragStartPinScreen;
+    if (start == null || pinStart == null) return;
+    // Keep the finger's offset from the pin tip while dragging.
+    final screen = pinStart + (d.globalPosition - start);
+    setState(() {
+      _pin = _map.camera.screenOffsetToLatLng(screen);
+      _placedMyself = false;
+    });
+  }
+
+  void _onPinDragEnd(LongPressEndDetails d) {
+    setState(() => _dragging = false);
+    _dragStartGlobal = null;
+    _dragStartPinScreen = null;
     _scheduleLookup();
   }
 
@@ -98,7 +125,7 @@ class _RegPinScreenState extends State<RegPinScreen> {
     _lookupTimer?.cancel();
     _lookupTimer = Timer(RegPinScreen.lookupPause, () async {
       final id = ++_lookupId;
-      final address = await widget.reverse.lookup(_centre);
+      final address = await widget.reverse.lookup(_pin);
       if (mounted && id == _lookupId) setState(() => _chip = address);
     });
   }
@@ -147,8 +174,9 @@ class _RegPinScreenState extends State<RegPinScreen> {
     _move(result.point, 18);
   }
 
+  /// Moves the pin to [point] and the map to show it (My location, search).
   void _move(LatLng point, double zoom) {
-    _centre = point;
+    setState(() => _pin = point);
     _map.move(point, zoom);
     _scheduleLookup();
   }
@@ -184,7 +212,7 @@ class _RegPinScreenState extends State<RegPinScreen> {
   }
 
   void _confirm() {
-    final point = _centre;
+    final point = _pin; // the pin's point, not the map centre
     widget.registration.update((d) {
       d.confirmedEntrance = point;
       d.confirmedAt = DateTime.now().toUtc();
@@ -208,19 +236,22 @@ class _RegPinScreenState extends State<RegPinScreen> {
               children: [
                 Positioned.fill(
                   child: Semantics(
-                    label: 'Map. Move it so the centre pin sits on your entrance.',
+                    label: 'Map. Hold and drag the pin to your gate.',
                     child: FlutterMap(
+                      key: _mapKey,
                       mapController: _map,
                       options: MapOptions(
-                        initialCenter: _centre,
+                        initialCenter: _pin,
                         initialZoom: 18,
                         minZoom: RegPinScreen.minZoom,
                         maxZoom: RegPinScreen.maxZoom,
                         backgroundColor: const Color(0xFFEFEBE3),
-                        interactionOptions: const InteractionOptions(
-                          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                        interactionOptions: InteractionOptions(
+                          // No rotation; no map movement while the pin is held.
+                          flags: _dragging
+                              ? InteractiveFlag.none
+                              : InteractiveFlag.all & ~InteractiveFlag.rotate,
                         ),
-                        onPositionChanged: _onMapMoved,
                       ),
                       children: [
                         TileLayer(
@@ -237,44 +268,65 @@ class _RegPinScreenState extends State<RegPinScreen> {
                           evictErrorTileStrategy:
                               EvictErrorTileStrategy.notVisibleRespectMargin,
                         ),
-                      ],
-                    ),
-                  ),
-                ),
-                // Fixed centre pin: its tip marks the map centre.
-                IgnorePointer(
-                  child: Align(
-                    alignment: Alignment.center,
-                    child: FractionalTranslation(
-                      translation: const Offset(0, -0.5),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (_chip != null)
-                            Container(
-                              key: const ValueKey('address-chip'),
-                              constraints: const BoxConstraints(maxWidth: 240),
-                              margin: const EdgeInsets.only(bottom: 6),
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: GeoColors.ink,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Text(
-                                _chip!.chipLabel,
-                                maxLines: 2,
-                                textAlign: TextAlign.center,
-                                style: GeoText.chip.copyWith(color: GeoColors.card),
+                        MarkerLayer(
+                          markers: [
+                            Marker(
+                              point: _pin,
+                              width: 240,
+                              height: 120,
+                              // The child sits above the point: the pin's tip
+                              // marks the entrance.
+                              alignment: Alignment.topCenter,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  if (_chip != null)
+                                    IgnorePointer(
+                                      child: Container(
+                                        key: const ValueKey('address-chip'),
+                                        constraints: const BoxConstraints(maxWidth: 240),
+                                        margin: const EdgeInsets.only(bottom: 6),
+                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: GeoColors.ink,
+                                          borderRadius: BorderRadius.circular(14),
+                                        ),
+                                        child: Text(
+                                          _chip!.chipLabel,
+                                          maxLines: 2,
+                                          textAlign: TextAlign.center,
+                                          style: GeoText.chip.copyWith(color: GeoColors.card),
+                                        ),
+                                      ),
+                                    ),
+                                  Semantics(
+                                    label: 'Entrance pin. Hold and drag to move it.',
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onLongPressStart: _onPinDragStart,
+                                      onLongPressMoveUpdate: _onPinDragUpdate,
+                                      onLongPressEnd: _onPinDragEnd,
+                                      child: SizedBox(
+                                        width: 56,
+                                        height: 56,
+                                        child: Align(
+                                          alignment: Alignment.bottomCenter,
+                                          child: Icon(
+                                            Icons.location_on,
+                                            key: const ValueKey('entrance-pin'),
+                                            size: _dragging ? 56 : 48,
+                                            color: GeoColors.coral,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          const Icon(
-                            Icons.location_on,
-                            key: ValueKey('centre-pin'),
-                            size: 48,
-                            color: GeoColors.coral,
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -419,6 +471,7 @@ class _RegPinScreenState extends State<RegPinScreen> {
             ),
           ),
           PinSheet(
+            hint: RegPinScreen.dragHint,
             draft: _draft,
             placedMyself: _placedMyself,
             onPlacedMyself: (v) => setState(() => _placedMyself = v),
@@ -460,8 +513,11 @@ class PinSheet extends StatelessWidget {
     required this.placedMyself,
     required this.onPlacedMyself,
     required this.onConfirm,
+    this.hint = 'Move the map so the pin sits on the gate or door a delivery '
+        'partner should reach. Tap the target button to start from your location.',
   });
 
+  final String hint;
   final RegistrationDraft draft;
   final bool placedMyself;
   final ValueChanged<bool> onPlacedMyself;
@@ -491,12 +547,7 @@ class PinSheet extends StatelessWidget {
                 child: Text('Place your entrance pin', style: GeoText.title.copyWith(fontSize: 28)),
               ),
               const SizedBox(height: 6),
-              Text(
-                'Move the map so the pin sits on the gate or door a delivery '
-                'partner should reach. Tap the target button to start from '
-                'your location.',
-                style: GeoText.note.copyWith(fontSize: 13.5),
-              ),
+              Text(hint, style: GeoText.note.copyWith(fontSize: 13.5)),
               const SizedBox(height: 12),
               // The three location values, kept separate.
               Wrap(

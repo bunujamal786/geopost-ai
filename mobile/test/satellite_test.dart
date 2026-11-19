@@ -53,7 +53,7 @@ void main() {
   testWidgets('with a key: Esri imagery, key only in a header, credit shown', (tester) async {
     const key = 'test-key-not-real';
     await _open(tester, key);
-    final pin = tester.getCenter(find.byKey(const ValueKey('centre-pin')));
+    final pin = tester.getCenter(find.byKey(const ValueKey('entrance-pin')));
     expect(tester.widget<TileLayer>(find.byType(TileLayer)).urlTemplate, OsmTiles.urlTemplate);
 
     await tester.tap(find.byTooltip('Satellite'));
@@ -64,7 +64,7 @@ void main() {
     expect(layer.tileProvider.headers['X-Esri-Authorization'], 'Bearer $key');
     expect(find.text(EsriImagery.attribution), findsOneWidget);
     expect(find.textContaining(key), findsNothing, reason: 'key never shown');
-    expect(tester.getCenter(find.byKey(const ValueKey('centre-pin'))), pin, reason: 'pin stays centred');
+    expect(tester.getCenter(find.byKey(const ValueKey('entrance-pin'))), pin, reason: 'pin stays centred');
 
     await tester.tap(find.byTooltip('Show map'));
     await tester.pumpAndSettle();

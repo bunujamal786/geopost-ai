@@ -140,13 +140,13 @@ void main() {
     testWidgets('tapping a result moves the map under the fixed centre pin', (tester) async {
       const target = LatLng(11.1489, 76.0431);
       final reg = await open(tester, const DemoAddressSearch([PlaceResult(label: 'Olamathil, Mongam', point: target)]));
-      final pinBefore = tester.getCenter(find.byKey(const ValueKey('centre-pin')));
+      final pinBefore = tester.getCenter(find.byKey(const ValueKey('entrance-pin')));
       await tester.enterText(find.byType(TextField), 'OLAMATHIL');
       await tester.tap(find.byTooltip('Search'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Olamathil, Mongam'));
       await tester.pumpAndSettle();
-      expect(tester.getCenter(find.byKey(const ValueKey('centre-pin'))), pinBefore, reason: 'pin stays fixed');
+      expect(tester.getCenter(find.byKey(const ValueKey('entrance-pin'))), pinBefore, reason: 'pin stays fixed');
       await tester.ensureVisible(find.bySemanticsLabel('This pin marks my entrance. I placed it myself.'));
       await tester.tap(find.bySemanticsLabel('This pin marks my entrance. I placed it myself.'));
       await tester.pumpAndSettle();

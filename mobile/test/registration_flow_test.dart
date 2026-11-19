@@ -137,7 +137,7 @@ void main() {
     expect(find.bySemanticsLabel('Inside reading: ±6 m'), findsOneWidget);
     expect(find.bySemanticsLabel('Entrance GPS: ±4 m'), findsOneWidget);
     expect(find.bySemanticsLabel('Your pin: Not confirmed'), findsOneWidget);
-    expect(find.byKey(const ValueKey('centre-pin')), findsOneWidget);
+    expect(find.byKey(const ValueKey('entrance-pin')), findsOneWidget);
     expect(
       tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Confirm entrance')).onPressed,
       isNull,
