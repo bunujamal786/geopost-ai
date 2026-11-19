@@ -11,6 +11,7 @@ import 'dart:math';
 import 'package:latlong2/latlong.dart';
 
 import '../delivery/matcher.dart';
+import 'admin_repository.dart';
 import 'auth_repository.dart';
 import 'delivery_repository.dart';
 import 'house_repository.dart';
@@ -547,4 +548,53 @@ class DemoDeliveryRepository extends DeliveryRepository {
 
   @override
   List<HistoryEntry> get history => List.unmodifiable(_history);
+}
+
+/// Demo pilot-team admin data (design copy). Approvals stay in memory.
+class DemoAdminRepository extends AdminRepository {
+  final List<PendingRegistration> _queue = [
+    const PendingRegistration(houseId: 'GP-7K4-92M-Q31', name: 'Rose Cottage', area: 'Mongam', entranceAccuracyMeters: 4, pinToGpsMeters: 9, submitted: '10:58 today'),
+    const PendingRegistration(houseId: 'GP-3H8-61T-K47', name: 'Palliyal House', area: 'Olamathil', entranceAccuracyMeters: 12, pinToGpsMeters: 31, submitted: '09:20 today'),
+    const PendingRegistration(houseId: 'GP-9D2-44W-P18', name: 'Kunnath Villa', area: 'Kozhithai Rd', entranceAccuracyMeters: 3, pinToGpsMeters: 5, submitted: 'Yesterday'),
+    const PendingRegistration(houseId: 'GP-5M7-08B-R92', name: 'Thekkan Home', area: 'Mongam', entranceAccuracyMeters: 26, pinToGpsMeters: 74, submitted: 'Yesterday'),
+  ];
+  final List<AuditEntry> _audit = [
+    const AuditEntry(time: '10:42', who: 'Delivery partner D-014', action: 'Opened entrance', houseId: 'GP-7K4-92M-Q31', role: 'Delivery', type: AuditType.views),
+    const AuditEntry(time: '10:20', who: 'Anita Menon', action: 'Approved registration', houseId: 'GP-9D2-44W-P18', role: 'Reviewer', type: AuditType.admin),
+    const AuditEntry(time: '09:15', who: 'Sameera Rashid', action: 'Viewed House ID', houseId: 'GP-7K4-92M-Q31', role: 'Household', type: AuditType.views),
+    const AuditEntry(time: '09:02', who: 'Rashid Ali', action: 'Created 24 hour delivery link', houseId: 'GP-7K4-92M-Q31', role: 'Owner', type: AuditType.changes),
+    const AuditEntry(time: 'Yesterday', who: 'Rashid Ali', action: 'Invited Moideen Haji', houseId: 'GP-7K4-92M-Q31', role: 'Owner', type: AuditType.changes),
+    const AuditEntry(time: 'Yesterday', who: 'Anita Menon', action: 'Asked to retake GPS', houseId: 'GP-5M7-08B-R92', role: 'Reviewer', type: AuditType.admin),
+  ];
+  int _approved = 18;
+
+  @override
+  bool get isDemo => true;
+
+  @override
+  String get reviewerName => 'Anita Menon';
+
+  @override
+  List<PendingRegistration> get queue => List.unmodifiable(_queue);
+
+  @override
+  int get approvedThisWeek => _approved;
+
+  void _set(String houseId, ReviewState state, String action) {
+    final i = _queue.indexWhere((r) => r.houseId == houseId);
+    if (i < 0) return;
+    _queue[i] = _queue[i].withState(state);
+    if (state == ReviewState.approved) _approved++;
+    _audit.insert(0, AuditEntry(time: 'Now', who: reviewerName, action: action, houseId: houseId, role: 'Reviewer', type: AuditType.admin));
+    notifyListeners();
+  }
+
+  @override
+  Future<void> approve(String houseId) async => _set(houseId, ReviewState.approved, 'Approved registration');
+
+  @override
+  Future<void> askToRetake(String houseId) async => _set(houseId, ReviewState.retakeRequested, 'Asked to retake GPS');
+
+  @override
+  List<AuditEntry> get audit => List.unmodifiable(_audit);
 }

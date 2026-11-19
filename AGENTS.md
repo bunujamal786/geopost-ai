@@ -181,6 +181,11 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - **Navigation hand-off:** shown only for an assigned, open job whose resident consented (demo: Kunnath Villa has not; Rose Cottage also follows this device's Settings toggle while its resident is signed in). Tries `google.navigation:` (Android), then `geo:`, then a Google Maps directions URL (driving). Coordinates appear only in those URIs — never on screen or in logs. Each successful hand-off writes "Navigation started" to the access log shown in the resident's Access activity. No maps app -> stays on the in-app map.
 - **Results:** `flutter test` 250/250 PASS; `flutter analyze` only the 2 pre-existing infos. **NOT TESTED on a phone:** maps-app hand-off, camera, offline detection.
 
+## BUILD_FULL_APP Part E — admin (2026-11-19)
+
+- `AdminRepository` + `DemoAdminRepository`; `AdminQueueScreen` (`/admin`) and `AdminAuditScreen` (`/admin/audit`), responsive (side nav >= 900 px, stacked below), clearly marked "ADMIN · PILOT TEAM · DEMO (no reviewer sign-in yet)". Approve is worded "Approve as reviewed" with "does not prove property ownership"; Ask to retake; both write audit entries. Audit log filters (all / entrance views / admin actions / changes); no coordinates anywhere (pin-vs-GPS shown as rounded metres).
+- Not linked from the resident or delivery screens (pilot-team web later); reachable by route and the debug screen index.
+
 ## Development roadmap (Stages 1–10)
 
 | Stage | Scope | Status |
@@ -191,8 +196,8 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 | 4 | GPS accuracy, inside/outside-house capture, and entrance verification | Client implementation and automated tests complete; real-device field validation pending |
 | 5 | PostgreSQL/PostGIS schema and Digital House ID | Pending |
 | 6 | Secure backend, authentication, authorization, and privacy | Pending |
-| 7 | Delivery-personnel app and authorized navigation | Pending |
-| 8 | Admin dashboard and management | Pending |
+| 7 | Delivery-personnel app and authorized navigation | UI built with demo data (Part D): matcher, consent-gated maps hand-off, access log; camera/OCR placeholders; backend pending; NOT TESTED on a phone |
+| 8 | Admin dashboard and management | Demo screens in the app under `/admin` (Part E); separate web build, reviewer sign-in and API pending |
 | 9 | Real-world testing and pilot-area validation | Pending |
 | 10 | Pilot deployment and production readiness | Pending |
 
@@ -210,6 +215,7 @@ Stages 1–3 are complete. Stage 4's client implementation and automated tests a
 
 ### Current status
 
+- **2026-11-19 (branch `full-structure`, not pushed):** all designed screens exist and are reachable with demo data (36 routes incl. admin), following FLOW.md. Commits: Part A `388d380` + `ccb611b`, Part B `57faf69`, B2 `d329a74`, C `86a6423`, D `9800f7e`, E (this commit). `flutter test` 261/261 PASS; `flutter analyze` only the 2 pre-existing infos. Backend, database, real login/auth, real reverse geocoding, camera/OCR and connectivity detection are still pending. **Nothing in Parts A–E has been verified on the Samsung S23** (phone not visible to adb in this session); the owner's sheet tests stay NOT TESTED until rerun.
 - Stages 1–3 and the Stage 4 client implementation/tests are complete. The active OSM picker now opens and its tap/drag/confirm flow was verified on `emulator-5554`; physical indoor/outdoor GPS field validation remains pending.
 - Latest `flutter test` passed all 20 tests. `flutter build apk --debug` succeeded and `flutter run -d emulator-5554 --no-pub` installed and launched the app. `flutter analyze` reports only two pre-existing informational findings (`unnecessary_underscores` in `main.dart` and `main_backup.dart`), with no errors or warnings.
 - The no-key OSM migration means no Google Maps key is needed for the active map. `google_maps_flutter` is still retained as a dependency and Android plugin registration; no `GoogleMap` widget is instantiated by app/test source.
@@ -218,6 +224,10 @@ Stages 1–3 are complete. Stage 4's client implementation and automated tests a
 
 ### Pending
 
+- Owner reruns the phone test sheet on the S23 (map tiles, GPS best-of-stream capture, registration flow, maps hand-off).
+- Backend `/api/v1/geocoding/reverse` (e.g. OSM Nominatim, 1 req/s, cached) so RegAddress can pre-fill road/area/PIN; until then fields arrive empty.
+- Malayalam: only Welcome is translated (draft, needs native review).
+- Matcher weights to tune on >= 50 real labels; on-device text reading (ML Kit Latin; Tesseract for Malayalam) to evaluate.
 - Real-device inside/outside GPS and permission field testing for Stage 4.
 - No Android Gradle project change was needed for the diagnosed permission issue. If a future build runs in a restricted environment, ensure the Flutter pub cache and required Flutter/Kotlin tool caches are accessible; keep analytics suppressed when telemetry-file access is restricted. Do not change the wrapper/AGP/JDK configuration without new evidence, review, and backups.
 - Live FastAPI/Geoapify address-search behavior has not been verified in this migration. No Google key or billing is configured. Any future paid map provider, credentials, or billing requires separate explicit approval.
@@ -226,4 +236,4 @@ Stages 1–3 are complete. Stage 4's client implementation and automated tests a
 
 ### Next recommended action
 
-- **Review the no-key OSM migration, then validate Stage 4 GPS capture on a real device inside a house and near its entrance.** Check permissions, timestamps, and accuracy display. Stage 5 remains pending and must not start without separate user approval.
+- **Connect the S23 and rerun the owner's test sheet on the `full-structure` build** (Part A map check first). Stage 5 (backend/database) remains pending and must not start without separate user approval.

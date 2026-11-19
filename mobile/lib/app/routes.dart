@@ -53,6 +53,10 @@ abstract final class AppRoutes {
   static String proof(String jobId) => '/delivery/house/$jobId/proof';
   static String deliveryFailed(String jobId) => '/delivery/house/$jobId/failed';
 
+  // Pilot-team admin (demo; separate web build later).
+  static const admin = '/admin';
+  static const adminAudit = '/admin/audit';
+
   // Debug-only index of every route.
   static const devScreens = '/dev/screens';
 
@@ -127,6 +131,8 @@ const List<ScreenSpec> appScreens = [
   ScreenSpec(name: 'DeliveryFailed', title: 'Report a problem', path: '$_house/failed', step: 7, links: ['DeliveryList', 'DeliveryHouse']),
   ScreenSpec(name: 'History', title: 'Delivery history', path: AppRoutes.history, step: 7, links: ['DeliveryList']),
   ScreenSpec(name: 'Offline', title: 'You are offline', path: AppRoutes.offline, step: 7, links: ['DeliveryList']),
+  ScreenSpec(name: 'Admin', title: 'Pending registrations', path: AppRoutes.admin, step: 8, links: ['AdminAudit']),
+  ScreenSpec(name: 'AdminAudit', title: 'Who looked at what', path: AppRoutes.adminAudit, step: 8, links: ['Admin']),
 ];
 
 ScreenSpec screenByName(String name) =>

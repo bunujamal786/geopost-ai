@@ -36,11 +36,9 @@ Future<void> _open(
 void main() {
   group('route table', () {
     test('covers the app screens with unique names and paths', () {
-      expect(appScreens, hasLength(34));
-      expect(appScreens.map((s) => s.name).toSet(), hasLength(34));
-      expect(appScreens.map((s) => s.path).toSet(), hasLength(34));
-      // Admin screens are a separate web entry (step 8, pending).
-      expect(appScreens.any((s) => s.name.startsWith('Admin')), isFalse);
+      expect(appScreens, hasLength(36));
+      expect(appScreens.map((s) => s.name).toSet(), hasLength(36));
+      expect(appScreens.map((s) => s.path).toSet(), hasLength(36));
     });
 
     test('every design link points at a known screen', () {
@@ -120,6 +118,10 @@ void main() {
           expect(find.text('Delivery history'), findsOneWidget);
         case 'Offline':
           expect(find.text('You are offline'), findsOneWidget);
+        case 'Admin':
+          expect(find.text('Pending registrations'), findsOneWidget);
+        case 'AdminAudit':
+          expect(find.text('Who looked at what'), findsOneWidget);
         case 'Login':
           expect(find.text('Welcome home'), findsOneWidget);
         case 'Otp':

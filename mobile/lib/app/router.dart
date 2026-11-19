@@ -3,7 +3,9 @@ import 'package:geolocator/geolocator.dart' as geolocator;
 import 'package:go_router/go_router.dart';
 
 import '../data/auth_repository.dart';
+import '../data/admin_repository.dart';
 import '../data/delivery_repository.dart';
+import '../screens/admin/admin_screens.dart';
 import '../data/demo_data.dart';
 import '../delivery/maps_handoff.dart';
 import '../screens/delivery/delivery_house_screens.dart';
@@ -61,6 +63,7 @@ GoRouter createRouter({
   HouseRepository? house,
   HouseholdRepository? household,
   DeliveryRepository? delivery,
+  AdminRepository? admin,
   UrlOpener? openUrl,
   RegistrationRepository? registration,
   LocationCaptureService? locationService,
@@ -77,6 +80,7 @@ GoRouter createRouter({
       household ?? DemoHouseholdRepository(fullDemo: appSession.registered);
   final deliveryRepository = delivery ?? DemoDeliveryRepository();
   final urlOpener = openUrl ?? defaultUrlOpener;
+  final adminRepository = admin ?? DemoAdminRepository();
   final registrationRepository =
       registration ?? DemoRegistrationRepository(houses: houseRepository);
   final location = locationService ?? LocationCaptureService.device();
@@ -378,6 +382,20 @@ GoRouter createRouter({
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+
+      // Pilot-team admin, clearly marked; a separate web build comes later.
+      GoRoute(
+        path: AppRoutes.admin,
+        name: 'Admin',
+        builder: (context, state) => AdminQueueScreen(repo: adminRepository),
+        routes: [
+          GoRoute(
+            path: 'audit',
+            name: 'AdminAudit',
+            builder: (context, state) => AdminAuditScreen(repo: adminRepository),
           ),
         ],
       ),
