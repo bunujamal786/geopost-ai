@@ -210,6 +210,24 @@ void main() {
     expect(find.text('About your house'), findsOneWidget);
   });
 
+  testWidgets('no road on the map: only the house name is needed to finish', (tester) async {
+    _phone(tester);
+    final h = _Harness(address: PlaceAddress.empty);
+    h.registration.update((d) => d.confirmedEntrance = demoHouse.entrance);
+    await h.open(tester, AppRoutes.regAddress);
+    expect(find.text(RegAddressScreen.emptyNote), findsOneWidget);
+    expect(find.textContaining('Nearby landmark', findRichText: true), findsOneWidget);
+    await tester.enterText(_field('Rose Cottage'), 'Jasmine Villa');
+    await _tap(tester, find.widgetWithText(FilledButton, 'Continue'));
+    // Road, area and PIN left empty: Continue is not blocked.
+    expect(find.text('Check your details'), findsOneWidget);
+    expect(find.text('Road, area and PIN not added'), findsOneWidget);
+    await _tap(tester, find.bySemanticsLabel(RegExp('^I agree that my entrance')));
+    await _tap(tester, find.text('Create my House ID'));
+    expect(find.text('Your House ID is ready'), findsOneWidget);
+    expect(h.houses.house.shortAddress, 'Address not added');
+  });
+
   testWidgets('blocked location opens GpsDenied; manual pin is offered', (tester) async {
     _phone(tester);
     final h = _Harness(permission: LocationPermissionState.deniedForever);
