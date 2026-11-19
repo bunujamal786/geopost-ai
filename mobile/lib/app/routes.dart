@@ -48,6 +48,7 @@ abstract final class AppRoutes {
   static const labelMatch = '/delivery/match';
   static const noMatch = '/delivery/no-match';
   static const history = '/delivery/history';
+  static const offline = '/delivery/offline';
   static String deliveryHouse(String jobId) => '/delivery/house/$jobId';
   static String proof(String jobId) => '/delivery/house/$jobId/proof';
   static String deliveryFailed(String jobId) => '/delivery/house/$jobId/failed';
@@ -125,6 +126,7 @@ const List<ScreenSpec> appScreens = [
   ScreenSpec(name: 'Proof', title: 'Proof of delivery', path: '$_house/proof', step: 7, links: ['DeliveryList', 'DeliveryHouse']),
   ScreenSpec(name: 'DeliveryFailed', title: 'Report a problem', path: '$_house/failed', step: 7, links: ['DeliveryList', 'DeliveryHouse']),
   ScreenSpec(name: 'History', title: 'Delivery history', path: AppRoutes.history, step: 7, links: ['DeliveryList']),
+  ScreenSpec(name: 'Offline', title: 'You are offline', path: AppRoutes.offline, step: 7, links: ['DeliveryList']),
 ];
 
 ScreenSpec screenByName(String name) =>

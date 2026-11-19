@@ -10,7 +10,9 @@ import 'dart:math';
 
 import 'package:latlong2/latlong.dart';
 
+import '../delivery/matcher.dart';
 import 'auth_repository.dart';
+import 'delivery_repository.dart';
 import 'house_repository.dart';
 import 'household_repository.dart';
 import 'registration_repository.dart';
@@ -417,4 +419,132 @@ class DemoHouseholdRepository extends HouseholdRepository {
 /// Opaque demo ids shared by routes and demo data.
 abstract final class AppDemoIds {
   static const member = 'm-demo-01';
+}
+
+/// Demo delivery partner data: four jobs assigned to this partner and two
+/// unassigned look-alike houses that the matcher must keep locked. Entrance
+/// points are demo offsets around the pilot centre (not real houses) and are
+/// never shown as text.
+class DemoDeliveryRepository extends DeliveryRepository {
+  DemoDeliveryRepository({this._online = true});
+
+  bool _online;
+  LabelFields? _lastLabel;
+  final List<HistoryEntry> _history = [
+    const HistoryEntry(houseName: 'Thekkan Home', when: 'Today 09:20', outcome: 'Code confirmed', ok: true),
+    const HistoryEntry(houseName: 'Palliyal House', when: 'Yesterday 18:05', outcome: 'Left with a neighbour', ok: true),
+    const HistoryEntry(houseName: 'Kunnath Villa', when: 'Yesterday 15:40', outcome: 'Gate was locked', ok: false),
+  ];
+
+  late final List<DeliveryJob> _jobs = [
+    DeliveryJob(id: 'j-demo-01', houseKey: 'h-rose', houseName: 'Rose Cottage', houseId: 'GP-7K4-92M-Q31', area: 'Mongam', kind: 'Parcel', status: JobStatus.next, landmark: 'India Post, Olamathil', entrance: demoHouse.entrance, reviewedByPilotTeam: true, residentConsented: true, linkEnds: 'Link ends 10:42 tomorrow'),
+    const DeliveryJob(id: 'j-demo-02', houseKey: 'h-palliyal', houseName: 'Palliyal House', houseId: 'GP-3QD-71N-K28', area: 'Olamathil', kind: 'Food order', status: JobStatus.queued, landmark: 'Opposite the mosque', entrance: LatLng(11.1489, 76.0431), reviewedByPilotTeam: true, residentConsented: true),
+    const DeliveryJob(id: 'j-demo-03', houseKey: 'h-kunnath', houseName: 'Kunnath Villa', houseId: 'GP-8MR-24T-W53', area: 'Kozhithai Road', kind: 'Parcel', status: JobStatus.queued, landmark: 'Second lane after the school', entrance: LatLng(11.1462, 76.0459), reviewedByPilotTeam: false, residentConsented: false),
+    const DeliveryJob(id: 'j-demo-04', houseKey: 'h-thekkan', houseName: 'Thekkan Home', houseId: 'GP-5HX-62C-P17', area: 'Mongam', kind: 'Medicine', status: JobStatus.done, landmark: 'Blue gate, Mongam', entrance: LatLng(11.1471, 76.0412), reviewedByPilotTeam: true, residentConsented: true),
+  ];
+
+  static const _candidates = [
+    MatchCandidate(houseKey: 'h-rose', name: 'Rose Cottage', road: 'Kozhithai Road', area: 'Mongam, Manjeri', pin: '676121', householdNames: ['Rashid Ali', 'Sameera Rashid', 'Ayisha Rashid', 'Moideen Haji'], insidePilot: true, assignedJobId: 'j-demo-01'),
+    MatchCandidate(houseKey: 'h-palliyal', name: 'Palliyal House', road: 'Olamathil Road', area: 'Olamathil, Mongam', pin: '676121', householdNames: ['Fathima Palliyal'], insidePilot: true, assignedJobId: 'j-demo-02'),
+    MatchCandidate(houseKey: 'h-kunnath', name: 'Kunnath Villa', road: 'Kozhithai Road', area: 'Mongam', pin: '676121', householdNames: ['Suresh Kunnath'], insidePilot: true, assignedJobId: 'j-demo-03'),
+    MatchCandidate(houseKey: 'h-thekkan', name: 'Thekkan Home', road: 'School Road', area: 'Mongam', pin: '676121', householdNames: ['Mary Thekkan'], insidePilot: true, assignedJobId: 'j-demo-04'),
+    // Not assigned to this partner: never opened, never named.
+    MatchCandidate(houseKey: 'h-rose-villa', name: 'Rose Villa', road: 'Kozhithai Road', area: 'Mongam', pin: '676121', householdNames: ['Abdul Kareem'], insidePilot: true),
+    MatchCandidate(houseKey: 'h-rosemount', name: 'Rosemount', road: 'Olamathil Road', area: 'Olamathil', pin: '676121', householdNames: ['Sameera K'], insidePilot: true),
+  ];
+
+  /// What the demo "camera" reads (no camera or OCR yet).
+  static const demoLabel = LabelFields(
+    recipient: 'Sameera Rashid',
+    houseName: 'Rose Cottage',
+    road: 'Kozhithai Rd',
+    areaAndPin: 'Mongam, Manjeri 676121',
+    maskedPhone: '+91 94•••• 0873',
+  );
+
+  @override
+  bool get isDemo => true;
+
+  @override
+  bool get online => _online;
+
+  @override
+  set online(bool value) {
+    _online = value;
+    notifyListeners();
+  }
+
+  @override
+  List<DeliveryJob> get jobs => List.unmodifiable(_jobs);
+
+  @override
+  LabelFields? get lastLabel => _lastLabel;
+
+  @override
+  set lastLabel(LabelFields? value) {
+    _lastLabel = value;
+    notifyListeners();
+  }
+
+  @override
+  MatchResult match(LabelFields label) => matchLabel(label, _candidates);
+
+  @override
+  DeliveryJob? lookupAssigned(String houseId) {
+    final id = houseId.trim().toUpperCase();
+    for (final j in _jobs) {
+      if (j.houseId == id && j.status != JobStatus.done) return j;
+    }
+    return null;
+  }
+
+  @override
+  LatLng get partnerPosition => const LatLng(11.1542, 76.0487); // demo, ~850 m
+
+  void _setStatus(String jobId, JobStatus status) {
+    final i = _jobs.indexWhere((j) => j.id == jobId);
+    if (i >= 0) _jobs[i] = _jobs[i].withStatus(status);
+    // The next queued job becomes "next".
+    if (!_jobs.any((j) => j.status == JobStatus.next)) {
+      final q = _jobs.indexWhere((j) => j.status == JobStatus.queued);
+      if (q >= 0) _jobs[q] = _jobs[q].withStatus(JobStatus.next);
+    }
+  }
+
+  @override
+  Future<void> complete(String jobId, HandoverMethod method) async {
+    final j = job(jobId);
+    if (j == null) return;
+    _setStatus(jobId, JobStatus.done);
+    _history.insert(0, HistoryEntry(
+      houseName: j.houseName,
+      when: 'Today, just now',
+      outcome: switch (method) {
+        HandoverMethod.code => 'Code confirmed',
+        HandoverMethod.photo => 'Photo at the door',
+        HandoverMethod.neighbour => 'Left with a neighbour',
+      },
+      ok: true,
+    ));
+    notifyListeners();
+  }
+
+  @override
+  Future<void> reportProblem(String jobId, String reason) async {
+    final j = job(jobId);
+    if (j == null) return;
+    _setStatus(jobId, JobStatus.problem);
+    _history.insert(0, HistoryEntry(houseName: j.houseName, when: 'Today, just now', outcome: reason, ok: false));
+    notifyListeners();
+  }
+
+  @override
+  Future<void> markUnmatched() async {
+    _history.insert(0, const HistoryEntry(houseName: 'Unmatched parcel', when: 'Today, just now', outcome: 'Delivered the usual way', ok: true));
+    _lastLabel = null;
+    notifyListeners();
+  }
+
+  @override
+  List<HistoryEntry> get history => List.unmodifiable(_history);
 }

@@ -173,6 +173,14 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - **Bug fixed during C:** the router refreshed on every session change, so saving a language raced with closing the screen; the router now listens only to `AppSession.routeRefresh` (registered / sign-out).
 - **Results:** `flutter test` 205/205 PASS; `flutter analyze` only the 2 pre-existing infos. **NOT TESTED on the S23.**
 
+## BUILD_FULL_APP Part D — delivery partner app (2026-11-19)
+
+- **Package added:** `url_launcher ^6.3.3` (Flutter team, BSD) — opens the phone's maps app for "Start navigation". No paid SDK, no in-app turn-by-turn.
+- **Matcher:** `lib/delivery/matcher.dart`, pure Dart, text only, per the build guide: clean text (short forms, "RoseCottage" = "Rose Cottage"), candidates = assigned jobs then same-PIN houses inside the pilot, trigram similarity (pg_trgm-like), weights name 40 / road 20 / PIN 15 / area 10 / recipient 15, bands >=80 strong, 55-79 possible, <55 none; unassigned houses are only counted, never returned or named. Unit tests in `test/matcher_test.dart`. Weights still need tuning on >= 50 real labels (guide).
+- **Screens:** DeliveryList (jobs, scan card, House ID lookup that only opens assigned houses and does not reveal others), ScanLabel (camera + text reading are labelled placeholders: ML Kit has no Malayalam, Tesseract to be tested; "Take photo" uses a demo label), LabelRead, LabelMatch (locked houses shown only as "A similar house, not on your list"; human confirms "Yes, this is the house"), NoMatch, DeliveryHouse (OSM map with demo partner position and entrance pin, rounded distance and ETA, VerifiedChip/PendingChip), Proof (code / photo placeholder / neighbour), DeliveryFailed, History (names and times only), Offline (`/delivery/offline`; demo `online` flag — real connectivity detection is pending).
+- **Navigation hand-off:** shown only for an assigned, open job whose resident consented (demo: Kunnath Villa has not; Rose Cottage also follows this device's Settings toggle while its resident is signed in). Tries `google.navigation:` (Android), then `geo:`, then a Google Maps directions URL (driving). Coordinates appear only in those URIs — never on screen or in logs. Each successful hand-off writes "Navigation started" to the access log shown in the resident's Access activity. No maps app -> stays on the in-app map.
+- **Results:** `flutter test` 250/250 PASS; `flutter analyze` only the 2 pre-existing infos. **NOT TESTED on a phone:** maps-app hand-off, camera, offline detection.
+
 ## Development roadmap (Stages 1–10)
 
 | Stage | Scope | Status |

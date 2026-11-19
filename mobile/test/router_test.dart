@@ -36,9 +36,9 @@ Future<void> _open(
 void main() {
   group('route table', () {
     test('covers the app screens with unique names and paths', () {
-      expect(appScreens, hasLength(33));
-      expect(appScreens.map((s) => s.name).toSet(), hasLength(33));
-      expect(appScreens.map((s) => s.path).toSet(), hasLength(33));
+      expect(appScreens, hasLength(34));
+      expect(appScreens.map((s) => s.name).toSet(), hasLength(34));
+      expect(appScreens.map((s) => s.path).toSet(), hasLength(34));
       // Admin screens are a separate web entry (step 8, pending).
       expect(appScreens.any((s) => s.name.startsWith('Admin')), isFalse);
     });
@@ -99,6 +99,27 @@ void main() {
           expect(find.text('Choose your language'), findsOneWidget);
         case 'ReportWrong':
           expect(find.text('Send report'), findsOneWidget);
+        case 'DeliveryList':
+          expect(find.text('Your deliveries'), findsOneWidget);
+        case 'ScanLabel':
+          expect(find.text('Scan the address label'), findsOneWidget);
+        case 'LabelRead':
+          expect(find.text('Check what we read'), findsOneWidget);
+        case 'LabelMatch':
+          // No label read yet in this direct-route test.
+          expect(find.textContaining('No match'), findsOneWidget);
+        case 'NoMatch':
+          expect(find.text('No registered house found'), findsOneWidget);
+        case 'DeliveryHouse':
+          expect(find.text('Rose Cottage'), findsOneWidget);
+        case 'Proof':
+          expect(find.text('Confirm the handover'), findsOneWidget);
+        case 'DeliveryFailed':
+          expect(find.text('What went wrong?'), findsOneWidget);
+        case 'History':
+          expect(find.text('Delivery history'), findsOneWidget);
+        case 'Offline':
+          expect(find.text('You are offline'), findsOneWidget);
         case 'Login':
           expect(find.text('Welcome home'), findsOneWidget);
         case 'Otp':

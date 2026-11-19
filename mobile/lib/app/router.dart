@@ -3,7 +3,11 @@ import 'package:geolocator/geolocator.dart' as geolocator;
 import 'package:go_router/go_router.dart';
 
 import '../data/auth_repository.dart';
+import '../data/delivery_repository.dart';
 import '../data/demo_data.dart';
+import '../delivery/maps_handoff.dart';
+import '../screens/delivery/delivery_house_screens.dart';
+import '../screens/delivery/delivery_screens.dart';
 import '../data/geocoding_backend.dart';
 import '../data/house_repository.dart';
 import '../data/household_repository.dart';
@@ -34,15 +38,6 @@ import 'app_shell.dart';
 import 'placeholder_screen.dart';
 import 'routes.dart';
 
-GoRoute _placeholder(String path, String name, {List<RouteBase> routes = const []}) {
-  final spec = screenByName(name);
-  return GoRoute(
-    path: path,
-    name: name,
-    builder: (context, state) => PlaceholderScreen(spec: spec),
-    routes: routes,
-  );
-}
 
 bool _isTabRoute(String path) {
   bool under(String root) => path == root || path.startsWith('$root/');
@@ -65,6 +60,8 @@ GoRouter createRouter({
   AuthRepository? auth,
   HouseRepository? house,
   HouseholdRepository? household,
+  DeliveryRepository? delivery,
+  UrlOpener? openUrl,
   RegistrationRepository? registration,
   LocationCaptureService? locationService,
   AddressSearch? search,
@@ -78,6 +75,8 @@ GoRouter createRouter({
   // a house registered in this session starts with "Only you so far".
   final householdRepository =
       household ?? DemoHouseholdRepository(fullDemo: appSession.registered);
+  final deliveryRepository = delivery ?? DemoDeliveryRepository();
+  final urlOpener = openUrl ?? defaultUrlOpener;
   final registrationRepository =
       registration ?? DemoRegistrationRepository(houses: houseRepository);
   final location = locationService ?? LocationCaptureService.device();
@@ -315,18 +314,73 @@ GoRouter createRouter({
         ],
       ),
 
-      // Delivery partner app (separate role; no citizen tabs).
-      _placeholder(AppRoutes.deliveryList, 'DeliveryList', routes: [
-        _placeholder('scan', 'ScanLabel'),
-        _placeholder('label', 'LabelRead'),
-        _placeholder('match', 'LabelMatch'),
-        _placeholder('no-match', 'NoMatch'),
-        _placeholder('history', 'History'),
-        _placeholder('house/:jobId', 'DeliveryHouse', routes: [
-          _placeholder('proof', 'Proof'),
-          _placeholder('failed', 'DeliveryFailed'),
-        ]),
-      ]),
+      // Delivery partner app (separate mode; no citizen tabs).
+      GoRoute(
+        path: AppRoutes.deliveryList,
+        name: 'DeliveryList',
+        builder: (context, state) => DeliveryListScreen(delivery: deliveryRepository),
+        routes: [
+          GoRoute(
+            path: 'scan',
+            name: 'ScanLabel',
+            builder: (context, state) => ScanLabelScreen(delivery: deliveryRepository),
+          ),
+          GoRoute(
+            path: 'label',
+            name: 'LabelRead',
+            builder: (context, state) => LabelReadScreen(delivery: deliveryRepository),
+          ),
+          GoRoute(
+            path: 'match',
+            name: 'LabelMatch',
+            builder: (context, state) => LabelMatchScreen(delivery: deliveryRepository),
+          ),
+          GoRoute(
+            path: 'no-match',
+            name: 'NoMatch',
+            builder: (context, state) => NoMatchScreen(delivery: deliveryRepository),
+          ),
+          GoRoute(
+            path: 'history',
+            name: 'History',
+            builder: (context, state) => HistoryScreen(delivery: deliveryRepository),
+          ),
+          GoRoute(
+            path: 'offline',
+            name: 'Offline',
+            builder: (context, state) => OfflineScreen(delivery: deliveryRepository),
+          ),
+          GoRoute(
+            path: 'house/:jobId',
+            name: 'DeliveryHouse',
+            builder: (context, state) => DeliveryHouseScreen(
+              jobId: state.pathParameters['jobId']!,
+              delivery: deliveryRepository,
+              household: householdRepository,
+              session: appSession,
+              openUrl: urlOpener,
+            ),
+            routes: [
+              GoRoute(
+                path: 'proof',
+                name: 'Proof',
+                builder: (context, state) => ProofScreen(
+                  jobId: state.pathParameters['jobId']!,
+                  delivery: deliveryRepository,
+                ),
+              ),
+              GoRoute(
+                path: 'failed',
+                name: 'DeliveryFailed',
+                builder: (context, state) => DeliveryFailedScreen(
+                  jobId: state.pathParameters['jobId']!,
+                  delivery: deliveryRepository,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
 
       if (includeDevRoutes)
         GoRoute(
