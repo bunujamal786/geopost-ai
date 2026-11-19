@@ -18,7 +18,7 @@ Main aim: a delivery partner finds the house quickly. The resident only (1) mark
 - Blur real home locations in screenshots shared in chat.
 
 ## Maps (owner decision 2026-11-19, updated)
-- **OSM + Nominatim is the main map** on every map screen: entrance pin (fixed centre pin, my-location, Nominatim search on submit, "Road name not on the map here" chip, optional Esri satellite), Navigate (entrance pin), Delivery house (partner + entrance, distance/ETA).
+- **OSM + Nominatim is the main map** on every map screen: entrance pin (r3 drag pin: a marker on the map that moves only by hold-and-drag, My location or a search result, never by zoom or pan; the switched-off Google picker is still a fixed centre pin; my-location, Nominatim search on submit, "Road name not on the map here" chip, optional Esri satellite), Navigate (entrance pin), Delivery house (partner + entrance, distance/ETA).
 - **Google Maps is built but switched off** (no key, no billing: the Google Cloud free trial needs a prepayment and all billing accounts are closed). It turns on only if a key is added to `mobile/.env` later. The code (`mobile/lib/maps/map_provider.dart`, Google picker, Places, Geocoding) is kept exactly as built.
 - If Google is ever turned on: one key with Maps SDK for Android, Places API (New) and Geocoding API; budget alert; key only in `mobile/.env`; build with `flutter run --dart-define-from-file=.env`; legal review of Google's terms first (30-day coordinate caching, no Google content on non-Google maps, no creating content from Google maps).
 - Esri satellite stays key-optional (`ESRI_API_KEY` in `mobile/.env`), shown only on the OSM picker.
