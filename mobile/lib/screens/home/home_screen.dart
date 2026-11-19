@@ -10,6 +10,7 @@ import '../../theme/geopost_text.dart';
 import '../../theme/geopost_tokens.dart';
 import '../../widgets/geopost_widgets.dart';
 import 'home_widgets.dart';
+import 'house_pin_animation.dart';
 
 /// One house per account in the pilot (owner decision, r4). When false,
 /// Home hides "Register another house"; the code and the route
@@ -199,16 +200,41 @@ class _HouseCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text('YOUR HOUSE', style: GeoText.eyebrow)),
-              house.reviewedByPilotTeam ? const VerifiedChip() : const PendingChip(),
+              Text('YOUR HOUSE', style: GeoText.eyebrow),
+              const SizedBox(width: 8),
+              // The badge may wrap on a small phone instead of overflowing.
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: house.reviewedByPilotTeam
+                      ? const VerifiedChip()
+                      : const PendingChip(),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 10),
-          Text(house.name, style: GeoText.title),
-          const SizedBox(height: 4),
-          Text(
-            house.shortAddress,
-            style: GeoText.bodyGrey.copyWith(fontSize: 14, height: 1.4),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(house.name, style: GeoText.title),
+                    const SizedBox(height: 4),
+                    Text(
+                      house.shortAddress,
+                      style: GeoText.bodyGrey.copyWith(fontSize: 14, height: 1.4),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              // Decorative; beside the text so it never covers the name or
+              // the badge, even on a small phone.
+              const HousePinAnimation(key: ValueKey('house-pin-animation')),
+            ],
           ),
           const SizedBox(height: 16),
           const DashedDivider(),
