@@ -40,7 +40,7 @@ void main() {
     expect(find.text('Only partners added by your hub can sign in.'), findsOneWidget);
 
     await tester.enterText(_field('98765 43210'), '9876544521');
-    await _tap(tester, find.text('Send code'));
+    await _tap(tester, find.text('Log in with OTP instead'));
     expect(find.text('Check your messages'), findsOneWidget);
     await tester.enterText(find.bySemanticsLabel('6-digit code'), '123456');
     await tester.pumpAndSettle();
@@ -69,13 +69,13 @@ void main() {
     expect(store.deliveryMode, isFalse);
   });
 
-  testWidgets('resident path: Continue -> Login -> OTP -> Consent', (tester) async {
+  testWidgets('resident path: Log in -> OTP -> Consent (no consent yet)', (tester) async {
     final session = AppSession(store: MemorySessionStore());
     await _open(tester, session);
-    await _tap(tester, find.widgetWithText(FilledButton, 'Continue with mobile number'));
-    expect(find.text('Enter your mobile number'), findsOneWidget);
+    await _tap(tester, find.widgetWithText(OutlinedButton, 'Log in'));
+    expect(find.text('WELCOME BACK'), findsOneWidget);
     await tester.enterText(_field('98765 43210'), '9876544521');
-    await _tap(tester, find.text('Send code'));
+    await _tap(tester, find.text('Log in with OTP instead'));
     await tester.enterText(find.bySemanticsLabel('6-digit code'), '123456');
     await tester.pumpAndSettle();
     expect(find.text('Your data, in plain words'), findsOneWidget);

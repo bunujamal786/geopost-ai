@@ -1,3 +1,5 @@
+import '../data/auth_repository.dart';
+
 /// Route paths for the citizen and delivery apps.
 ///
 /// Path parameters carry opaque demo IDs only. Never put names, phone
@@ -7,6 +9,16 @@ abstract final class AppRoutes {
   static const welcome = '/';
   static const login = '/login';
   static const otp = '/login/otp';
+
+  /// r8: "Create account" (mobile + Send code), then Otp, then details.
+  static const signup = '/signup';
+
+  /// r8: "Reset password" (mobile + Send code), then Otp, then new password.
+  static const resetPassword = '/login/reset';
+
+  /// Otp for a purpose; only the purpose word goes in the route.
+  static String otpFor(AuthPurpose purpose, {bool partner = false}) =>
+      '$otp?for=${purpose.name}${partner ? '&as=partner' : ''}';
   static const consent = '/consent';
 
   /// Home before the house is registered (HomeNew): no tab bar.
@@ -103,7 +115,9 @@ const _house = '/delivery/house/${AppRoutes.demoJobId}';
 /// empty state, Language and Report wrong; Part D Offline; Part E Admin).
 const List<ScreenSpec> appScreens = [
   ScreenSpec(name: 'Welcome', title: 'Welcome', path: AppRoutes.welcome, step: 5, links: ['Login']),
-  ScreenSpec(name: 'Login', title: 'Log in', path: AppRoutes.login, step: 3, links: ['Otp']),
+  ScreenSpec(name: 'Login', title: 'Log in', path: AppRoutes.login, step: 3, links: ['Otp', 'CreateAccount', 'ResetPassword']),
+  ScreenSpec(name: 'CreateAccount', title: 'Create account', path: AppRoutes.signup, step: 3, links: ['Otp']),
+  ScreenSpec(name: 'ResetPassword', title: 'Reset password', path: AppRoutes.resetPassword, step: 3, links: ['Otp']),
   ScreenSpec(name: 'Otp', title: 'Verify mobile', path: AppRoutes.otp, step: 3, links: ['Consent', 'Login']),
   ScreenSpec(name: 'Consent', title: 'Your data, in plain words', path: AppRoutes.consent, step: 5, links: ['HomeNew']),
   ScreenSpec(name: 'HomeNew', title: 'Register your home first', path: AppRoutes.homeNew, step: 5, links: ['RegGps']),

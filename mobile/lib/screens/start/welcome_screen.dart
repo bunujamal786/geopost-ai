@@ -11,7 +11,7 @@ import 'welcome_pictures.dart';
 
 /// Welcome, "3 steps" version (docs/design/screens/Welcome.dc.html), with the
 /// steps in the FLOW.md registration order (GPS -> pin -> details).
-/// One button, "Continue with mobile number", goes to Login (r7).
+/// r8: "Create account" (sign up) and "Log in", plus the partner link.
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key, required this.session});
 
@@ -52,10 +52,14 @@ class WelcomeScreen extends StatelessWidget {
               const WelcomePictures(),
               const Spacer(),
               const SizedBox(height: 12),
-              // r7 (owner, "standard sign-up"): one button; the code from
-              // Login signs in or creates the account.
+              // r8 (owner): standard Create account + Log in.
               PrimaryPillButton(
-                label: t.continueMobile,
+                label: t.createAccount,
+                onPressed: () => context.push(AppRoutes.signup),
+              ),
+              const SizedBox(height: 12),
+              OutlinePillButton(
+                label: t.logIn,
                 onPressed: () => context.push(AppRoutes.login),
               ),
               const SizedBox(height: 4),
@@ -218,7 +222,8 @@ class WelcomeStrings {
     required this.eyebrow,
     required this.title,
     required this.steps,
-    required this.continueMobile,
+    required this.createAccount,
+    required this.logIn,
     required this.partnerLink,
     required this.pilot,
   });
@@ -226,7 +231,8 @@ class WelcomeStrings {
   final String eyebrow;
   final String title;
   final List<(String, String)> steps;
-  final String continueMobile;
+  final String createAccount;
+  final String logIn;
   final String partnerLink;
   final String pilot;
 
@@ -241,7 +247,8 @@ class WelcomeStrings {
       ('Place the entrance pin', 'Move the map, pin the door'),
       ('Add house details', 'House name and landmark, get your ID'),
     ],
-    continueMobile: 'Continue with mobile number',
+    createAccount: 'Create account',
+    logIn: 'Log in',
     partnerLink: 'Delivery partner? Sign in here',
     pilot: 'Pilot area · Mongam, Manjeri, Malappuram',
   );
@@ -254,8 +261,9 @@ class WelcomeStrings {
       ('പ്രവേശന പിൻ വെക്കൂ', 'ഭൂപടം നീക്കി വാതിലിൽ പിൻ വെക്കൂ'),
       ('വീടിന്റെ വിവരങ്ങൾ ചേർക്കൂ', 'വീട്ടുപേരും ലാൻഡ്മാർക്കും നൽകി ഐഡി നേടൂ'),
     ],
-    // DRAFT, needs a native speaker's review.
-    continueMobile: 'മൊബൈൽ നമ്പർ ഉപയോഗിച്ച് തുടരൂ',
+    // DRAFTS, need a native speaker's review.
+    createAccount: 'അക്കൗണ്ട് ഉണ്ടാക്കൂ',
+    logIn: 'ലോഗിൻ ചെയ്യൂ',
     partnerLink: 'ഡെലിവറി പാർട്ണർ? ഇവിടെ സൈൻ ഇൻ ചെയ്യൂ',
     pilot: 'പൈലറ്റ് പ്രദേശം · മോങ്ങം, മഞ്ചേരി, മലപ്പുറം',
   );

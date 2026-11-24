@@ -109,17 +109,16 @@ void main() {
       expect(appBuildLabel, startsWith('full-structure · '));
     });
 
-    testWidgets('one button "Continue with mobile number" goes to Login (r7)', (tester) async {
+    testWidgets('r8: "Create account" and "Log in" buttons plus the partner link', (tester) async {
       _phoneView(tester);
       await _open(tester, AppRoutes.welcome);
-      expect(find.byType(FilledButton), findsOneWidget);
-      expect(find.byType(OutlinedButton), findsNothing);
-      expect(find.text('Register your home'), findsNothing);
-      expect(find.text('Log in'), findsNothing);
+      expect(find.widgetWithText(FilledButton, 'Create account'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Log in'), findsOneWidget);
+      expect(find.text('Continue with mobile number'), findsNothing);
       expect(find.text('Delivery partner? Sign in here'), findsOneWidget);
-      await _tapVisible(tester, find.text('Continue with mobile number'));
+      await _tapVisible(tester, find.text('Create account'));
       await tester.pumpAndSettle();
-      expect(find.text(LoginScreen.residentTitle), findsOneWidget);
+      expect(find.text(SendCodeScreen.titleFor(AuthPurpose.signup)), findsOneWidget);
     });
 
     testWidgets('EN | Malayalam switch changes the Welcome text', (tester) async {
@@ -134,12 +133,12 @@ void main() {
       expect(find.text('Find your home. Show your door.'), findsOneWidget);
     });
 
-    testWidgets('Continue opens Login and back returns', (tester) async {
+    testWidgets('Log in opens Login and back returns', (tester) async {
       _phoneView(tester);
       await _open(tester, AppRoutes.welcome);
-      await _tapVisible(tester, find.text('Continue with mobile number'));
+      await _tapVisible(tester, find.widgetWithText(OutlinedButton, 'Log in'));
       await tester.pumpAndSettle();
-      expect(find.text(LoginScreen.residentTitle), findsOneWidget);
+      expect(find.text(LoginScreen.residentEyebrow), findsOneWidget);
       // Login has no on-screen back button in the design: use system back.
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -155,85 +154,6 @@ void main() {
       expect(find.text(DemoCopy.signInNotice), findsOneWidget);
     });
 
-    testWidgets('resident title and line (r7)', (tester) async {
-      _phoneView(tester);
-      await _open(tester, AppRoutes.login);
-      expect(find.text('Enter your mobile number'), findsOneWidget);
-      expect(
-        find.text("We'll send a 6-digit code. New here? The same code creates your account."),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('partner title and line (r7)', (tester) async {
-      _phoneView(tester);
-      await _open(tester, '${AppRoutes.login}?as=partner');
-      expect(find.text('Delivery partner sign in'), findsOneWidget);
-      expect(find.text('Only partners added by your hub can sign in.'), findsOneWidget);
-    });
-
-    for (final partner in [false, true]) {
-      final where = partner ? '${AppRoutes.login}?as=partner' : AppRoutes.login;
-      final mode = partner ? 'partner' : 'resident';
-
-      testWidgets('$mode: no password, only the mobile number and "Send code"', (tester) async {
-        _phoneView(tester);
-        await _open(tester, where);
-        expect(find.byType(TextFormField), findsOneWidget);
-        expect(find.text('Password'), findsNothing);
-        expect(find.text('Enter your password'), findsNothing);
-        expect(find.text('Forgot password?'), findsNothing);
-        expect(find.text('Log in with a one-time code'), findsNothing);
-        expect(find.text('Log in'), findsNothing);
-        expect(find.byType(FilledButton), findsOneWidget);
-        expect(find.widgetWithText(FilledButton, 'Send code'), findsOneWidget);
-        for (final e in tester.widgetList<EditableText>(find.byType(EditableText))) {
-          expect(e.obscureText, isFalse);
-          expect(e.autofillHints, isNot(contains(AutofillHints.password)));
-        }
-      });
-
-      testWidgets('$mode: "Send code" opens Otp', (tester) async {
-        _phoneView(tester);
-        await _open(tester, where);
-        await tester.enterText(_field('98765 43210'), '9876544521');
-        await _tapVisible(tester, find.text('Send code'));
-        await tester.pumpAndSettle();
-        expect(find.text('Check your messages'), findsOneWidget);
-      });
-
-      testWidgets('$mode: invalid mobile shows the error and stays on Login', (tester) async {
-        _phoneView(tester);
-        await _open(tester, where);
-        await tester.enterText(_field('98765 43210'), '12345');
-        await _tapVisible(tester, find.text('Send code'));
-        await tester.pumpAndSettle();
-        expect(find.text('Enter a valid 10-digit Indian mobile number.'), findsOneWidget);
-        expect(find.text('Check your messages'), findsNothing);
-        expect(find.text('Send code'), findsOneWidget);
-      });
-    }
-
-    testWidgets('empty form on first open shows no errors; empty Send shows one', (tester) async {
-      _phoneView(tester);
-      await _open(tester, AppRoutes.login);
-      expect(find.text('Enter your mobile number.'), findsNothing);
-      await _tapVisible(tester, find.text('Send code'));
-      await tester.pumpAndSettle();
-      expect(find.text('Enter your mobile number.'), findsOneWidget);
-      await tester.enterText(_field('98765 43210'), '9876544521');
-      await tester.pump();
-      expect(find.text('Enter your mobile number.'), findsNothing, reason: 'clears once fixed');
-    });
-
-    testWidgets('keyboard Done sends the code', (tester) async {
-      _phoneView(tester);
-      await _open(tester, AppRoutes.login);
-      await tester.enterText(_field('98765 43210'), '9876544521');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pumpAndSettle();
-      expect(find.text('Check your messages'), findsOneWidget);
-    });
   });
 
   group('Otp', () {
@@ -241,7 +161,7 @@ void main() {
       _phoneView(tester);
       await _open(tester, AppRoutes.login);
       await tester.enterText(_field('98765 43210'), '9876544521');
-      await _tapVisible(tester, find.text('Send code'));
+      await _tapVisible(tester, find.text('Log in with OTP instead'));
       await tester.pumpAndSettle();
     }
 
@@ -290,13 +210,13 @@ void main() {
       await openFromLogin(tester);
       await tester.tap(find.bySemanticsLabel('Back to log in'));
       await tester.pumpAndSettle();
-      expect(find.text(LoginScreen.residentTitle), findsOneWidget);
+      expect(find.text(LoginScreen.residentEyebrow), findsOneWidget);
 
-      await _tapVisible(tester, find.text('Send code'));
+      await _tapVisible(tester, find.text('Log in with OTP instead'));
       await tester.pumpAndSettle();
       await _tapVisible(tester, find.text('Change number'));
       await tester.pumpAndSettle();
-      expect(find.text(LoginScreen.residentTitle), findsOneWidget);
+      expect(find.text(LoginScreen.residentEyebrow), findsOneWidget);
     });
   });
 

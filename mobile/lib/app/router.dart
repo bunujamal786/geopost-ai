@@ -164,9 +164,24 @@ GoRouter createRouter({
               auth: authRepository,
               session: appSession,
               partner: state.uri.queryParameters['as'] == 'partner',
+              purpose: AuthPurpose.parse(state.uri.queryParameters['for']),
+            ),
+          ),
+          GoRoute(
+            path: 'reset',
+            name: 'ResetPassword',
+            builder: (context, state) => SendCodeScreen(
+              auth: authRepository,
+              purpose: AuthPurpose.reset,
+              partner: state.uri.queryParameters['as'] == 'partner',
             ),
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.signup,
+        name: 'CreateAccount',
+        builder: (context, state) => SendCodeScreen(auth: authRepository, purpose: AuthPurpose.signup),
       ),
       GoRoute(
         path: AppRoutes.consent,

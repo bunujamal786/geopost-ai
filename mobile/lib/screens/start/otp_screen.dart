@@ -11,6 +11,7 @@ import '../../data/demo_data.dart';
 import '../../theme/geopost_text.dart';
 import '../../theme/geopost_tokens.dart';
 import '../../widgets/geopost_widgets.dart';
+import 'login_screen.dart' show goAfterSignIn;
 
 /// One-time code (docs/design/screens/Otp.dc.html). UI only: verification
 /// goes through [AuthRepository], the in-memory demo until Stage 6.
@@ -20,6 +21,7 @@ class OtpScreen extends StatefulWidget {
     required this.auth,
     this.session,
     this.partner = false,
+    this.purpose = AuthPurpose.login,
     this.resendSeconds = 60,
   });
 
@@ -30,6 +32,9 @@ class OtpScreen extends StatefulWidget {
 
   /// Delivery partner: after the code, go straight to DeliveryList.
   final bool partner;
+
+  /// What the code is for (r8): log in, sign up, reset or partner set-up.
+  final AuthPurpose purpose;
   final int resendSeconds;
 
   static const codeLength = 6;
@@ -97,17 +102,23 @@ class _OtpScreenState extends State<OtpScreen> {
     try {
       await widget.auth.verifyOtp(_code.text);
       if (!mounted) return;
-      if (widget.partner) {
-        widget.session?.startDeliveryPartner();
-        context.go(AppRoutes.deliveryList);
-      } else {
-        // FLOW.md: Otp -> Consent -> HomeNew.
-        context.go(AppRoutes.consent);
-      }
+      _next();
     } on AuthException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// After a correct code (r8).
+  void _next() {
+    final session = widget.session ?? AppSession();
+    switch (widget.purpose) {
+      case AuthPurpose.signup:
+        // New account: consent before the first Home (FLOW.md).
+        context.go(AppRoutes.consent);
+      case AuthPurpose.login || AuthPurpose.reset || AuthPurpose.setup:
+        goAfterSignIn(context, session, partner: widget.partner);
     }
   }
 

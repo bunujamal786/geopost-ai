@@ -9,6 +9,11 @@ abstract interface class AuthRepository {
   /// "+91 98•••• 4521", or null if none. The full number is never exposed.
   String? get pendingMaskedMobile;
 
+  /// Log in with mobile + password (r8). Throws [AuthException] with
+  /// [AuthCopy.wrongLogin] on failure (never says which part was wrong).
+  /// The password is never logged, stored or put in a route.
+  Future<void> signInWithPassword({required String mobile, required String password});
+
   /// Requests a one-time code for [mobile] (10 digits, no country code).
   Future<void> requestOtp(String mobile);
 
@@ -16,6 +21,30 @@ abstract interface class AuthRepository {
   Future<void> verifyOtp(String code);
 
   Future<void> signOut();
+}
+
+/// Why a one-time code is sent (r8). Only this word goes in the route
+/// (`?for=`), never the number or a password.
+enum AuthPurpose {
+  /// Log in with OTP instead of the password.
+  login,
+
+  /// New account: code, then "Create your account".
+  signup,
+
+  /// Forgot password: code, then "Set a new password".
+  reset,
+
+  /// First-time delivery partner: code, then "Set your password".
+  setup;
+
+  static AuthPurpose parse(String? value) =>
+      AuthPurpose.values.firstWhere((p) => p.name == value, orElse: () => AuthPurpose.login);
+}
+
+abstract final class AuthCopy {
+  static const wrongLogin = 'Wrong mobile number or password.';
+  static const enterPassword = 'Enter your password.';
 }
 
 class AuthException implements Exception {
