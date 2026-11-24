@@ -146,155 +146,160 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return ScreenScaffold(
       fillViewport: true,
-      body: Form(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: 28),
-            Text(
-              widget.partner ? 'DELIVERY PARTNER' : 'LOG IN',
-              style: GeoText.eyebrow,
-            ),
-            const SizedBox(height: 8),
-            Semantics(
-              header: true,
-              child: Text(
-                widget.partner ? 'Delivery partner sign in' : 'Welcome home',
-                style: GeoText.display.copyWith(
-                  fontSize: widget.partner ? 40 : 46,
-                  height: 1.05,
+      // The resident's or partner's own sign-in: the phone may offer its
+      // saved number. The app never asks Android to save new autofill data.
+      body: AutofillGroup(
+        onDisposeAction: AutofillContextAction.cancel,
+        child: Form(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 28),
+              Text(
+                widget.partner ? 'DELIVERY PARTNER' : 'LOG IN',
+                style: GeoText.eyebrow,
+              ),
+              const SizedBox(height: 8),
+              Semantics(
+                header: true,
+                child: Text(
+                  widget.partner ? 'Delivery partner sign in' : 'Welcome home',
+                  style: GeoText.display.copyWith(
+                    fontSize: widget.partner ? 40 : 46,
+                    height: 1.05,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              widget.partner
-                  ? 'Use the mobile number your delivery company registered for you.'
-                  : 'Use the mobile number you registered your house with.',
-              style: GeoText.bodyGrey.copyWith(height: 1.45),
-            ),
-            if (widget.auth.isDemo) ...[
-              const SizedBox(height: 20),
-              const DemoNotice(
-                title: 'Demo sign-in',
-                text: DemoCopy.signInNotice,
+              const SizedBox(height: 10),
+              Text(
+                widget.partner
+                    ? 'Use the mobile number your delivery company registered for you.'
+                    : 'Use the mobile number you registered your house with.',
+                style: GeoText.bodyGrey.copyWith(height: 1.45),
+              ),
+              if (widget.auth.isDemo) ...[
+                const SizedBox(height: 20),
+                const DemoNotice(
+                  title: 'Demo sign-in',
+                  text: DemoCopy.signInNotice,
+                ),
+              ],
+              const SizedBox(height: 24),
+              _FieldLabel('Mobile number'),
+              const SizedBox(height: 8),
+              MobileNumberField(
+                fieldKey: _mobileField.key,
+                focusNode: _mobileField.focusNode,
+                autovalidateMode: _mobileField.mode,
+                onChanged: (_) => _mobileField.markTyped(),
+                controller: _mobile,
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: 16),
+              _FieldLabel('Password'),
+              const SizedBox(height: 8),
+              TextFormField(
+                key: _passwordField.key,
+                focusNode: _passwordField.focusNode,
+                autovalidateMode: _passwordField.mode,
+                onChanged: (_) => _passwordField.markTyped(),
+                controller: _password,
+                obscureText: !_showPassword,
+                autofillHints: const [AutofillHints.password],
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _logIn(),
+                style: GeoText.input,
+                decoration: InputDecoration(
+                  hintText: 'Enter your password',
+                  contentPadding: const EdgeInsets.fromLTRB(16, 17, 8, 17),
+                  suffixIcon: Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Semantics(
+                      button: true,
+                      label: _showPassword ? 'Hide password' : 'Show password',
+                      excludeSemantics: true,
+                      child: TextButton(
+                        onPressed: () =>
+                            setState(() => _showPassword = !_showPassword),
+                        style: TextButton.styleFrom(
+                          foregroundColor: GeoColors.grey,
+                        ),
+                        child: Text(_showPassword ? 'Hide' : 'Show'),
+                      ),
+                    ),
+                  ),
+                ),
+                validator: (value) => (value == null || value.isEmpty)
+                    ? 'Enter your password.'
+                    : null,
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () =>
+                      _message('Password reset: ${DemoCopy.unavailable}'),
+                  style: TextButton.styleFrom(foregroundColor: GeoColors.grey),
+                  child: const Text(
+                    'Forgot password?',
+                    style: TextStyle(
+                      decoration: TextDecoration.underline,
+                      decorationColor: GeoColors.grey,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              PrimaryPillButton(
+                label: 'Log in',
+                loading: _busy,
+                onPressed: _logIn,
+              ),
+              const SizedBox(height: 12),
+              OutlinePillButton(
+                label: 'Log in with a one-time code',
+                icon: Icons.smartphone_outlined,
+                onPressed: _busy ? null : _logInWithCode,
+              ),
+              const Spacer(),
+              const SizedBox(height: 24),
+              // Residents only: partners do not register a house.
+              if (!widget.partner)
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      'New to GEOPOST?',
+                      style: GeoText.body.copyWith(
+                        fontSize: 14,
+                        color: GeoColors.grey,
+                      ),
+                    ),
+                    TextButton(
+                      // New residents verify their mobile first (FLOW.md:
+                      // Login -> Otp -> Consent -> HomeNew -> registration).
+                      onPressed: _busy ? null : _logInWithCode,
+                      child: Text(
+                        'Register your home',
+                        style: GeoText.label
+                            .withWeight(FontWeight.w600)
+                            .copyWith(
+                              fontSize: 14,
+                              decoration: TextDecoration.underline,
+                            ),
+                      ),
+                    ),
+                  ],
+                ),
+              const SizedBox(height: 4),
+              const Center(
+                child: LockNote(
+                  'Your house location is never shown to anyone without your '
+                  'permission.',
+                ),
               ),
             ],
-            const SizedBox(height: 24),
-            _FieldLabel('Mobile number'),
-            const SizedBox(height: 8),
-            MobileNumberField(
-              fieldKey: _mobileField.key,
-              focusNode: _mobileField.focusNode,
-              autovalidateMode: _mobileField.mode,
-              onChanged: (_) => _mobileField.markTyped(),
-              controller: _mobile,
-              textInputAction: TextInputAction.next,
-            ),
-            const SizedBox(height: 16),
-            _FieldLabel('Password'),
-            const SizedBox(height: 8),
-            TextFormField(
-              key: _passwordField.key,
-              focusNode: _passwordField.focusNode,
-              autovalidateMode: _passwordField.mode,
-              onChanged: (_) => _passwordField.markTyped(),
-              controller: _password,
-              obscureText: !_showPassword,
-              autofillHints: const [AutofillHints.password],
-              textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) => _logIn(),
-              style: GeoText.input,
-              decoration: InputDecoration(
-                hintText: 'Enter your password',
-                contentPadding: const EdgeInsets.fromLTRB(16, 17, 8, 17),
-                suffixIcon: Padding(
-                  padding: const EdgeInsets.only(right: 4),
-                  child: Semantics(
-                    button: true,
-                    label: _showPassword ? 'Hide password' : 'Show password',
-                    excludeSemantics: true,
-                    child: TextButton(
-                      onPressed: () =>
-                          setState(() => _showPassword = !_showPassword),
-                      style: TextButton.styleFrom(
-                        foregroundColor: GeoColors.grey,
-                      ),
-                      child: Text(_showPassword ? 'Hide' : 'Show'),
-                    ),
-                  ),
-                ),
-              ),
-              validator: (value) => (value == null || value.isEmpty)
-                  ? 'Enter your password.'
-                  : null,
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () =>
-                    _message('Password reset: ${DemoCopy.unavailable}'),
-                style: TextButton.styleFrom(foregroundColor: GeoColors.grey),
-                child: const Text(
-                  'Forgot password?',
-                  style: TextStyle(
-                    decoration: TextDecoration.underline,
-                    decorationColor: GeoColors.grey,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            PrimaryPillButton(
-              label: 'Log in',
-              loading: _busy,
-              onPressed: _logIn,
-            ),
-            const SizedBox(height: 12),
-            OutlinePillButton(
-              label: 'Log in with a one-time code',
-              icon: Icons.smartphone_outlined,
-              onPressed: _busy ? null : _logInWithCode,
-            ),
-            const Spacer(),
-            const SizedBox(height: 24),
-            // Residents only: partners do not register a house.
-            if (!widget.partner)
-              Wrap(
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    'New to GEOPOST?',
-                    style: GeoText.body.copyWith(
-                      fontSize: 14,
-                      color: GeoColors.grey,
-                    ),
-                  ),
-                  TextButton(
-                    // New residents verify their mobile first (FLOW.md:
-                    // Login -> Otp -> Consent -> HomeNew -> registration).
-                    onPressed: _busy ? null : _logInWithCode,
-                    child: Text(
-                      'Register your home',
-                      style: GeoText.label
-                          .withWeight(FontWeight.w600)
-                          .copyWith(
-                            fontSize: 14,
-                            decoration: TextDecoration.underline,
-                          ),
-                    ),
-                  ),
-                ],
-              ),
-            const SizedBox(height: 4),
-            const Center(
-              child: LockNote(
-                'Your house location is never shown to anyone without your '
-                'permission.',
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

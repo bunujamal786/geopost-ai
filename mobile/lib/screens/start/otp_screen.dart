@@ -75,9 +75,7 @@ class _OtpScreenState extends State<OtpScreen> {
   void _resend() {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(content: Text('Demo: no code was sent.')),
-      );
+      ..showSnackBar(const SnackBar(content: Text('Demo: no code was sent.')));
     setState(_startCountdown);
   }
 
@@ -206,7 +204,9 @@ class _OtpScreenState extends State<OtpScreen> {
           ),
           const SizedBox(height: 16),
           const Center(
-            child: LockNote('GEOPOST never asks for this code by call or chat.'),
+            child: LockNote(
+              'GEOPOST never asks for this code by call or chat.',
+            ),
           ),
         ],
       ),
@@ -234,81 +234,86 @@ class _CodeBoxes extends StatelessWidget {
     final code = controller.text;
     final errorColor = Theme.of(context).colorScheme.error;
 
-    return Stack(
-      children: [
-        ExcludeSemantics(
-          child: GestureDetector(
-            onTap: focusNode.requestFocus,
-            child: Row(
-              children: [
-                for (var i = 0; i < OtpScreen.codeLength; i++) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(
-                    child: Container(
-                      height: 60,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: GeoColors.card,
-                        borderRadius: BorderRadius.circular(GeoRadii.field),
-                        border: Border.all(
-                          color: hasError
-                              ? errorColor
-                              : focusNode.hasFocus &&
+    // AutofillGroup so the phone can offer the SMS code above the keyboard.
+    return AutofillGroup(
+      onDisposeAction: AutofillContextAction.cancel,
+      child: Stack(
+        children: [
+          ExcludeSemantics(
+            child: GestureDetector(
+              onTap: focusNode.requestFocus,
+              child: Row(
+                children: [
+                  for (var i = 0; i < OtpScreen.codeLength; i++) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(
+                      child: Container(
+                        height: 60,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: GeoColors.card,
+                          borderRadius: BorderRadius.circular(GeoRadii.field),
+                          border: Border.all(
+                            color: hasError
+                                ? errorColor
+                                : focusNode.hasFocus &&
+                                      i == code.length.clamp(0, 5)
+                                ? GeoColors.ink
+                                : GeoColors.stone,
+                            width:
+                                focusNode.hasFocus &&
                                     i == code.length.clamp(0, 5)
-                              ? GeoColors.ink
-                              : GeoColors.stone,
-                          width: focusNode.hasFocus &&
-                                  i == code.length.clamp(0, 5)
-                              ? 1.5
-                              : 1,
+                                ? 1.5
+                                : 1,
+                          ),
                         ),
-                      ),
-                      child: FittedBox(
-                        child: Text(
-                          i < code.length ? code[i] : '',
-                          style: GeoText.input
-                              .withWeight(FontWeight.w500)
-                              .copyWith(fontSize: 24),
+                        child: FittedBox(
+                          child: Text(
+                            i < code.length ? code[i] : '',
+                            style: GeoText.input
+                                .withWeight(FontWeight.w500)
+                                .copyWith(fontSize: 24),
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
-            ),
-          ),
-        ),
-        // The real input: invisible, covering the boxes.
-        Positioned.fill(
-          child: Opacity(
-            opacity: 0,
-            // Keep the field visible to screen readers ("6-digit code").
-            alwaysIncludeSemantics: true,
-            child: TextField(
-              controller: controller,
-              focusNode: focusNode,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              autofillHints: const [AutofillHints.oneTimeCode],
-              showCursor: false,
-              enableInteractiveSelection: false,
-              maxLength: OtpScreen.codeLength,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              onChanged: (value) {
-                if (value.length == OtpScreen.codeLength) onCompleted();
-              },
-              decoration: const InputDecoration(
-                labelText: '6-digit code',
-                counterText: '',
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
               ),
             ),
           ),
-        ),
-      ],
+          // The real input: invisible, covering the boxes.
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0,
+              // Keep the field visible to screen readers ("6-digit code").
+              alwaysIncludeSemantics: true,
+              child: TextField(
+                controller: controller,
+                focusNode: focusNode,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                autofillHints: const [AutofillHints.oneTimeCode],
+                showCursor: false,
+                enableInteractiveSelection: false,
+                maxLength: OtpScreen.codeLength,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                onChanged: (value) {
+                  if (value.length == OtpScreen.codeLength) onCompleted();
+                },
+                decoration: const InputDecoration(
+                  labelText: '6-digit code',
+                  counterText: '',
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

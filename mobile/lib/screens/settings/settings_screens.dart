@@ -321,7 +321,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       onBack: () => context.pop(),
       backLabel: 'Back to Settings',
       fillViewport: true,
-      body: Form(
+      // The resident's own name: the phone may offer it. Nothing is saved
+      // to the phone's autofill.
+      body: AutofillGroup(
+        onDisposeAction: AutofillContextAction.cancel,
+        child: Form(
         key: _form,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -338,6 +342,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             TextFormField(
               key: const ValueKey('profile-name'),
               controller: _name,
+              autofillHints: const [AutofillHints.name],
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.done,
               onFieldSubmitted: (_) => _save(),
@@ -374,6 +379,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             PrimaryPillButton(label: 'Save', onPressed: _save),
           ],
         ),
+      ),
       ),
     );
   }
