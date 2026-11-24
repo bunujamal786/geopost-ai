@@ -230,6 +230,14 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - **Results:** `flutter test` 433/433 PASS; `flutter analyze` only the 2 pre-existing infos. **NOT TESTED on the S23.**
 - Build label `full-structure · 2026-11-24 · r6`. `docs/tasks/B1_BACKEND_FOUNDATION.md` left untracked on purpose.
 
+## Round r7 — owner feedback before the backend (2026-11-24, branch `full-structure`, local commits, not pushed)
+
+- **Task:** `docs/tasks/R7_OWNER_FEEDBACK.md` (owner decisions 2026-11-24; the task wins over FLOW.md, FLOW.md updated). Frontend only, demo data, no new packages (fake HTTP via `package:http/testing.dart`, part of `http`).
+- **Built:** one-time-code-only sign-in (Login: mobile + "Send code"; `signInWithPassword` removed); Welcome "Continue with mobile number" (owner addition); Photon typing suggestions on the entrance pin (`lib/maps/photon_client.dart`); About your house with four required fields, touched-only hints and an optional gate photo (shared `SessionPhotos`); Home "Gate photo & landmarks" row and "Add gate photo"; masked "Call resident" demo (`CallService`, `DemoCallService`, `AppSession.callsAllowed`, `DeliveryJob.residentAllowsCalls`, `AccessEventKind.callRequested`).
+- **Confirmed decisions (2026-11-24):** no password login; delivery partners never see the resident's full number and the app never opens the dialer with it; real calls via a server-side masked-calling service later (provider and cost decided by the owner); public Photon for development and the small pilot only.
+- **Results:** `flutter test` 465/465 PASS; `flutter analyze` only the 2 pre-existing infos. **NOT TESTED on the S23.**
+- Build label `full-structure · 2026-11-24 · r7`. `docs/tasks/B1_BACKEND_FOUNDATION.md` left untracked on purpose.
+
 ## Development roadmap (Stages 1–10)
 
 | Stage | Scope | Status |
@@ -273,6 +281,7 @@ Stages 1–3 are complete. Stage 4's client implementation and automated tests a
 - Backend `/api/v1/geocoding/reverse` (e.g. OSM Nominatim, 1 req/s, cached) so RegAddress can pre-fill road/area/PIN; until then fields arrive empty.
 - Malayalam: only Welcome is translated (draft, needs native review).
 - Matcher weights to tune on >= 50 real labels; on-device text reading (ML Kit Latin; Tesseract for Malayalam) after backend B4 (owner decision 2026-11-23).
+- LATER (r7): self-host Photon with the backend; choose a masked-calling provider for "Call resident" (owner decides provider and cost).
 - LATER (owner decision 2026-11-23, not in r6): suggest a resident's address from server data only for the resident's own OTP-verified number, never by name, address text only (the resident still places the pin), only after backend B3 and a DPDP legal check.
 - Real-device inside/outside GPS and permission field testing for Stage 4.
 - No Android Gradle project change was needed for the diagnosed permission issue. If a future build runs in a restricted environment, ensure the Flutter pub cache and required Flutter/Kotlin tool caches are accessible; keep analytics suppressed when telemetry-file access is restricted. Do not change the wrapper/AGP/JDK configuration without new evidence, review, and backups.
