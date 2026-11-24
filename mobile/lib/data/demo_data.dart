@@ -19,8 +19,8 @@ import 'house_repository.dart';
 import 'household_repository.dart';
 import 'registration_repository.dart';
 
-/// Demo sign-in. Accepts any valid-format mobile number, any non-empty
-/// password and any 6-digit code. No account is checked and no SMS is sent.
+/// Demo sign-in (one-time code only, r7). Accepts any valid-format mobile
+/// number and any 6-digit code. No account is checked and no SMS is sent.
 /// State is in memory only and is lost when the app closes.
 class DemoAuthRepository implements AuthRepository {
   String? _pendingMobile;
@@ -34,16 +34,6 @@ class DemoAuthRepository implements AuthRepository {
   @override
   String? get pendingMaskedMobile =>
       _pendingMobile == null ? null : maskIndianMobile(_pendingMobile!);
-
-  @override
-  Future<void> signInWithPassword({
-    required String mobile,
-    required String password,
-  }) async {
-    _checkMobile(mobile);
-    if (password.isEmpty) throw const AuthException('Enter your password.');
-    _signedIn = true;
-  }
 
   @override
   Future<void> requestOtp(String mobile) async {
@@ -76,7 +66,7 @@ class DemoAuthRepository implements AuthRepository {
 abstract final class DemoCopy {
   static const signInNotice =
       'No account is checked and no code is sent. '
-      'Any valid mobile number, any password and any 6 digits will work.';
+      'Any valid mobile number and any 6 digits will work.';
   static const unavailable = 'Not available in the demo.';
   static const shareNotCreated =
       'Demo: no link was created. Secure sharing needs the backend.';

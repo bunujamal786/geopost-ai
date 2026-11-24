@@ -11,7 +11,7 @@ import 'welcome_pictures.dart';
 
 /// Welcome, "3 steps" version (docs/design/screens/Welcome.dc.html), with the
 /// steps in the FLOW.md registration order (GPS -> pin -> details).
-/// Both buttons go to Login (FLOW.md).
+/// One button, "Continue with mobile number", goes to Login (r7).
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key, required this.session});
 
@@ -34,7 +34,10 @@ class WelcomeScreen extends StatelessWidget {
               const SizedBox(height: 10),
               Semantics(
                 header: true,
-                child: Text(t.title, style: GeoText.display.copyWith(fontSize: 40)),
+                child: Text(
+                  t.title,
+                  style: GeoText.display.copyWith(fontSize: 40),
+                ),
               ),
               const SizedBox(height: 18),
               for (var i = 0; i < t.steps.length; i++) ...[
@@ -49,19 +52,17 @@ class WelcomeScreen extends StatelessWidget {
               const WelcomePictures(),
               const Spacer(),
               const SizedBox(height: 12),
+              // r7 (owner, "standard sign-up"): one button; the code from
+              // Login signs in or creates the account.
               PrimaryPillButton(
-                label: t.register,
-                onPressed: () => context.push(AppRoutes.login),
-              ),
-              const SizedBox(height: 12),
-              OutlinePillButton(
-                label: t.logIn,
+                label: t.continueMobile,
                 onPressed: () => context.push(AppRoutes.login),
               ),
               const SizedBox(height: 4),
               Center(
                 child: TextButton(
-                  onPressed: () => context.push('${AppRoutes.login}?as=partner'),
+                  onPressed: () =>
+                      context.push('${AppRoutes.login}?as=partner'),
                   style: TextButton.styleFrom(
                     minimumSize: const Size(48, 48),
                     foregroundColor: GeoColors.text,
@@ -217,8 +218,7 @@ class WelcomeStrings {
     required this.eyebrow,
     required this.title,
     required this.steps,
-    required this.register,
-    required this.logIn,
+    required this.continueMobile,
     required this.partnerLink,
     required this.pilot,
   });
@@ -226,8 +226,7 @@ class WelcomeStrings {
   final String eyebrow;
   final String title;
   final List<(String, String)> steps;
-  final String register;
-  final String logIn;
+  final String continueMobile;
   final String partnerLink;
   final String pilot;
 
@@ -242,8 +241,7 @@ class WelcomeStrings {
       ('Place the entrance pin', 'Move the map, pin the door'),
       ('Add house details', 'House name and landmark, get your ID'),
     ],
-    register: 'Register your home',
-    logIn: 'Log in',
+    continueMobile: 'Continue with mobile number',
     partnerLink: 'Delivery partner? Sign in here',
     pilot: 'Pilot area · Mongam, Manjeri, Malappuram',
   );
@@ -256,8 +254,8 @@ class WelcomeStrings {
       ('പ്രവേശന പിൻ വെക്കൂ', 'ഭൂപടം നീക്കി വാതിലിൽ പിൻ വെക്കൂ'),
       ('വീടിന്റെ വിവരങ്ങൾ ചേർക്കൂ', 'വീട്ടുപേരും ലാൻഡ്മാർക്കും നൽകി ഐഡി നേടൂ'),
     ],
-    register: 'വീട് രജിസ്റ്റർ ചെയ്യൂ',
-    logIn: 'ലോഗിൻ',
+    // DRAFT, needs a native speaker's review.
+    continueMobile: 'മൊബൈൽ നമ്പർ ഉപയോഗിച്ച് തുടരൂ',
     partnerLink: 'ഡെലിവറി പാർട്ണർ? ഇവിടെ സൈൻ ഇൻ ചെയ്യൂ',
     pilot: 'പൈലറ്റ് പ്രദേശം · മോങ്ങം, മഞ്ചേരി, മലപ്പുറം',
   );

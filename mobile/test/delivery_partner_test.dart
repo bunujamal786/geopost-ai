@@ -37,10 +37,10 @@ void main() {
     await _tap(tester, find.text('Delivery partner? Sign in here'));
     expect(find.text('Delivery partner sign in'), findsOneWidget);
     expect(find.text('DELIVERY PARTNER'), findsOneWidget);
-    expect(find.text('New to GEOPOST?'), findsNothing, reason: 'residents only');
+    expect(find.text('Only partners added by your hub can sign in.'), findsOneWidget);
 
     await tester.enterText(_field('98765 43210'), '9876544521');
-    await _tap(tester, find.text('Log in with a one-time code'));
+    await _tap(tester, find.text('Send code'));
     expect(find.text('Check your messages'), findsOneWidget);
     await tester.enterText(find.bySemanticsLabel('6-digit code'), '123456');
     await tester.pumpAndSettle();
@@ -50,16 +50,6 @@ void main() {
     expect(find.text('Register your home first'), findsNothing);
     expect(session.deliveryMode, isTrue);
     expect(store.deliveryMode, isTrue, reason: 'remembered for the next start');
-  });
-
-  testWidgets('partner password sign-in also goes to DeliveryList', (tester) async {
-    final session = AppSession(store: MemorySessionStore());
-    await _open(tester, session, location: '${AppRoutes.login}?as=partner');
-    await tester.enterText(_field('98765 43210'), '9876544521');
-    await tester.enterText(_field('Enter your password'), 'anything');
-    await _tap(tester, find.widgetWithText(FilledButton, 'Log in'));
-    expect(find.text('Your deliveries'), findsOneWidget);
-    expect(session.deliveryMode, isTrue);
   });
 
   testWidgets('next app start in delivery mode opens DeliveryList', (tester) async {
@@ -79,14 +69,13 @@ void main() {
     expect(store.deliveryMode, isFalse);
   });
 
-  testWidgets('resident path unchanged: Register -> Login -> OTP -> Consent', (tester) async {
+  testWidgets('resident path: Continue -> Login -> OTP -> Consent', (tester) async {
     final session = AppSession(store: MemorySessionStore());
     await _open(tester, session);
-    await _tap(tester, find.widgetWithText(FilledButton, 'Register your home'));
-    expect(find.text('Welcome home'), findsOneWidget);
-    expect(find.text('New to GEOPOST?'), findsOneWidget);
+    await _tap(tester, find.widgetWithText(FilledButton, 'Continue with mobile number'));
+    expect(find.text('Enter your mobile number'), findsOneWidget);
     await tester.enterText(_field('98765 43210'), '9876544521');
-    await _tap(tester, find.text('Log in with a one-time code'));
+    await _tap(tester, find.text('Send code'));
     await tester.enterText(find.bySemanticsLabel('6-digit code'), '123456');
     await tester.pumpAndSettle();
     expect(find.text('Your data, in plain words'), findsOneWidget);

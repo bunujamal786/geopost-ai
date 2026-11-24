@@ -129,7 +129,7 @@ void main() {
         case 'AdminAudit':
           expect(find.text('Who looked at what'), findsOneWidget);
         case 'Login':
-          expect(find.text('Welcome home'), findsOneWidget);
+          expect(find.text('Enter your mobile number'), findsOneWidget);
         case 'Otp':
           expect(find.text('Check your messages'), findsOneWidget);
         case 'Home':

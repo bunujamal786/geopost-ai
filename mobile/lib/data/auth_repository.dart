@@ -9,11 +9,6 @@ abstract interface class AuthRepository {
   /// "+91 98•••• 4521", or null if none. The full number is never exposed.
   String? get pendingMaskedMobile;
 
-  Future<void> signInWithPassword({
-    required String mobile,
-    required String password,
-  });
-
   /// Requests a one-time code for [mobile] (10 digits, no country code).
   Future<void> requestOtp(String mobile);
 
