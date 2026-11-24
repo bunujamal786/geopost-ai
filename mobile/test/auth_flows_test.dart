@@ -5,6 +5,7 @@ import 'package:geopost_ai/app/routes.dart';
 import 'package:geopost_ai/app/session.dart';
 import 'package:geopost_ai/data/auth_repository.dart';
 import 'package:geopost_ai/screens/start/login_screen.dart';
+import 'package:geopost_ai/screens/start/password_screens.dart';
 import 'package:geopost_ai/theme/geopost_theme.dart';
 
 /// r8: standard sign-up and log-in with a password, OTP as an option.
@@ -134,6 +135,106 @@ void main() {
       final router = GoRouterLike.of(tester);
       expect(router.contains('Secret123'), isFalse);
       expect(router.contains('9876544521'), isFalse);
+    });
+  });
+
+  group('Create account (item 3)', () {
+    Future<_H> toDetails(WidgetTester tester, {AppSession? session}) async {
+      final h = _H(session: session ?? AppSession());
+      await h.open(tester, AppRoutes.welcome);
+      await _tap(tester, find.widgetWithText(FilledButton, 'Create account'));
+      expect(find.text('Create account'), findsWidgets);
+      await tester.enterText(_mobile, '9876544521');
+      await _tap(tester, find.widgetWithText(FilledButton, 'Send code'));
+      await _enterCode(tester);
+      expect(find.text(CreateAccountDetailsScreen.title), findsOneWidget);
+      return h;
+    }
+
+    Finder rulesDone() => find.descendant(
+      of: find.byKey(const ValueKey('password-checklist')),
+      matching: find.byIcon(Icons.check_circle),
+    );
+
+    bool createEnabled(WidgetTester tester) =>
+        tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Create account')).onPressed != null;
+
+    testWidgets('route order: Welcome -> mobile -> Otp -> Create your account -> Consent', (tester) async {
+      final h = await toDetails(tester);
+      await tester.enterText(find.byKey(const ValueKey('signup-name')), 'Meera Nair');
+      await tester.enterText(find.byKey(const ValueKey('new-password')), 'garden42');
+      await tester.enterText(find.byKey(const ValueKey('confirm-password')), 'garden42');
+      await tester.pump();
+      await _tap(tester, find.widgetWithText(FilledButton, 'Create account'));
+      expect(find.text('Your data, in plain words'), findsOneWidget);
+      expect(h.session.userName, 'Meera Nair');
+    });
+
+    testWidgets('fields and autofill hints', (tester) async {
+      await toDetails(tester);
+      final name = tester.widget<TextField>(find.byKey(const ValueKey('signup-name')));
+      expect(name.autofillHints, [AutofillHints.name]);
+      for (final key in ['new-password', 'confirm-password']) {
+        final e = tester.widget<EditableText>(
+          find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(EditableText)),
+        );
+        expect(e.autofillHints, [AutofillHints.newPassword]);
+        expect(e.obscureText, isTrue);
+      }
+    });
+
+    testWidgets('rules checklist updates live', (tester) async {
+      await toDetails(tester);
+      for (final rule in PasswordRules.check('')) {
+        expect(find.text(rule.$1), findsOneWidget);
+      }
+      expect(rulesDone(), findsNothing);
+      await tester.enterText(find.byKey(const ValueKey('new-password')), 'abc');
+      await tester.pump();
+      expect(rulesDone(), findsOneWidget, reason: 'a letter only');
+      await tester.enterText(find.byKey(const ValueKey('new-password')), 'abc1');
+      await tester.pump();
+      expect(rulesDone(), findsNWidgets(2));
+      await tester.enterText(find.byKey(const ValueKey('new-password')), 'abcdefg1');
+      await tester.pump();
+      expect(rulesDone(), findsNWidgets(3));
+    });
+
+    testWidgets('mismatch message; disabled until rules pass, passwords match and a name is given', (tester) async {
+      await toDetails(tester);
+      expect(createEnabled(tester), isFalse);
+      await tester.enterText(find.byKey(const ValueKey('signup-name')), 'Meera Nair');
+      await tester.enterText(find.byKey(const ValueKey('new-password')), 'garden42');
+      await tester.enterText(find.byKey(const ValueKey('confirm-password')), 'garden43');
+      await tester.pump();
+      expect(find.text(AuthCopy.mismatch), findsOneWidget);
+      expect(createEnabled(tester), isFalse);
+      await tester.enterText(find.byKey(const ValueKey('confirm-password')), 'garden42');
+      await tester.pump();
+      expect(find.text(AuthCopy.mismatch), findsNothing);
+      expect(createEnabled(tester), isTrue);
+      await tester.enterText(find.byKey(const ValueKey('new-password')), 'gardenxx');
+      await tester.enterText(find.byKey(const ValueKey('confirm-password')), 'gardenxx');
+      await tester.pump();
+      expect(createEnabled(tester), isFalse, reason: 'no number');
+    });
+
+    testWidgets('the name reaches Profile details', (tester) async {
+      final h = await toDetails(tester);
+      await tester.enterText(find.byKey(const ValueKey('signup-name')), 'Meera Nair');
+      await tester.enterText(find.byKey(const ValueKey('new-password')), 'garden42');
+      await tester.enterText(find.byKey(const ValueKey('confirm-password')), 'garden42');
+      await tester.pump();
+      await _tap(tester, find.widgetWithText(FilledButton, 'Create account'));
+      expect(h.session.userName, 'Meera Nair');
+      final router = createRouter(initialLocation: AppRoutes.accountProfile, session: h.session);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(theme: GeoTheme.light(), routerConfig: router));
+      await tester.pumpAndSettle();
+      final name = tester.widget<EditableText>(
+        find.descendant(of: find.byKey(const ValueKey('profile-name')), matching: find.byType(EditableText)),
+      );
+      expect(name.controller.text, 'Meera Nair');
     });
   });
 

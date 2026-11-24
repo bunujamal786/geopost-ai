@@ -20,6 +20,11 @@ abstract interface class AuthRepository {
   /// Verifies a 6-digit code for the pending number.
   Future<void> verifyOtp(String code);
 
+  /// After a sign-up code: creates the account with a name and a password
+  /// that meets [PasswordRules]. The password is never logged or stored by
+  /// the app (the server will keep only a hash).
+  Future<void> createAccount({required String name, required String password});
+
   Future<void> signOut();
 }
 
@@ -42,7 +47,22 @@ enum AuthPurpose {
       AuthPurpose.values.firstWhere((p) => p.name == value, orElse: () => AuthPurpose.login);
 }
 
+/// Password rules (r8), shown as a live checklist under the field.
+abstract final class PasswordRules {
+  static const minLength = 8;
+
+  /// (label, passes) for each rule, in display order.
+  static List<(String, bool)> check(String password) => [
+    ('At least $minLength characters', password.length >= minLength),
+    ('At least one letter', RegExp(r'[A-Za-z]').hasMatch(password)),
+    ('At least one number', RegExp(r'[0-9]').hasMatch(password)),
+  ];
+
+  static bool ok(String password) => check(password).every((r) => r.$2);
+}
+
 abstract final class AuthCopy {
+  static const mismatch = "Passwords don't match";
   static const wrongLogin = 'Wrong mobile number or password.';
   static const enterPassword = 'Enter your password.';
 }

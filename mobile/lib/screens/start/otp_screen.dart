@@ -115,8 +115,8 @@ class _OtpScreenState extends State<OtpScreen> {
     final session = widget.session ?? AppSession();
     switch (widget.purpose) {
       case AuthPurpose.signup:
-        // New account: consent before the first Home (FLOW.md).
-        context.go(AppRoutes.consent);
+        // New account: name + password next, then Consent (FLOW.md).
+        context.go(AppRoutes.signupDetails);
       case AuthPurpose.login || AuthPurpose.reset || AuthPurpose.setup:
         goAfterSignIn(context, session, partner: widget.partner);
     }

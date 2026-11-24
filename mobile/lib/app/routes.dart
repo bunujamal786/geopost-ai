@@ -13,6 +13,9 @@ abstract final class AppRoutes {
   /// r8: "Create account" (mobile + Send code), then Otp, then details.
   static const signup = '/signup';
 
+  /// r8: "Create your account" (name + password) after the sign-up code.
+  static const signupDetails = '/signup/details';
+
   /// r8: "Reset password" (mobile + Send code), then Otp, then new password.
   static const resetPassword = '/login/reset';
 
@@ -117,6 +120,7 @@ const List<ScreenSpec> appScreens = [
   ScreenSpec(name: 'Welcome', title: 'Welcome', path: AppRoutes.welcome, step: 5, links: ['Login']),
   ScreenSpec(name: 'Login', title: 'Log in', path: AppRoutes.login, step: 3, links: ['Otp', 'CreateAccount', 'ResetPassword']),
   ScreenSpec(name: 'CreateAccount', title: 'Create account', path: AppRoutes.signup, step: 3, links: ['Otp']),
+  ScreenSpec(name: 'CreateDetails', title: 'Create your account', path: AppRoutes.signupDetails, step: 3, links: ['Consent']),
   ScreenSpec(name: 'ResetPassword', title: 'Reset password', path: AppRoutes.resetPassword, step: 3, links: ['Otp']),
   ScreenSpec(name: 'Otp', title: 'Verify mobile', path: AppRoutes.otp, step: 3, links: ['Consent', 'Login']),
   ScreenSpec(name: 'Consent', title: 'Your data, in plain words', path: AppRoutes.consent, step: 5, links: ['HomeNew']),

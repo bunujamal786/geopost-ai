@@ -43,6 +43,7 @@ import '../screens/home/photo_screen.dart';
 import '../screens/home/share_screen.dart';
 import '../screens/start/login_screen.dart';
 import '../screens/start/otp_screen.dart';
+import '../screens/start/password_screens.dart';
 import '../screens/start/welcome_screen.dart';
 import 'app_shell.dart';
 import 'placeholder_screen.dart';
@@ -182,6 +183,17 @@ GoRouter createRouter({
         path: AppRoutes.signup,
         name: 'CreateAccount',
         builder: (context, state) => SendCodeScreen(auth: authRepository, purpose: AuthPurpose.signup),
+        routes: [
+          GoRoute(
+            path: 'details',
+            name: 'CreateDetails',
+            builder: (context, state) => CreateAccountDetailsScreen(
+              auth: authRepository,
+              session: appSession,
+              household: householdRepository,
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: AppRoutes.consent,
