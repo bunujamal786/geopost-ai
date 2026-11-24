@@ -15,6 +15,7 @@ import '../screens/delivery/delivery_search_screen.dart';
 import '../screens/delivery/last_fifty_screen.dart';
 import '../screens/delivery/delivery_screens.dart';
 import '../data/google_maps_services.dart';
+import '../maps/photon_client.dart';
 import '../maps/map_provider.dart';
 import '../data/nominatim.dart';
 import '../screens/register/google_pin_screen.dart';
@@ -77,6 +78,7 @@ GoRouter createRouter({
   LocationCaptureService? locationService,
   AddressSearch? search,
   ReverseGeocoder? reverse,
+  AddressSuggest? suggest,
   Future<void> Function()? openAppSettings,
   String googleMapsKey = GoogleMapsConfig.apiKey,
   MapProvider? mapProvider,
@@ -105,6 +107,8 @@ GoRouter createRouter({
   final nominatim = (search == null || reverse == null) ? NominatimClient() : null;
   final addressSearch = search ?? nominatim!;
   final reverseGeocoder = reverse ?? nominatim!;
+  // Suggestions while typing come from Photon (Nominatim forbids it).
+  final addressSuggest = suggest ?? PhotonClient();
   final openSettings =
       openAppSettings ?? () async => geolocator.Geolocator.openAppSettings();
   // edit=1: from Review (back to Review). edit=house: owner edit from
@@ -224,6 +228,7 @@ GoRouter createRouter({
                 locationService: location,
                 search: addressSearch,
                 reverse: reverseGeocoder,
+                suggest: addressSuggest,
                 editing: editing(state),
               ),
               google: (_) => GooglePinScreen(

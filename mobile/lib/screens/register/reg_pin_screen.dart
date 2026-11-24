@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import '../../app/routes.dart';
 import '../../data/registration_repository.dart';
 import '../../location/location_capture.dart';
+import '../../maps/photon_client.dart';
 import '../../maps/osm_tiles.dart';
 import '../../maps/satellite.dart';
 import '../../theme/geopost_text.dart';
@@ -29,6 +30,7 @@ class RegPinScreen extends StatefulWidget {
     required this.locationService,
     required this.search,
     required this.reverse,
+    this.suggest,
     this.editing = false,
     this.satelliteKey = EsriImagery.apiKey,
   });
@@ -37,6 +39,9 @@ class RegPinScreen extends StatefulWidget {
   final LocationCaptureService locationService;
   final AddressSearch search;
   final ReverseGeocoder reverse;
+
+  /// Suggestions while typing (Photon, r7). Null: search on submit only.
+  final AddressSuggest? suggest;
   final bool editing;
 
   /// Esri key from the build environment; empty hides the Satellite toggle.
@@ -48,6 +53,8 @@ class RegPinScreen extends StatefulWidget {
   static const dragHint = 'Hold and drag the pin to your gate.';
   static const noResult = 'No result found';
   static const searchFailed = 'Search failed. Move the map instead.';
+  static const typingPause = Duration(milliseconds: 500);
+  static const pressSearchHint = 'Press Search to look it up';
 
   @override
   State<RegPinScreen> createState() => _RegPinScreenState();
@@ -66,6 +73,8 @@ class _RegPinScreenState extends State<RegPinScreen> {
   List<PlaceResult> _results = const [];
   String? _searchError;
   bool _searching = false;
+  Timer? _suggestTimer;
+  int _suggestId = 0;
   bool _locating = false;
   bool _placedMyself = false;
   bool _tilesFailing = false;
@@ -101,6 +110,7 @@ class _RegPinScreenState extends State<RegPinScreen> {
   @override
   void dispose() {
     _lookupTimer?.cancel();
+    _suggestTimer?.cancel();
     _searchFocus.dispose();
     _searchField.dispose();
     _map.dispose();
@@ -141,20 +151,52 @@ class _RegPinScreenState extends State<RegPinScreen> {
     });
   }
 
-  // Nominatim's policy forbids search-as-you-type: typing only clears old
-  // results; the search runs on submit or the search button.
+  // Nominatim's policy forbids search-as-you-type, so typing asks Photon
+  // (after 3+ characters and a 500 ms pause); Search still uses Nominatim.
   void _onSearchChanged(String value) {
+    _suggestTimer?.cancel();
+    _suggestId++; // replies for older text are ignored
     if (_results.isNotEmpty || _searchError != null) {
       setState(() {
         _results = const [];
         _searchError = null;
       });
     }
+    final suggest = widget.suggest;
+    if (suggest == null || value.trim().length < PhotonClient.minChars) return;
+    _suggestTimer = Timer(
+      RegPinScreen.typingPause,
+      () => _runSuggest(suggest, value.trim()),
+    );
+  }
+
+  Future<void> _runSuggest(AddressSuggest suggest, String query) async {
+    final id = ++_suggestId;
+    List<PlaceResult>? results;
+    var failed = false;
+    try {
+      results = await suggest.suggest(query);
+    } catch (_) {
+      failed = true; // no popup; the Search key still works
+    }
+    if (!mounted || id != _suggestId || _searching) return;
+    if (!failed && results == null) return; // replaced by newer text
+    setState(() {
+      if (failed || results!.isEmpty) {
+        _results = const [];
+        _searchError = RegPinScreen.pressSearchHint;
+      } else {
+        _results = results;
+        _searchError = null;
+      }
+    });
   }
 
   Future<void> _runSearch() async {
     final query = _searchField.text.trim();
     if (query.length < 2 || _searching) return;
+    _suggestTimer?.cancel();
+    _suggestId++; // a pending suggestion must not replace these results
     setState(() {
       _searching = true;
       _searchError = null;
@@ -177,6 +219,8 @@ class _RegPinScreenState extends State<RegPinScreen> {
   }
 
   void _pickResult(PlaceResult result) {
+    _suggestTimer?.cancel();
+    _suggestId++;
     _searchFocus.unfocus(); // closes the keyboard; the panel comes back
     FocusScope.of(context).unfocus();
     setState(() {

@@ -269,6 +269,7 @@ Stages 1–3 are complete. Stage 4's client implementation and automated tests a
 ### Pending
 
 - Owner reruns the phone test sheet on the S23 (map tiles, GPS best-of-stream capture, registration flow, maps hand-off).
+- **Photon (r7, typing suggestions on the entrance pin):** the public Photon server `https://photon.komoot.io/api` is for development and the small pilot only (fair use, may be throttled, no availability guarantee). Later we self-host Photon with the backend. Nominatim stays for the Search key and the road chip.
 - Backend `/api/v1/geocoding/reverse` (e.g. OSM Nominatim, 1 req/s, cached) so RegAddress can pre-fill road/area/PIN; until then fields arrive empty.
 - Malayalam: only Welcome is translated (draft, needs native review).
 - Matcher weights to tune on >= 50 real labels; on-device text reading (ML Kit Latin; Tesseract for Malayalam) after backend B4 (owner decision 2026-11-23).
