@@ -222,6 +222,14 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - **Photo metadata:** image_picker does not strip EXIF/GPS (verified in its Android source: ExifDataCopier copies GPS tags). The app strips metadata itself in `mobile/lib/photos/image_metadata.dart` (pure Dart; JPEG/PNG only; other types refused). Owner to confirm this approach.
 - **Pre-commit check:** `mobile/tool/check.sh`.
 
+## Round r6 — safe scan + autofill (2026-11-24, branch `full-structure`, local commits, not pushed)
+
+- **Task:** `docs/tasks/R6_SAFE_SCAN_AUTOFILL.md` (owner decision 2026-11-23, "Safe and legal first"). Frontend only, demo data, no backend, no new packages, no OCR.
+- **Built:** autofill hints on the resident's own forms (Login mobile in both modes, Otp code, Profile name, About your house road/area/PIN; map-filled fields get no hint so the map wins); every `AutofillGroup` uses `onDisposeAction: AutofillContextAction.cancel` (Flutter's default commit sends `finishAutofillContext(shouldSave: true)`). No autofill / suggestions / autocorrect / IME learning on Add member, Edit member, delivery Search and What we read (`MobileNumberField.privateEntry`). "Save this match?" sheet after Best match: Save match keeps only parcel, house and time (`SavedMatch`, in memory) and shows a "Label checked" chip on Today and Delivery house; Don't save keeps nothing. Read label text cleared on every exit from the scan flow (`DeliveryRepository.clearLabel`, also when the Scan screen is disposed). Scan line "Photo and label text are not kept. Only the match is saved."
+- **Confirmed decisions (2026-11-23):** label photo never saved; label text not kept, used only to find the assigned parcel; only the match is saved and only on "Save match". The app never asks Android to save autofill data. Other people's data and every delivery-partner field: no autofill, no keyboard learning. Real label reading after backend B4 (ML Kit English first, Tesseract later for Malayalam).
+- **Results:** `flutter test` 433/433 PASS; `flutter analyze` only the 2 pre-existing infos. **NOT TESTED on the S23.**
+- Build label `full-structure · 2026-11-24 · r6`. `docs/tasks/B1_BACKEND_FOUNDATION.md` left untracked on purpose.
+
 ## Development roadmap (Stages 1–10)
 
 | Stage | Scope | Status |
@@ -263,7 +271,8 @@ Stages 1–3 are complete. Stage 4's client implementation and automated tests a
 - Owner reruns the phone test sheet on the S23 (map tiles, GPS best-of-stream capture, registration flow, maps hand-off).
 - Backend `/api/v1/geocoding/reverse` (e.g. OSM Nominatim, 1 req/s, cached) so RegAddress can pre-fill road/area/PIN; until then fields arrive empty.
 - Malayalam: only Welcome is translated (draft, needs native review).
-- Matcher weights to tune on >= 50 real labels; on-device text reading (ML Kit Latin; Tesseract for Malayalam) to evaluate.
+- Matcher weights to tune on >= 50 real labels; on-device text reading (ML Kit Latin; Tesseract for Malayalam) after backend B4 (owner decision 2026-11-23).
+- LATER (owner decision 2026-11-23, not in r6): suggest a resident's address from server data only for the resident's own OTP-verified number, never by name, address text only (the resident still places the pin), only after backend B3 and a DPDP legal check.
 - Real-device inside/outside GPS and permission field testing for Stage 4.
 - No Android Gradle project change was needed for the diagnosed permission issue. If a future build runs in a restricted environment, ensure the Flutter pub cache and required Flutter/Kotlin tool caches are accessible; keep analytics suppressed when telemetry-file access is restricted. Do not change the wrapper/AGP/JDK configuration without new evidence, review, and backups.
 - Owner: delete the old Google API key in Google Cloud > Credentials (it was exposed in a browser tab). Google stays switched off (no key, no billing). If Google is ever turned on: one key with Maps SDK for Android, Places API (New) and Geocoding API, a budget alert, the key only in `mobile/.env`, and a legal review of Google's terms first. Any paid provider still needs explicit approval.

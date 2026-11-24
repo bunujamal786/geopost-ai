@@ -5,7 +5,7 @@ import '../theme/geopost_text.dart';
 /// Shown in small grey text at the bottom of Welcome and Settings so the
 /// owner can tell which build is on the phone. Update it every round
 /// (r2, r3, ...) and state it in the report.
-const appBuildLabel = 'full-structure · 2026-11-20 · r5';
+const appBuildLabel = 'full-structure · 2026-11-24 · r6';
 
 /// Small grey build label (Welcome, Settings).
 class BuildLabel extends StatelessWidget {
