@@ -65,6 +65,10 @@ class _DeliverySearchScreenState extends State<DeliverySearchScreen> {
                       key: const ValueKey('search-field'),
                       controller: _query,
                       autofocus: true,
+                      // Customer names and numbers: no autofill, no keyboard learning.
+                      enableSuggestions: false,
+                      autocorrect: false,
+                      enableIMEPersonalizedLearning: false,
                       textInputAction: TextInputAction.search,
                       keyboardType: _scope == SearchIn.phone ? TextInputType.number : TextInputType.text,
                       style: GeoText.input,

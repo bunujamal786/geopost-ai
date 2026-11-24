@@ -326,6 +326,7 @@ class MobileNumberField extends StatelessWidget {
     this.autovalidateMode = AutovalidateMode.disabled,
     this.onChanged,
     this.validator = validateIndianMobile,
+    this.privateEntry = false,
   });
 
   final TextEditingController controller;
@@ -341,6 +342,10 @@ class MobileNumberField extends StatelessWidget {
   /// optional-number validator instead.
   final FormFieldValidator<String> validator;
 
+  /// True for someone else's number (Add member, Edit member): no autofill
+  /// hint, no suggestions, no autocorrect and no keyboard learning.
+  final bool privateEntry;
+
   @override
   Widget build(BuildContext context) {
     return TextFormField(
@@ -351,7 +356,10 @@ class MobileNumberField extends StatelessWidget {
       onChanged: onChanged,
       keyboardType: TextInputType.phone,
       textInputAction: textInputAction,
-      autofillHints: const [AutofillHints.telephoneNumberNational],
+      autofillHints: privateEntry ? null : const [AutofillHints.telephoneNumberNational],
+      enableSuggestions: !privateEntry,
+      autocorrect: !privateEntry,
+      enableIMEPersonalizedLearning: !privateEntry,
       inputFormatters: [
         FilteringTextInputFormatter.digitsOnly,
         LengthLimitingTextInputFormatter(10),

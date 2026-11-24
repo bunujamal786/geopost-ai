@@ -409,7 +409,10 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
             TextFormField(
               controller: _name,
               autovalidateMode: mode,
-              autofillHints: const [AutofillHints.name],
+              // Someone else's name: no autofill, keyboard does not learn it.
+              enableSuggestions: false,
+              autocorrect: false,
+              enableIMEPersonalizedLearning: false,
               style: GeoText.input,
               decoration: const InputDecoration(hintText: 'As on their ID'),
               validator: (v) => (v ?? '').trim().isEmpty ? 'Enter their name.' : null,
@@ -426,6 +429,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
               controller: _mobile,
               autovalidateMode: mode,
               validator: optionalIndianMobile,
+              privateEntry: true,
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 16),
@@ -563,6 +567,10 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
             TextFormField(
               controller: _name,
               autovalidateMode: mode,
+              // Someone else's name: no autofill, keyboard does not learn it.
+              enableSuggestions: false,
+              autocorrect: false,
+              enableIMEPersonalizedLearning: false,
               style: GeoText.input,
               decoration: const InputDecoration(hintText: 'As on their ID'),
               validator: (v) => (v ?? '').trim().isEmpty ? 'Enter their name.' : null,
@@ -572,7 +580,12 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
             const SizedBox(height: 4),
             Text('$current Type a new number to change it, or leave empty to keep it.', style: GeoText.note),
             const SizedBox(height: 8),
-            MobileNumberField(controller: _mobile, autovalidateMode: mode, validator: optionalIndianMobile),
+            MobileNumberField(
+              controller: _mobile,
+              autovalidateMode: mode,
+              validator: optionalIndianMobile,
+              privateEntry: true,
+            ),
             if (!m.isOwner) ...[
               const SizedBox(height: 16),
               Text('Relationship', style: GeoText.label),

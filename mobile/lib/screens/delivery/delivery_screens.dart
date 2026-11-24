@@ -587,6 +587,10 @@ class _LabelReadScreenState extends State<LabelReadScreen> {
             key: ValueKey('label-${f.name}'),
             controller: _c[f],
             style: GeoText.input,
+            // Label text about a customer: no autofill, no keyboard learning.
+            enableSuggestions: false,
+            autocorrect: false,
+            enableIMEPersonalizedLearning: false,
             keyboardType: f == LabelField.phone || f == LabelField.pin ? TextInputType.number : TextInputType.text,
             inputFormatters: switch (f) {
               LabelField.phone => [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
