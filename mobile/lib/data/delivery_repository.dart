@@ -23,6 +23,7 @@ class DeliveryJob {
     this.linkEnds = '',
     this.residentName = '',
     this.residentNameMl = '',
+    this.residentAllowsCalls = false,
     this.houseNameMl = '',
     this.road = '',
     this.pin = '',
@@ -58,6 +59,10 @@ class DeliveryJob {
   /// Recipient on the parcel, in English and (if known) Malayalam.
   final String residentName;
   final String residentNameMl;
+
+  /// The resident ticked "Delivery partners may call me about a parcel"
+  /// (r7). Calls are masked: no number is ever shown or dialled here.
+  final bool residentAllowsCalls;
   final String houseNameMl;
   final String road;
 
@@ -98,6 +103,7 @@ class DeliveryJob {
     linkEnds: linkEnds,
     residentName: residentName,
     residentNameMl: residentNameMl,
+    residentAllowsCalls: residentAllowsCalls,
     houseNameMl: houseNameMl,
     road: road,
     pin: pin,
@@ -152,6 +158,19 @@ const deliveryProblems = [
   ('Address did not match', 'The house name or number was different'),
   ('Other', 'Something else'),
 ];
+
+/// Asks the server to connect a masked call between the delivery partner and
+/// the resident (r7). Both numbers stay hidden: the app never shows the
+/// resident's number and never opens the phone dialer. Demo implementation
+/// in demo_data.dart; the backend round swaps in a real masked-calling
+/// service (provider and cost decided by the owner then).
+abstract interface class CallService {
+  bool get isDemo;
+
+  /// Requests a call for an assigned, open parcel. Writes "Call requested"
+  /// to the resident's access log.
+  Future<void> requestCall(DeliveryJob job);
+}
 
 /// Delivery-partner data. Demo implementation in demo_data.dart.
 abstract class DeliveryRepository extends ChangeNotifier {

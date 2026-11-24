@@ -75,6 +75,7 @@ GoRouter createRouter({
   UrlOpener? openUrl,
   PhotoCapture? camera,
   SessionPhotos? photos,
+  CallService? calls,
   RegistrationRepository? registration,
   LocationCaptureService? locationService,
   AddressSearch? search,
@@ -97,6 +98,8 @@ GoRouter createRouter({
       household ?? DemoHouseholdRepository(fullDemo: appSession.registered);
   final deliveryRepository = delivery ?? DemoDeliveryRepository();
   final urlOpener = openUrl ?? defaultUrlOpener;
+  // Masked calls: demo until the server's masked-calling service exists.
+  final callService = calls ?? DemoCallService(household: householdRepository);
   final photoCamera = camera ?? const ImagePickerCapture();
   final sessionPhotos = photos ?? SessionPhotos(); // in memory, this session only
   final adminRepository = admin ?? DemoAdminRepository();
@@ -251,6 +254,7 @@ GoRouter createRouter({
               editingHouse: state.uri.queryParameters['edit'] == 'house',
               camera: photoCamera,
               photos: sessionPhotos,
+              session: appSession,
             ),
           ),
           GoRoute(
@@ -464,6 +468,7 @@ GoRouter createRouter({
               session: appSession,
               openUrl: urlOpener,
               mapProvider: maps,
+              calls: callService,
               photos: sessionPhotos,
               residentHouse: houseRepository,
             ),
@@ -475,6 +480,8 @@ GoRouter createRouter({
                   jobId: state.pathParameters['jobId']!,
                   delivery: deliveryRepository,
                   photos: sessionPhotos,
+                  session: appSession,
+                  calls: callService,
                 ),
               ),
               GoRoute(

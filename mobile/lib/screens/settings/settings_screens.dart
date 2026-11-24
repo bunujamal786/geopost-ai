@@ -144,6 +144,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   value: _s.consentGiven,
                   onChanged: _toggleDeliveryAccess,
                 ),
+                _SwitchRow(
+                  label: 'Allow calls',
+                  hint: _s.callsAllowed
+                      ? 'Delivery partners may call you about a parcel. Your number stays hidden.'
+                      : 'Off: delivery partners cannot call you.',
+                  value: _s.callsAllowed,
+                  onChanged: _s.setCallsAllowed,
+                ),
                 if (_s.registered)
                   _NavRow(label: 'Access activity', onTap: () => context.go(AppRoutes.activity)),
                 _NavRow(label: 'Download my data', onTap: () => _demo(context, 'Download my data')),

@@ -103,7 +103,8 @@ class _EventRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final highlight = event.kind == AccessEventKind.entranceOpened ||
-        event.kind == AccessEventKind.navigationStarted;
+        event.kind == AccessEventKind.navigationStarted ||
+        event.kind == AccessEventKind.callRequested;
     return MergeSemantics(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),

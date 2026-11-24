@@ -486,6 +486,15 @@ class DemoHouseholdRepository extends HouseholdRepository {
   }
 
   @override
+  void logCallRequested({required String partner, required String time}) {
+    _events.insert(
+      0,
+      AccessEvent(day: 'TODAY', time: time, title: 'Call requested', detail: '$partner asked to call you about a parcel. Both numbers stay hidden.', kind: AccessEventKind.callRequested),
+    );
+    notifyListeners();
+  }
+
+  @override
   Future<void> reportWrongLocation({required String reason, String note = ''}) async {
     reports.add(note.trim().isEmpty ? reason : '$reason: ${note.trim()}');
     _events.insert(
@@ -526,6 +535,7 @@ class DemoDeliveryRepository extends DeliveryRepository {
       status: JobStatus.queued, landmarks: const ['India Post, Olamathil', 'Blue gate', 'Opposite the mosque'],
       entrance: demoHouse.entrance, reviewedByPilotTeam: true, residentConsented: true,
       linkEnds: 'Link ends 10:42 tomorrow', residentName: 'Sameera Rashid', residentNameMl: 'സമീറ റഷീദ്',
+      residentAllowsCalls: true,
       phoneLast4: '4821', entranceNotes: const ['Blue gate with a white wall', 'Ring the bell by the mango tree'],
       gateSide: 'left',
     ),
@@ -534,6 +544,7 @@ class DemoDeliveryRepository extends DeliveryRepository {
       houseId: 'GP-3QD-71N-K28', road: 'Olamathil Road', area: 'Olamathil', pin: '676121', kind: 'Food order',
       status: JobStatus.queued, landmarks: ['Opposite the mosque'], entrance: LatLng(11.1489, 76.0431),
       reviewedByPilotTeam: true, residentConsented: true, residentName: 'Fathima Palliyal', phoneLast4: '3307',
+      residentAllowsCalls: true,
       entranceNotes: ['Green gate opposite the mosque', 'Second house in the lane'], gateSide: 'right',
     ),
     const DeliveryJob(
@@ -694,6 +705,29 @@ class DemoDeliveryRepository extends DeliveryRepository {
 
   @override
   List<HistoryEntry> get history => List.unmodifiable(_history);
+}
+
+/// Demo masked call (r7): nothing is dialled and no number is used. Writes
+/// "Call requested" to the resident's access log, which the resident sees in
+/// Access activity. The backend round replaces this with a server-side
+/// masked-calling service.
+class DemoCallService implements CallService {
+  DemoCallService({required this.household, this.clock = DateTime.now});
+
+  final HouseholdRepository household;
+  final DateTime Function() clock;
+
+  static const demoMessage = 'Demo: calls connect when the server is ready.';
+
+  @override
+  bool get isDemo => true;
+
+  @override
+  Future<void> requestCall(DeliveryJob job) async {
+    final t = clock();
+    String two(int n) => n.toString().padLeft(2, '0');
+    household.logCallRequested(partner: 'Delivery partner', time: '${two(t.hour)}:${two(t.minute)}');
+  }
 }
 
 /// Demo pilot-team admin data (design copy). Approvals stay in memory.

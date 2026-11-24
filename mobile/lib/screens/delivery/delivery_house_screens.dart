@@ -19,6 +19,7 @@ import '../../theme/geopost_text.dart';
 import '../../theme/geopost_tokens.dart';
 import '../../widgets/geopost_widgets.dart';
 import '../home/home_widgets.dart';
+import 'call_resident.dart';
 import 'last_fifty_screen.dart';
 import 'delivery_widgets.dart';
 
@@ -49,6 +50,7 @@ class DeliveryHouseScreen extends StatefulWidget {
     required this.session,
     required this.openUrl,
     required this.mapProvider,
+    required this.calls,
     this.photos,
     this.residentHouse,
     this.googleMapBuilder = buildGoogleMarkersMap,
@@ -62,13 +64,14 @@ class DeliveryHouseScreen extends StatefulWidget {
   final UrlOpener openUrl;
   final MapProvider mapProvider;
 
+  /// Masked "Call resident" (r7; demo until the server exists).
+  final CallService calls;
+
   /// The resident's gate/house photos (demo: same phone, this session).
   final SessionPhotos? photos;
 
   /// The resident's live landmarks for the demo house (same phone).
   final HouseRepository? residentHouse;
-
-  static const callLater = 'Coming later';
 
   /// Real Google map by default; a fake in tests (no network).
   final GoogleMarkersMapBuilder googleMapBuilder;
@@ -449,30 +452,7 @@ class _DeliveryHouseScreenState extends State<DeliveryHouseScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          child: Semantics(
-                            button: true,
-                            enabled: false,
-                            label: 'Call resident. ${DeliveryHouseScreen.callLater}',
-                            excludeSemantics: true,
-                            child: Column(
-                              children: [
-                                OutlinedButton.icon(
-                                  key: const ValueKey('call-resident'),
-                                  // Needs the backend; the app never dials a
-                                  // number and never shows one.
-                                  onPressed: null,
-                                  style: OutlinedButton.styleFrom(
-                                    minimumSize: const Size.fromHeight(52),
-                                    shape: const StadiumBorder(),
-                                  ),
-                                  icon: const Icon(Icons.call_outlined),
-                                  label: const Text('Call resident'),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(DeliveryHouseScreen.callLater, style: GeoText.note),
-                              ],
-                            ),
-                          ),
+                          child: CallResidentButton(job: job, session: widget.session, calls: widget.calls),
                         ),
                         const SizedBox(width: 10),
                         Expanded(

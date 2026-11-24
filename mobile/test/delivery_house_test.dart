@@ -9,7 +9,6 @@ import 'package:geopost_ai/app/session.dart';
 import 'package:geopost_ai/data/demo_data.dart';
 import 'package:geopost_ai/data/household_repository.dart';
 import 'package:geopost_ai/photos/photo_capture.dart';
-import 'package:geopost_ai/screens/delivery/delivery_house_screens.dart';
 import 'package:geopost_ai/screens/delivery/last_fifty_screen.dart';
 import 'package:geopost_ai/theme/geopost_theme.dart';
 import 'package:geopost_ai/theme/geopost_tokens.dart';
@@ -90,12 +89,15 @@ void main() {
     }
   });
 
-  testWidgets('Call resident is disabled ("Coming later"); Problem opens the report', (tester) async {
+  testWidgets('Call resident is active (resident allowed calls, r7); never tel:; Problem opens the report', (tester) async {
     final h = _H();
-    await h.open(tester, AppRoutes.deliveryHouse('j-demo-01'));
+    await h.open(
+      tester,
+      AppRoutes.deliveryHouse('j-demo-01'),
+      session: AppSession(consentGiven: true, registered: true, callsAllowed: true),
+    );
     final call = tester.widget<ButtonStyleButton>(find.byKey(const ValueKey('call-resident')));
-    expect(call.onPressed, isNull);
-    expect(find.text(DeliveryHouseScreen.callLater), findsOneWidget);
+    expect(call.onPressed, isNotNull);
     expect(h.opened.where((u) => u.scheme == 'tel'), isEmpty);
     await _tap(tester, find.text('Problem'));
     expect(find.text('What went wrong?'), findsOneWidget);

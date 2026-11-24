@@ -23,6 +23,7 @@ class AppSession extends ChangeNotifier {
     this._registered = false,
     this._language = AppLanguage.english,
     this._deliveryMode = false,
+    this._callsAllowed = false,
     this.store,
     this._userName = 'Rashid Ali',
     this.maskedMobile = '+91 98•••• 4521',
@@ -37,6 +38,7 @@ class AppSession extends ChangeNotifier {
   bool _registered;
   AppLanguage _language;
   bool _deliveryMode;
+  bool _callsAllowed;
   String _userName;
 
   /// The signed-in person's name (Settings > Profile details; demo: kept in
@@ -89,6 +91,18 @@ class AppSession extends ChangeNotifier {
 
   AppLanguage get language => _language;
 
+  /// r7: "Delivery partners may call me about a parcel. My number stays
+  /// hidden." Off until the resident ticks it (About your house) or turns
+  /// on Settings > Delivery partner access > Allow calls; withdrawable any
+  /// time. Calls go through a masked-calling service (server, later).
+  bool get callsAllowed => _callsAllowed;
+
+  void setCallsAllowed(bool allowed) {
+    if (allowed == _callsAllowed) return;
+    _callsAllowed = allowed;
+    notifyListeners();
+  }
+
   void giveConsent() {
     _consentGiven = true;
     notifyListeners();
@@ -113,6 +127,7 @@ class AppSession extends ChangeNotifier {
 
   void signOut() {
     _consentGiven = false;
+    _callsAllowed = false;
     _registered = false;
     if (_deliveryMode) {
       _deliveryMode = false;

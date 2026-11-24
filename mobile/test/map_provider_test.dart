@@ -183,6 +183,7 @@ void main() {
         session: AppSession(),
         openUrl: (_) async => true,
         mapProvider: maps,
+        calls: DemoCallService(household: DemoHouseholdRepository()),
         googleMapBuilder: ({required markers, required onReady}) =>
             _fakeGoogleMarkers(markers: markers, onReady: onReady),
       ),

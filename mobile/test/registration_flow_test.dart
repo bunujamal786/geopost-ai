@@ -159,6 +159,7 @@ void main() {
       'Kozhithai Road',
     );
     await tester.enterText(_field('Rose Cottage'), 'Jasmine Villa');
+    await tester.pump(); // let the form rebuild before scrolling to Continue
     await _tap(tester, find.widgetWithText(FilledButton, 'Continue'));
 
     // Step 4: review — three location values with correct labels.
@@ -269,6 +270,7 @@ void main() {
     await _tap(tester, find.bySemanticsLabel('Edit house details'));
     expect(find.text('About your house'), findsOneWidget);
     await tester.enterText(_field('Rose Cottage'), 'Jasmine House');
+    await tester.pump();
     await _tap(tester, find.widgetWithText(FilledButton, 'Continue'));
     expect(find.text('Check your details'), findsOneWidget);
     expect(find.text('Jasmine House'), findsOneWidget);

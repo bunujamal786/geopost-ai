@@ -80,7 +80,7 @@ class HouseholdMember {
   String get firstName => name.split(' ').first;
 }
 
-enum AccessEventKind { entranceOpened, navigationStarted, memberViewed, invite, linkExpired, linkRevoked, report }
+enum AccessEventKind { entranceOpened, navigationStarted, callRequested, memberViewed, invite, linkExpired, linkRevoked, report }
 
 /// One access-log entry shown in Access activity. Never contains coordinates.
 @immutable
@@ -156,6 +156,9 @@ abstract class HouseholdRepository extends ChangeNotifier {
 
   /// Called when a delivery partner hands off to the phone's maps app.
   void logNavigationStarted({required String partner, required String time});
+
+  /// Called when a delivery partner asks for a (masked) call. No numbers.
+  void logCallRequested({required String partner, required String time});
 
   Future<void> reportWrongLocation({required String reason, String note = ''});
 }

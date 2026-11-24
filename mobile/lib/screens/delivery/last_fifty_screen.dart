@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../app/session.dart';
 import '../../data/delivery_repository.dart';
 import '../../data/demo_data.dart';
 import '../../photos/photo_capture.dart';
 import '../../theme/geopost_text.dart';
 import '../../theme/geopost_tokens.dart';
 import '../../widgets/geopost_widgets.dart';
+import 'call_resident.dart';
 
 /// The resident's photos for a parcel. In the demo only the resident's own
 /// house (Rose Cottage, same phone) has photos, taken this session on Photo
@@ -21,11 +23,22 @@ import '../../widgets/geopost_widgets.dart';
 /// Distance and gate side are DEMO values until live position is added; no
 /// coordinates are ever shown.
 class LastFiftyScreen extends StatelessWidget {
-  const LastFiftyScreen({super.key, required this.jobId, required this.delivery, required this.photos});
+  const LastFiftyScreen({
+    super.key,
+    required this.jobId,
+    required this.delivery,
+    required this.photos,
+    required this.session,
+    required this.calls,
+  });
 
   final String jobId;
   final DeliveryRepository delivery;
   final SessionPhotos photos;
+  final AppSession session;
+
+  /// Masked "Call resident" (r7; demo until the server exists).
+  final CallService calls;
 
   static const demoDistance = '35 m';
   static const demoNote = 'Demo distance. The real distance comes when live position is added.';
@@ -184,6 +197,8 @@ class LastFiftyScreen extends StatelessWidget {
                       icon: Icons.help_outline,
                       onPressed: () => context.push(AppRoutes.deliveryFailed(job.id)),
                     ),
+                    const SizedBox(height: 12),
+                    CallResidentButton(job: job, session: session, calls: calls, dark: true),
                   ],
                 ),
               ),

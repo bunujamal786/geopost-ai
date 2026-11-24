@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../app/session.dart';
 import '../../data/registration_repository.dart';
 import '../../photos/photo_capture.dart';
 import '../../theme/geopost_text.dart';
@@ -32,6 +33,7 @@ class RegAddressScreen extends StatefulWidget {
     this.editingHouse = false,
     this.camera,
     this.photos,
+    this.session,
   });
 
   final RegistrationRepository registration;
@@ -49,6 +51,11 @@ class RegAddressScreen extends StatefulWidget {
   /// The house's photos for this session (the same record Photo and
   /// landmarks uses).
   final SessionPhotos? photos;
+
+  /// Holds the call consent (r7). Null: no call checkbox.
+  final AppSession? session;
+
+  static const callConsent = 'Delivery partners may call me about a parcel. My number stays hidden.';
 
   static const filledNote = 'Filled in from your pin. Check and correct anything.';
   static const emptyNote =
@@ -90,6 +97,9 @@ class _RegAddressScreenState extends State<RegAddressScreen> {
   final Set<_F> _touched = {};
   _Lookup _lookup = _Lookup.skipped;
   bool _photoBusy = false;
+
+  /// Unticked by default; saved on Continue (withdrawable in Settings).
+  late bool _allowCalls = widget.session?.callsAllowed ?? false;
 
   /// Fields that held text from the draft or the map when the screen
   /// settled. They get no autofill hint, so a phone autofill suggestion can
@@ -172,6 +182,7 @@ class _RegAddressScreenState extends State<RegAddressScreen> {
       d.pinCode = _pin.text.trim();
       if (!widget.editingHouse) d.landmark = _landmark.text.trim();
     });
+    if (!widget.editingHouse) widget.session?.setCallsAllowed(_allowCalls);
     if (widget.editing && context.canPop()) {
       context.pop(true); // saved
     } else {
@@ -391,6 +402,40 @@ class _RegAddressScreenState extends State<RegAddressScreen> {
             ),
           ),
         if (_photoSection) _gatePhoto(),
+        if (!widget.editingHouse && widget.session != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: MergeSemantics(
+              child: InkWell(
+                onTap: () => setState(() => _allowCalls = !_allowCalls),
+                borderRadius: BorderRadius.circular(12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Checkbox(
+                      key: const ValueKey('allow-calls'),
+                      value: _allowCalls,
+                      onChanged: (v) => setState(() => _allowCalls = v ?? false),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(RegAddressScreen.callConsent, style: GeoText.body.copyWith(fontSize: 14.5)),
+                            const SizedBox(height: 2),
+                            Text('You can turn this off any time in Settings.', style: GeoText.note),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         const Spacer(),
         const SizedBox(height: 8),
         PrimaryPillButton(
