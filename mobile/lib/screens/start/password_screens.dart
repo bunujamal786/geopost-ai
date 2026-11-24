@@ -8,7 +8,7 @@ import '../../data/household_repository.dart';
 import '../../theme/geopost_text.dart';
 import '../../theme/geopost_tokens.dart';
 import '../../widgets/geopost_widgets.dart';
-import 'login_screen.dart' show PasswordField;
+import 'login_screen.dart' show PasswordField, goAfterSignIn;
 
 /// Live checklist under a new password (r8): each rule with an icon and a
 /// word, never colour alone.
@@ -230,6 +230,116 @@ class _CreateAccountDetailsScreenState extends State<CreateAccountDetailsScreen>
             PrimaryPillButton(label: 'Create account', loading: _busy, onPressed: _ready ? _create : null),
             const SizedBox(height: 12),
             const Center(child: LockNote('Your password is never shown to anyone, including GEOPOST.')),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Set a new password" (r8 Forgot password, after the code) or, for a
+/// first-time delivery partner, "Set your password". New + Confirm with the
+/// same rules and checklist (autofill newPassword). Then "Password changed"
+/// and the person is signed in: Home (resident) or Today (partner).
+class NewPasswordScreen extends StatefulWidget {
+  const NewPasswordScreen({
+    super.key,
+    required this.auth,
+    required this.session,
+    this.purpose = AuthPurpose.reset,
+    this.partner = false,
+  });
+
+  final AuthRepository auth;
+  final AppSession session;
+
+  /// reset or setup (first-time partner).
+  final AuthPurpose purpose;
+  final bool partner;
+
+  static const changed = 'Password changed';
+  static const resetTitle = 'Set a new password';
+  static const setupTitle = 'Set your password';
+
+  @override
+  State<NewPasswordScreen> createState() => _NewPasswordScreenState();
+}
+
+class _NewPasswordScreenState extends State<NewPasswordScreen> {
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _busy = false;
+
+  bool get _setup => widget.purpose == AuthPurpose.setup;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  bool get _ready => NewPasswordFields.valid(_password.text, _confirm.text);
+
+  Future<void> _save() async {
+    if (!_ready || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.auth.setNewPassword(_password.text);
+      _password.clear();
+      _confirm.clear();
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      goAfterSignIn(context, widget.session, partner: widget.partner);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(_setup ? 'Password set' : NewPasswordScreen.changed)));
+    } on AuthException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScreenScaffold(
+      fillViewport: true,
+      body: AutofillGroup(
+        onDisposeAction: AutofillContextAction.cancel,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 12),
+            Text(widget.partner ? 'DELIVERY PARTNER' : 'PASSWORD', style: GeoText.eyebrow),
+            const SizedBox(height: 8),
+            Semantics(
+              header: true,
+              child: Text(
+                _setup ? NewPasswordScreen.setupTitle : NewPasswordScreen.resetTitle,
+                style: GeoText.display.copyWith(fontSize: 36, height: 1.05),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text('Your number is checked. Choose a password you have not used here before.', style: GeoText.bodyGrey),
+            const SizedBox(height: 22),
+            NewPasswordFields(
+              password: _password,
+              confirm: _confirm,
+              newLabel: _setup ? 'Create password' : 'New password',
+              onChanged: () => setState(() {}),
+            ),
+            const Spacer(),
+            const SizedBox(height: 20),
+            PrimaryPillButton(
+              label: _setup ? 'Set password' : 'Save new password',
+              loading: _busy,
+              onPressed: _ready ? _save : null,
+            ),
           ],
         ),
       ),

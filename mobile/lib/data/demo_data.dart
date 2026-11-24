@@ -52,6 +52,12 @@ class DemoAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> setNewPassword(String password) async {
+    if (!PasswordRules.ok(password)) throw const AuthException('Choose a password that meets the rules.');
+    _signedIn = true; // demo: checked and forgotten
+  }
+
+  @override
   Future<void> requestOtp(String mobile) async {
     _checkMobile(mobile);
     _pendingMobile = normaliseMobile(mobile);

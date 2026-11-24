@@ -169,6 +169,16 @@ GoRouter createRouter({
             ),
           ),
           GoRoute(
+            path: 'new-password',
+            name: 'NewPassword',
+            builder: (context, state) => NewPasswordScreen(
+              auth: authRepository,
+              session: appSession,
+              purpose: AuthPurpose.parse(state.uri.queryParameters['for']),
+              partner: state.uri.queryParameters['as'] == 'partner',
+            ),
+          ),
+          GoRoute(
             path: 'reset',
             name: 'ResetPassword',
             builder: (context, state) => SendCodeScreen(

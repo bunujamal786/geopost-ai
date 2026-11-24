@@ -25,6 +25,10 @@ abstract interface class AuthRepository {
   /// the app (the server will keep only a hash).
   Future<void> createAccount({required String name, required String password});
 
+  /// After a reset (or first-time partner) code: sets a new password that
+  /// meets [PasswordRules] and signs in.
+  Future<void> setNewPassword(String password);
+
   Future<void> signOut();
 }
 

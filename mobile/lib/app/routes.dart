@@ -19,6 +19,12 @@ abstract final class AppRoutes {
   /// r8: "Reset password" (mobile + Send code), then Otp, then new password.
   static const resetPassword = '/login/reset';
 
+  /// r8: "Set a new password" after a reset code (`?for=reset`), or "Set your
+  /// password" for a first-time partner (`?for=setup&as=partner`).
+  static const newPassword = '/login/new-password';
+  static String newPasswordFor(AuthPurpose purpose, {bool partner = false}) =>
+      '$newPassword?for=${purpose.name}${partner ? '&as=partner' : ''}';
+
   /// Otp for a purpose; only the purpose word goes in the route.
   static String otpFor(AuthPurpose purpose, {bool partner = false}) =>
       '$otp?for=${purpose.name}${partner ? '&as=partner' : ''}';
@@ -122,6 +128,7 @@ const List<ScreenSpec> appScreens = [
   ScreenSpec(name: 'CreateAccount', title: 'Create account', path: AppRoutes.signup, step: 3, links: ['Otp']),
   ScreenSpec(name: 'CreateDetails', title: 'Create your account', path: AppRoutes.signupDetails, step: 3, links: ['Consent']),
   ScreenSpec(name: 'ResetPassword', title: 'Reset password', path: AppRoutes.resetPassword, step: 3, links: ['Otp']),
+  ScreenSpec(name: 'NewPassword', title: 'Set a new password', path: AppRoutes.newPassword, step: 3, links: ['Home']),
   ScreenSpec(name: 'Otp', title: 'Verify mobile', path: AppRoutes.otp, step: 3, links: ['Consent', 'Login']),
   ScreenSpec(name: 'Consent', title: 'Your data, in plain words', path: AppRoutes.consent, step: 5, links: ['HomeNew']),
   ScreenSpec(name: 'HomeNew', title: 'Register your home first', path: AppRoutes.homeNew, step: 5, links: ['RegGps']),

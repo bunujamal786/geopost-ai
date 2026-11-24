@@ -238,6 +238,58 @@ void main() {
     });
   });
 
+  group('Forgot password (item 4)', () {
+    Future<void> toNewPassword(WidgetTester tester) async {
+      await _H().open(tester, AppRoutes.login);
+      await _tap(tester, find.text('Forgot password?'));
+      expect(find.text('Reset password'), findsOneWidget);
+      await tester.enterText(_mobile, '9876544521');
+      await _tap(tester, find.widgetWithText(FilledButton, 'Send code'));
+      await _enterCode(tester);
+      expect(find.text(NewPasswordScreen.resetTitle), findsOneWidget);
+    }
+
+    bool saveEnabled(WidgetTester tester) =>
+        tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save new password')).onPressed != null;
+
+    testWidgets('full path: Log in -> Reset -> Otp -> Set a new password -> "Password changed" -> Home', (tester) async {
+      await toNewPassword(tester);
+      await tester.enterText(find.byKey(const ValueKey('new-password')), 'newpass77');
+      await tester.enterText(find.byKey(const ValueKey('confirm-password')), 'newpass77');
+      await tester.pump();
+      await _tap(tester, find.widgetWithText(FilledButton, 'Save new password'));
+      expect(find.text(NewPasswordScreen.changed), findsOneWidget);
+      expect(find.text('YOUR HOUSE'), findsOneWidget, reason: 'logged in on Home');
+      expect(GoRouterLike.of(tester).contains('newpass77'), isFalse);
+    });
+
+    testWidgets('same rules and checklist (autofill newPassword)', (tester) async {
+      await toNewPassword(tester);
+      expect(find.byKey(const ValueKey('password-checklist')), findsOneWidget);
+      final e = tester.widget<EditableText>(
+        find.descendant(of: find.byKey(const ValueKey('new-password')), matching: find.byType(EditableText)),
+      );
+      expect(e.autofillHints, [AutofillHints.newPassword]);
+      await tester.enterText(find.byKey(const ValueKey('new-password')), 'short1');
+      await tester.enterText(find.byKey(const ValueKey('confirm-password')), 'short1');
+      await tester.pump();
+      expect(saveEnabled(tester), isFalse, reason: 'under 8 characters');
+      await tester.enterText(find.byKey(const ValueKey('new-password')), '12345678');
+      await tester.enterText(find.byKey(const ValueKey('confirm-password')), '12345678');
+      await tester.pump();
+      expect(saveEnabled(tester), isFalse, reason: 'no letter');
+    });
+
+    testWidgets('mismatch keeps Save disabled', (tester) async {
+      await toNewPassword(tester);
+      await tester.enterText(find.byKey(const ValueKey('new-password')), 'newpass77');
+      await tester.enterText(find.byKey(const ValueKey('confirm-password')), 'newpass78');
+      await tester.pump();
+      expect(find.text(AuthCopy.mismatch), findsOneWidget);
+      expect(saveEnabled(tester), isFalse);
+    });
+  });
+
   test('LoginScreen titles', () {
     expect(LoginScreen.residentTitle, 'Log in');
     expect(LoginScreen.partnerTitle, 'Delivery partner sign in');
