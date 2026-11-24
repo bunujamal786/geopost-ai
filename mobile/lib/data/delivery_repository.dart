@@ -107,6 +107,18 @@ class DeliveryJob {
   );
 }
 
+/// A label match the partner chose to save (Best match > "Save match").
+/// Only WHICH parcel, WHICH house and WHEN: never the label photo or the
+/// label text (owner decision 2026-11-23).
+@immutable
+class SavedMatch {
+  const SavedMatch({required this.jobId, required this.houseKey, required this.savedAt});
+
+  final String jobId;
+  final String houseKey;
+  final DateTime savedAt;
+}
+
 @immutable
 class HistoryEntry {
   const HistoryEntry({required this.houseName, required this.when, required this.outcome, required this.ok});
@@ -163,9 +175,24 @@ abstract class DeliveryRepository extends ChangeNotifier {
     return null;
   }
 
-  /// Text read from the last label (or typed). Kept in memory only.
+  /// Text read from the last label (or typed). Kept in memory only, never
+  /// written to storage, files or logs, and cleared when the partner leaves
+  /// the scan flow (see [clearLabel]).
   LabelFields? get lastLabel;
   set lastLabel(LabelFields? value);
+
+  /// Forgets the read label text. Does not notify listeners, so it is safe
+  /// to call while a screen is being disposed.
+  void clearLabel();
+
+  /// "Save match": marks the parcel "Label checked" and keeps only the
+  /// match (parcel, house, time). Demo: in memory.
+  Future<void> saveMatch(String jobId);
+
+  /// True after "Save match" for this parcel.
+  bool isLabelChecked(String jobId);
+
+  List<SavedMatch> get savedMatches;
 
   /// Scores today's open, assigned parcels against the label (5 checks).
   /// Houses not assigned to this partner are never scored or named.

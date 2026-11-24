@@ -46,6 +46,17 @@ class ToneChip extends StatelessWidget {
   }
 }
 
+/// "Label checked": the partner saved the label match for this parcel.
+class LabelCheckedChip extends StatelessWidget {
+  const LabelCheckedChip({super.key});
+
+  static const text = 'Label checked';
+
+  @override
+  Widget build(BuildContext context) =>
+      const ToneChip(key: ValueKey('label-checked'), label: text, tone: ChipTone.green, icon: Icons.fact_check_outlined);
+}
+
 String jobStatusLabel(JobStatus s) => switch (s) {
   JobStatus.next => 'Next',
   JobStatus.queued => 'Queued',

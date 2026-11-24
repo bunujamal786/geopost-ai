@@ -520,6 +520,7 @@ class DemoDeliveryRepository extends DeliveryRepository {
 
   bool _online;
   LabelFields? _lastLabel;
+  final List<SavedMatch> _saved = [];
   final List<HistoryEntry> _history = [
     const HistoryEntry(houseName: 'Thekkan Home', when: 'Today 09:20', outcome: 'Code confirmed', ok: true),
     const HistoryEntry(houseName: 'Palliyal House', when: 'Yesterday 18:05', outcome: 'Left with a neighbour', ok: true),
@@ -628,6 +629,23 @@ class DemoDeliveryRepository extends DeliveryRepository {
     _lastLabel = value;
     notifyListeners();
   }
+
+  @override
+  void clearLabel() => _lastLabel = null;
+
+  @override
+  Future<void> saveMatch(String jobId) async {
+    final j = job(jobId);
+    if (j == null || isLabelChecked(jobId)) return;
+    _saved.add(SavedMatch(jobId: j.id, houseKey: j.houseKey, savedAt: DateTime.now()));
+    notifyListeners();
+  }
+
+  @override
+  bool isLabelChecked(String jobId) => _saved.any((m) => m.jobId == jobId);
+
+  @override
+  List<SavedMatch> get savedMatches => List.unmodifiable(_saved);
 
   @override
   MatchResult match(LabelFields label) => matchLabel(label, _jobs);

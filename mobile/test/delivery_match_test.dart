@@ -64,6 +64,8 @@ void main() {
     expect(find.text('No registered house found'), findsOneWidget);
     await _tap(tester, find.bySemanticsLabel('Back to matches'));
     await _tap(tester, find.text('Open this house'));
+    // r6: "Save this match?" sheet first; either button opens the house.
+    await _tap(tester, find.text("Don't save"));
     expect(find.text('Rose Cottage'), findsWidgets);
     expect(find.text('Why this house'), findsNothing);
   });

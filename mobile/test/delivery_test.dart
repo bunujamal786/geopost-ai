@@ -102,6 +102,7 @@ void main() {
     expect(find.text('Rose Villa'), findsNothing);
     expect(find.text('Rosemount'), findsNothing);
     await _tap(tester, find.text('Open this house'));
+    await _tap(tester, find.text("Don't save")); // r6 sheet
 
     expect(find.text('550 m · 3 min'), findsOneWidget);
     expect(find.text('Delivery 1 of 6 · GP-7K4-92M-Q31'), findsOneWidget);

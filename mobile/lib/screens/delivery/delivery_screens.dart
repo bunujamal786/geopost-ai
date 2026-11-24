@@ -179,6 +179,7 @@ class _DeliveryListScreenState extends State<DeliveryListScreen> {
                 _JobCard(
                   number: s.number,
                   job: s.job,
+                  labelChecked: widget.delivery.isLabelChecked(s.job.id),
                   distance: roundedDistance(widget.delivery.metersTo(s.job)),
                   onTap: s.job.isOpen ? () => context.push(AppRoutes.deliveryHouse(s.job.id)) : null,
                 ),
@@ -195,10 +196,17 @@ class _DeliveryListScreenState extends State<DeliveryListScreen> {
 }
 
 class _JobCard extends StatelessWidget {
-  const _JobCard({required this.number, required this.job, required this.distance, required this.onTap});
+  const _JobCard({
+    required this.number,
+    required this.job,
+    required this.distance,
+    required this.onTap,
+    this.labelChecked = false,
+  });
 
   final int number;
   final DeliveryJob job;
+  final bool labelChecked;
   final String distance;
   final VoidCallback? onTap;
 
@@ -208,7 +216,8 @@ class _JobCard extends StatelessWidget {
     final sub = '${job.area} · ${job.kind}';
     return Semantics(
       button: onTap != null,
-      label: '$number. ${job.houseName}. $sub. $distance. ${jobStatusLabel(job.status)}',
+      label: '$number. ${job.houseName}. $sub. $distance. ${jobStatusLabel(job.status)}'
+          '${labelChecked ? '. ${LabelCheckedChip.text}' : ''}',
       excludeSemantics: true,
       onTap: onTap,
       child: Material(
@@ -247,6 +256,10 @@ class _JobCard extends StatelessWidget {
                       Text(distance, style: GeoText.label.copyWith(fontSize: 14)),
                       const SizedBox(height: 4),
                       JobStatusChip(job.status),
+                      if (labelChecked) ...[
+                        const SizedBox(height: 4),
+                        const LabelCheckedChip(),
+                      ],
                     ],
                   ),
                 ],
@@ -272,6 +285,7 @@ class ScanLabelScreen extends StatefulWidget {
   static const note = 'Read on your phone, English or Malayalam. The photo is deleted after matching.';
   static const demoNote = 'Demo: the camera and text reading are not connected yet. The shutter uses a demo label.';
   static const qrDemo = 'QR scanning is not connected yet. Type the House ID instead.';
+  static const notKept = 'Photo and label text are not kept. Only the match is saved.';
 
   @override
   State<ScanLabelScreen> createState() => _ScanLabelScreenState();
@@ -286,6 +300,19 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
   static const _soft = Color(0xFFCFCAC0);
 
   LabelFields get _reading => DemoDeliveryRepository.demoLabel;
+
+  /// Leaving the scan flow (this screen closes, e.g. back to Today or on to
+  /// Delivery house) forgets the read label text.
+  @override
+  void dispose() {
+    widget.delivery.clearLabel();
+    super.dispose();
+  }
+
+  void _close() {
+    widget.delivery.clearLabel();
+    context.canPop() ? context.pop() : context.go(AppRoutes.deliveryList);
+  }
 
   void _shutter() {
     widget.delivery.lastLabel = _reading;
@@ -375,7 +402,7 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
           children: [
             Row(
               children: [
-                GeoBackButton(label: 'Close camera', onPressed: () => context.canPop() ? context.pop() : context.go(AppRoutes.deliveryList)),
+                GeoBackButton(label: 'Close camera', onPressed: _close),
                 const SizedBox(width: 12),
                 Expanded(child: Text('Scan parcel label', style: GeoText.title.copyWith(color: Colors.white, fontSize: 26))),
               ],
@@ -447,6 +474,22 @@ class _ScanLabelScreenState extends State<ScanLabelScreen> {
                 ),
                 Expanded(
                   child: _BottomAction(icon: Icons.qr_code_scanner, label: 'Scan House ID QR', onTap: _qr),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              key: const ValueKey('scan-not-kept'),
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.lock_outline, size: 16, color: Colors.white),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    ScanLabelScreen.notKept,
+                    textAlign: TextAlign.center,
+                    style: GeoText.note.copyWith(color: Colors.white),
+                  ),
                 ),
               ],
             ),
@@ -556,7 +599,11 @@ class _LabelReadScreenState extends State<LabelReadScreen> {
     context.push(r.band == MatchBand.none ? AppRoutes.noMatch : AppRoutes.labelMatch);
   }
 
-  void _scanAgain() => context.canPop() ? context.pop() : context.go(AppRoutes.scanLabel);
+  /// "Scan again" / back to the camera: the read text is forgotten.
+  void _scanAgain() {
+    widget.delivery.clearLabel();
+    context.canPop() ? context.pop() : context.go(AppRoutes.scanLabel);
+  }
 
   Widget _field(LabelField f) {
     final scanned = _read.value(f).isNotEmpty;
@@ -679,6 +726,26 @@ class LabelMatchScreen extends StatelessWidget {
 
   final DeliveryRepository delivery;
 
+  static const sheetTitle = 'Save this match?';
+  static const sheetNote = 'Only the match is saved. The label photo and the label text are not kept.';
+
+  /// "Save this match?" (r6). Both buttons open Delivery house and forget the
+  /// label text; only "Save match" keeps the match (parcel, house, time).
+  /// Dismissing the sheet stays on Best match.
+  Future<void> _confirmOpen(BuildContext context, ParcelScore best) async {
+    final save = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => _SaveMatchSheet(best: best),
+    );
+    if (save == null || !context.mounted) return;
+    final job = best.job;
+    context.go(AppRoutes.deliveryHouse(job.id));
+    if (save) await delivery.saveMatch(job.id);
+    delivery.clearLabel();
+  }
+
   static String bandLine(MatchBand band, int score) => switch (band) {
     MatchBand.strong => 'STRONG MATCH · $score OF 5 CHECKS',
     MatchBand.maybe => 'MAYBE · $score OF 5 CHECKS',
@@ -798,11 +865,56 @@ class LabelMatchScreen extends StatelessWidget {
           PrimaryPillButton(
             label: 'Open this house',
             height: GeoSizes.mainButtonHeight,
-            onPressed: () => context.go(AppRoutes.deliveryHouse(job.id)),
+            onPressed: () => _confirmOpen(context, best),
           ),
           const SizedBox(height: 12),
           OutlinePillButton(label: 'Not this house', onPressed: () => context.push(AppRoutes.noMatch)),
         ],
+      ),
+    );
+  }
+}
+
+class _SaveMatchSheet extends StatelessWidget {
+  const _SaveMatchSheet({required this.best});
+
+  final ParcelScore best;
+
+  @override
+  Widget build(BuildContext context) {
+    final job = best.job;
+    final matched = [for (final c in Check.values) if (best.checks[c] == CheckResult.match) c];
+    final recipient = job.residentName.isEmpty ? 'the resident' : job.residentName;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(GeoSizes.screenGutter, 0, GeoSizes.screenGutter, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(LabelMatchScreen.sheetTitle, style: GeoText.headline.copyWith(fontSize: 28)),
+            ),
+            const SizedBox(height: 6),
+            Text('${job.houseName} · parcel for $recipient', style: GeoText.body.copyWith(fontSize: 16)),
+            const SizedBox(height: 10),
+            if (matched.isEmpty)
+              Text('No check matched exactly.', style: GeoText.note)
+            else
+              for (final c in matched) _CheckRow(check: c, result: CheckResult.match),
+            const SizedBox(height: 10),
+            const LockNote(LabelMatchScreen.sheetNote),
+            const SizedBox(height: 16),
+            PrimaryPillButton(
+              label: 'Save match',
+              icon: Icons.fact_check_outlined,
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+            const SizedBox(height: 12),
+            OutlinePillButton(label: "Don't save", onPressed: () => Navigator.of(context).pop(false)),
+          ],
+        ),
       ),
     );
   }

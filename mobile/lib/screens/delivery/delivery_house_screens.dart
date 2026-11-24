@@ -384,6 +384,10 @@ class _DeliveryHouseScreenState extends State<DeliveryHouseScreen> {
                       'Delivery $position of ${jobs.length} · ${job.houseId}',
                       style: GeoText.bodyGrey.copyWith(fontSize: 14),
                     ),
+                    if (widget.delivery.isLabelChecked(job.id)) ...[
+                      const SizedBox(height: 6),
+                      const Align(alignment: Alignment.centerLeft, child: LabelCheckedChip()),
+                    ],
                     const SizedBox(height: 8),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
