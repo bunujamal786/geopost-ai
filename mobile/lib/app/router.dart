@@ -74,6 +74,7 @@ GoRouter createRouter({
   AdminRepository? admin,
   UrlOpener? openUrl,
   PhotoCapture? camera,
+  SessionPhotos? photos,
   RegistrationRepository? registration,
   LocationCaptureService? locationService,
   AddressSearch? search,
@@ -97,7 +98,7 @@ GoRouter createRouter({
   final deliveryRepository = delivery ?? DemoDeliveryRepository();
   final urlOpener = openUrl ?? defaultUrlOpener;
   final photoCamera = camera ?? const ImagePickerCapture();
-  final sessionPhotos = SessionPhotos(); // in memory, this session only
+  final sessionPhotos = photos ?? SessionPhotos(); // in memory, this session only
   final adminRepository = admin ?? DemoAdminRepository();
   final registrationRepository =
       registration ?? DemoRegistrationRepository(houses: houseRepository);
@@ -248,6 +249,8 @@ GoRouter createRouter({
               reverse: reverseGeocoder,
               editing: editing(state),
               editingHouse: state.uri.queryParameters['edit'] == 'house',
+              camera: photoCamera,
+              photos: sessionPhotos,
             ),
           ),
           GoRoute(
@@ -278,6 +281,7 @@ GoRouter createRouter({
                 repo: houseRepository,
                 household: householdRepository,
                 session: appSession,
+                photos: sessionPhotos,
               ),
               routes: [
                 GoRoute(

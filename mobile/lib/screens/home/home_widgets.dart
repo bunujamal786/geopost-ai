@@ -72,8 +72,11 @@ class GeoCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(GeoSizes.cardPadding),
     this.onTap,
     this.semanticLabel,
+    this.flat = false,
   });
 
+  /// No border or rounded corners (a section inside another card).
+  final bool flat;
   final Widget child;
   final double radius;
   final EdgeInsets padding;
@@ -82,10 +85,12 @@ class GeoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(radius),
-      side: const BorderSide(color: GeoColors.stone),
-    );
+    final ShapeBorder shape = flat
+        ? const RoundedRectangleBorder()
+        : RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radius),
+            side: const BorderSide(color: GeoColors.stone),
+          );
     Widget card = Material(
       color: GeoColors.card,
       shape: shape,

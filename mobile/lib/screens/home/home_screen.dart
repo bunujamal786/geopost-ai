@@ -6,6 +6,7 @@ import '../../app/session.dart';
 import '../../data/demo_data.dart';
 import '../../data/house_repository.dart';
 import '../../data/household_repository.dart';
+import '../../photos/photo_capture.dart';
 import '../../theme/geopost_text.dart';
 import '../../theme/geopost_tokens.dart';
 import '../../widgets/geopost_widgets.dart';
@@ -24,6 +25,7 @@ class HomeScreen extends StatelessWidget {
     required this.repo,
     this.household,
     this.session,
+    this.photos,
     this.clock = DateTime.now,
     this.allowMultipleHouses = kAllowMultipleHouses,
   });
@@ -38,7 +40,13 @@ class HomeScreen extends StatelessWidget {
 
   /// Optional: the signed-in person's name (Settings > Profile details).
   final AppSession? session;
+
+  /// Optional: this session's house photos ("Add gate photo" when none).
+  final SessionPhotos? photos;
   final DateTime Function() clock;
+
+  static const addGatePhoto = 'Add gate photo';
+  static const photoRow = 'Gate photo & landmarks';
 
   static const _weekdays = [
     'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY',
@@ -63,7 +71,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([repo, ?household, ?session]),
+      listenable: Listenable.merge([repo, ?household, ?session, ?photos]),
       builder: (context, _) {
         final now = clock();
         final house = repo.house;
@@ -103,6 +111,8 @@ class HomeScreen extends StatelessWidget {
               _HouseCard(
                 house: house,
                 onOpen: () => context.go(AppRoutes.houseId),
+                hasGatePhoto: photos?.gate != null,
+                onPhotos: () => context.go(AppRoutes.photo),
               ),
               const SizedBox(height: 12),
               _TileGrid(
@@ -181,16 +191,77 @@ class _AccountAvatar extends StatelessWidget {
 }
 
 class _HouseCard extends StatelessWidget {
-  const _HouseCard({required this.house, required this.onOpen});
+  const _HouseCard({
+    required this.house,
+    required this.onOpen,
+    required this.hasGatePhoto,
+    required this.onPhotos,
+  });
 
   final HouseSummary house;
   final VoidCallback onOpen;
 
+  /// r7: "Add gate photo" shows until the house has a gate photo.
+  final bool hasGatePhoto;
+  final VoidCallback onPhotos;
+
   @override
   Widget build(BuildContext context) {
+    // One card: the house part opens the ID card; below it, separate 48 px
+    // buttons for Photo and landmarks (r7: easy to find, not only under
+    // More options).
+    return Material(
+      color: GeoColors.card,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(GeoRadii.card),
+        side: const BorderSide(color: GeoColors.stone),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _houseSection(),
+          const Divider(height: 1, color: GeoColors.stone),
+          if (!hasGatePhoto)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: OutlinePillButton(
+                key: const ValueKey('home-add-gate-photo'),
+                label: HomeScreen.addGatePhoto,
+                icon: Icons.add_a_photo_outlined,
+                onPressed: onPhotos,
+              ),
+            ),
+          InkWell(
+            key: const ValueKey('home-photo-row'),
+            onTap: onPhotos,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: GeoSizes.minTouchTarget),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                child: Row(
+                  children: [
+                    const Icon(Icons.photo_camera_outlined, size: 20, color: GeoColors.text),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(HomeScreen.photoRow, style: GeoText.label.copyWith(fontSize: 14.5)),
+                    ),
+                    const Icon(Icons.chevron_right, color: GeoColors.grey),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _houseSection() {
     return GeoCard(
       padding: const EdgeInsets.all(20),
       onTap: onOpen,
+      flat: true,
       semanticLabel:
           'Your house, ${house.name}, ${house.shortAddress}. '
           '${house.reviewedByPilotTeam ? 'Verified: reviewed by the pilot team, not proof of ownership. ' : ''}'

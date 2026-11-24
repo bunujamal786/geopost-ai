@@ -115,8 +115,8 @@ void main() {
     expect(_editable(tester, 'Kozhithai Road').autofillHints, [AutofillHints.streetAddressLine1]);
     expect(_editable(tester, 'Mongam').autofillHints, [AutofillHints.streetAddressLine2]);
     expect(_editable(tester, '676121').autofillHints, [AutofillHints.postalCode]);
-    expect(_editable(tester, 'Rose Cottage').autofillHints, isNull);
-    expect(_editable(tester, 'India Post, Olamathil').autofillHints, isNull);
+    expect(_editable(tester, 'Rose Cottage').autofillHints ?? const <String>[], isEmpty);
+    expect(_editable(tester, 'India Post, Olamathil').autofillHints ?? const <String>[], isEmpty);
     expect(
       find.ancestor(of: find.byWidget(_editable(tester, 'Kozhithai Road')), matching: find.byType(AutofillGroup)),
       findsOneWidget,
@@ -137,8 +137,8 @@ void main() {
     );
     final editables = tester.widgetList<EditableText>(find.byType(EditableText)).toList();
     final byText = {for (final e in editables) e.controller.text: e};
-    expect(byText['Kozhithai Road']!.autofillHints, isNull);
-    expect(byText['Mongam']!.autofillHints, isNull);
+    expect(byText['Kozhithai Road']!.autofillHints ?? const <String>[], isEmpty);
+    expect(byText['Mongam']!.autofillHints ?? const <String>[], isEmpty);
     // PIN stayed empty, so autofill may help there.
     expect(_editable(tester, '676121').autofillHints, [AutofillHints.postalCode]);
     await _leave(tester);

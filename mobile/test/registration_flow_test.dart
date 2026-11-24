@@ -92,7 +92,7 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-Finder _field(String hint) => find.widgetWithText(TextFormField, hint);
+Finder _field(String hint) => find.widgetWithText(TextField, hint);
 final _coordinate = RegExp(r'\d{1,3}\.\d{4,}');
 
 void _expectNoCoordinates(WidgetTester tester) {
@@ -153,7 +153,7 @@ void main() {
     // Step 3: details pre-filled from the pin; only the name is typed.
     expect(find.text('About your house'), findsOneWidget);
     expect(find.text(RegAddressScreen.filledNote), findsOneWidget);
-    expect(find.widgetWithText(TextFormField, 'Kozhithai Road'), findsWidgets);
+    expect(find.widgetWithText(TextField, 'Kozhithai Road'), findsWidgets);
     expect(
       tester.widget<EditableText>(find.descendant(of: _field('Kozhithai Road'), matching: find.byType(EditableText))).controller.text,
       'Kozhithai Road',
@@ -200,17 +200,19 @@ void main() {
           .text;
       expect(text, isEmpty, reason: hint);
     }
-    await _tap(tester, find.widgetWithText(FilledButton, 'Continue'));
-    expect(find.text('Enter the house name or number.'), findsOneWidget);
+    // r7: Continue is disabled until all four are valid; no hints yet.
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue')).onPressed, isNull);
+    expect(find.text('Enter the house name or number.'), findsNothing);
 
     await tester.enterText(_field('Rose Cottage'), 'Jasmine Villa');
     await tester.enterText(_field('676121'), '12345');
-    await _tap(tester, find.widgetWithText(FilledButton, 'Continue'));
+    await tester.pump();
     expect(find.text('Enter a 6-digit PIN code.'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue')).onPressed, isNull);
     expect(find.text('About your house'), findsOneWidget);
   });
 
-  testWidgets('no road on the map: only the house name is needed to finish', (tester) async {
+  testWidgets('no road on the map: the resident types all four to finish (r7)', (tester) async {
     _phone(tester);
     final h = _Harness(address: PlaceAddress.empty);
     h.registration.update((d) => d.confirmedEntrance = demoHouse.entrance);
@@ -218,14 +220,15 @@ void main() {
     expect(find.text(RegAddressScreen.emptyNote), findsOneWidget);
     expect(find.textContaining('Nearby landmark', findRichText: true), findsOneWidget);
     await tester.enterText(_field('Rose Cottage'), 'Jasmine Villa');
+    await tester.enterText(_field('Kozhithai Road'), 'Kozhithai Road');
+    await tester.enterText(_field('Mongam'), 'Mongam');
+    await tester.enterText(_field('676121'), '676121');
     await _tap(tester, find.widgetWithText(FilledButton, 'Continue'));
-    // Road, area and PIN left empty: Continue is not blocked.
     expect(find.text('Check your details'), findsOneWidget);
-    expect(find.text('Road, area and PIN not added'), findsOneWidget);
+    expect(find.text('Kozhithai Road, Mongam 676121'), findsOneWidget);
     await _tap(tester, find.bySemanticsLabel(RegExp('^I agree that my entrance')));
     await _tap(tester, find.text('Create my House ID'));
     expect(find.text('Your House ID is ready'), findsOneWidget);
-    expect(h.houses.house.shortAddress, 'Address not added');
   });
 
   testWidgets('blocked location opens GpsDenied; manual pin is offered', (tester) async {
@@ -259,6 +262,8 @@ void main() {
       d.confirmedEntrance = demoHouse.entrance;
       d.houseName = 'Jasmine Villa';
       d.road = 'Kozhithai Road';
+      d.area = 'Mongam';
+      d.pinCode = '676121';
     });
     await h.open(tester, AppRoutes.regReview);
     await _tap(tester, find.bySemanticsLabel('Edit house details'));
