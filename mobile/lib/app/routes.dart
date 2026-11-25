@@ -52,6 +52,10 @@ abstract final class AppRoutes {
   static const settingsLanguage = '/settings/language';
   static const settingsProfile = '/settings/profile';
   static const accountProfile = '/account/profile';
+
+  /// r8: Settings > Change password (with tabs, and from the HomeNew avatar).
+  static const settingsPassword = '/settings/password';
+  static const accountPassword = '/account/password';
   static const accountLanguage = '/account/language';
   static const reportWrong = '/id/report';
 
@@ -148,8 +152,9 @@ const List<ScreenSpec> appScreens = [
   ScreenSpec(name: 'Member', title: 'Member detail', path: _member, step: 6, links: ['AddMember', 'Household']),
   ScreenSpec(name: 'AddMember', title: 'Add member', path: AppRoutes.addMember, step: 6, links: ['Household']),
   ScreenSpec(name: 'Activity', title: 'Access activity', path: AppRoutes.activity, step: 6, links: ['Household']),
-  ScreenSpec(name: 'Settings', title: 'Settings', path: AppRoutes.settings, step: 6, links: ['Profile', 'Language', 'Activity', 'Welcome']),
+  ScreenSpec(name: 'Settings', title: 'Settings', path: AppRoutes.settings, step: 6, links: ['Profile', 'ChangePassword', 'Language', 'Activity', 'Welcome']),
   ScreenSpec(name: 'Profile', title: 'Profile details', path: AppRoutes.settingsProfile, step: 6, links: ['Settings']),
+  ScreenSpec(name: 'ChangePassword', title: 'Change password', path: AppRoutes.settingsPassword, step: 6, links: ['Settings']),
   ScreenSpec(name: 'Language', title: 'Choose your language', path: AppRoutes.settingsLanguage, step: 6, links: ['Settings']),
   ScreenSpec(name: 'ReportWrong', title: 'Report a wrong location', path: AppRoutes.reportWrong, step: 6, links: ['Main']),
   ScreenSpec(name: 'DeliveryList', title: "Today's deliveries", path: AppRoutes.deliveryList, step: 7, links: ['ScanLabel', 'DeliverySearch', 'DeliveryHouse', 'History', 'Login']),

@@ -290,6 +290,81 @@ void main() {
     });
   });
 
+  group('Settings > Change password (item 5)', () {
+    Future<void> toChange(WidgetTester tester) async {
+      await _H().open(tester, AppRoutes.settings);
+      await _tap(tester, find.text('Change password'));
+      expect(find.text(ChangePasswordScreen.title), findsWidgets);
+    }
+
+    Finder current() => find.byKey(const ValueKey('current-password'));
+    bool changeEnabled(WidgetTester tester) =>
+        tester.widget<FilledButton>(find.widgetWithText(FilledButton, ChangePasswordScreen.title)).onPressed != null;
+
+    testWidgets('fields: current (autofill password), new + confirm (newPassword), checklist', (tester) async {
+      await toChange(tester);
+      final e = tester.widget<EditableText>(find.descendant(of: current(), matching: find.byType(EditableText)));
+      expect(e.autofillHints, [AutofillHints.password]);
+      expect(e.obscureText, isTrue);
+      expect(find.text('New password'), findsOneWidget);
+      expect(find.text('Confirm password'), findsOneWidget);
+      expect(find.byKey(const ValueKey('password-checklist')), findsOneWidget);
+    });
+
+    testWidgets('rules: disabled until current is filled, rules pass and both match', (tester) async {
+      await toChange(tester);
+      expect(changeEnabled(tester), isFalse);
+      await tester.enterText(find.byKey(const ValueKey('new-password')), 'garden42');
+      await tester.enterText(find.byKey(const ValueKey('confirm-password')), 'garden42');
+      await tester.pump();
+      expect(changeEnabled(tester), isFalse, reason: 'no current password');
+      await tester.enterText(current(), 'oldpass11');
+      await tester.pump();
+      expect(changeEnabled(tester), isTrue);
+      await tester.enterText(find.byKey(const ValueKey('confirm-password')), 'garden43');
+      await tester.pump();
+      expect(find.text(AuthCopy.mismatch), findsOneWidget);
+      expect(changeEnabled(tester), isFalse);
+      await tester.enterText(find.byKey(const ValueKey('new-password')), 'gardenxx');
+      await tester.enterText(find.byKey(const ValueKey('confirm-password')), 'gardenxx');
+      await tester.pump();
+      expect(changeEnabled(tester), isFalse, reason: 'no number');
+    });
+
+    testWidgets('demo: a current password under 8 characters is refused', (tester) async {
+      await toChange(tester);
+      await tester.enterText(current(), 'short');
+      await tester.enterText(find.byKey(const ValueKey('new-password')), 'garden42');
+      await tester.enterText(find.byKey(const ValueKey('confirm-password')), 'garden42');
+      await tester.pump();
+      await _tap(tester, find.widgetWithText(FilledButton, ChangePasswordScreen.title));
+      expect(find.text(AuthCopy.wrongCurrent), findsOneWidget);
+      expect(find.text(ChangePasswordScreen.changed), findsNothing);
+      final error = tester.widget<Text>(find.byKey(const ValueKey('current-password-error')));
+      expect(error.data, AuthCopy.wrongCurrent, reason: 'the password is never in the error text');
+    });
+
+    testWidgets('success: "Password changed" and back on Settings; no password in the route', (tester) async {
+      await toChange(tester);
+      await tester.enterText(current(), 'oldpass11');
+      await tester.enterText(find.byKey(const ValueKey('new-password')), 'garden42');
+      await tester.enterText(find.byKey(const ValueKey('confirm-password')), 'garden42');
+      await tester.pump();
+      await _tap(tester, find.widgetWithText(FilledButton, ChangePasswordScreen.title));
+      expect(find.text(ChangePasswordScreen.changed), findsOneWidget);
+      expect(find.text('Profile details'), findsOneWidget, reason: 'back on Settings');
+      final location = GoRouterLike.of(tester);
+      expect(location, AppRoutes.settings);
+      expect(location.contains('garden42') || location.contains('oldpass11'), isFalse);
+    });
+
+    testWidgets('Profile details unchanged: mobile masked, not editable', (tester) async {
+      await _H().open(tester, AppRoutes.settingsProfile);
+      expect(find.text('+91 98•••• 4521'), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget, reason: 'only the name');
+    });
+  });
+
   test('LoginScreen titles', () {
     expect(LoginScreen.residentTitle, 'Log in');
     expect(LoginScreen.partnerTitle, 'Delivery partner sign in');

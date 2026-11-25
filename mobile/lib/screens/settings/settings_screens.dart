@@ -26,6 +26,7 @@ class SettingsScreen extends StatefulWidget {
     required this.session,
     required this.languagePath,
     required this.profilePath,
+    required this.passwordPath,
   });
 
   final AppSession session;
@@ -35,6 +36,9 @@ class SettingsScreen extends StatefulWidget {
 
   /// Profile details route (`/settings/profile` or `/account/profile`).
   final String profilePath;
+
+  /// Change password route (`/settings/password` or `/account/password`, r8).
+  final String passwordPath;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -124,6 +128,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 8),
               _Group(children: [
                 _NavRow(label: 'Profile details', onTap: () => context.push(widget.profilePath)),
+                _NavRow(label: 'Change password', onTap: () => context.push(widget.passwordPath)),
                 _NavRow(label: 'Language', value: lang, onTap: () => context.push(widget.languagePath)),
               ]),
               const SizedBox(height: 20),

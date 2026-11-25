@@ -222,6 +222,7 @@ GoRouter createRouter({
           session: appSession,
           languagePath: AppRoutes.accountLanguage,
           profilePath: AppRoutes.accountProfile,
+          passwordPath: AppRoutes.accountPassword,
         ),
         routes: [
           GoRoute(
@@ -231,6 +232,10 @@ GoRouter createRouter({
           GoRoute(
             path: 'profile',
             builder: (context, state) => ProfileScreen(session: appSession, household: householdRepository),
+          ),
+          GoRoute(
+            path: 'password',
+            builder: (context, state) => ChangePasswordScreen(auth: authRepository),
           ),
         ],
       ),
@@ -430,6 +435,7 @@ GoRouter createRouter({
                 session: appSession,
                 languagePath: AppRoutes.settingsLanguage,
                 profilePath: AppRoutes.settingsProfile,
+                passwordPath: AppRoutes.settingsPassword,
               ),
               routes: [
                 GoRoute(
@@ -441,6 +447,11 @@ GoRouter createRouter({
                   path: 'profile',
                   name: 'Profile',
                   builder: (context, state) => ProfileScreen(session: appSession, household: householdRepository),
+                ),
+                GoRoute(
+                  path: 'password',
+                  name: 'ChangePassword',
+                  builder: (context, state) => ChangePasswordScreen(auth: authRepository),
                 ),
               ],
             ),

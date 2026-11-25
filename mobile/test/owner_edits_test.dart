@@ -12,7 +12,8 @@ import 'package:geopost_ai/theme/geopost_theme.dart';
 
 /// r4 item 4: owner-only "Edit house details" / "Move entrance pin" on
 /// House ID (status back to pending after saving), Settings > Profile
-/// details (name editable, mobile masked and read-only), no Change password.
+/// details (name editable, mobile masked and read-only). Change password
+/// came back in r8 (tests in auth_flows_test.dart).
 
 class _NoGps implements LocationPlatform {
   @override
@@ -152,9 +153,9 @@ void main() {
   });
 
   group('Settings > Profile details', () {
-    testWidgets('Change password is gone; Profile details opens a real screen', (tester) async {
+    testWidgets('Change password is back (r8); Profile details opens a real screen', (tester) async {
       await _open(tester, AppRoutes.settings);
-      expect(find.text('Change password'), findsNothing);
+      expect(find.text('Change password'), findsOneWidget);
       await _tap(tester, find.text('Profile details'));
       expect(find.text('Profile details'), findsOneWidget);
       expect(find.text('Your name'), findsOneWidget);

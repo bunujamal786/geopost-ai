@@ -29,6 +29,12 @@ abstract interface class AuthRepository {
   /// meets [PasswordRules] and signs in.
   Future<void> setNewPassword(String password);
 
+  /// Settings > Change password (r8): checks [current] and sets [newPassword]
+  /// (must meet [PasswordRules]). Throws [AuthException] with
+  /// [AuthCopy.wrongCurrent] if the current password is wrong. Neither
+  /// password is logged or stored by the app.
+  Future<void> changePassword({required String current, required String newPassword});
+
   Future<void> signOut();
 }
 
@@ -69,6 +75,8 @@ abstract final class AuthCopy {
   static const mismatch = "Passwords don't match";
   static const wrongLogin = 'Wrong mobile number or password.';
   static const enterPassword = 'Enter your password.';
+  static const wrongCurrent = 'Your current password is not right.';
+  static const enterCurrent = 'Enter your current password.';
 }
 
 class AuthException implements Exception {

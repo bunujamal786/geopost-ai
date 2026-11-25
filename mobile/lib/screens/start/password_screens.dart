@@ -346,3 +346,131 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
     );
   }
 }
+
+/// Settings > "Change password" (r8; r4 had removed it): Current password,
+/// New and Confirm with the same rules and checklist. "Change password"
+/// stays disabled until the current one is filled, the rules pass and both
+/// new passwords match. Success: "Password changed" and back to Settings.
+/// Demo: any current password of 8+ characters is accepted.
+class ChangePasswordScreen extends StatefulWidget {
+  const ChangePasswordScreen({super.key, required this.auth});
+
+  final AuthRepository auth;
+
+  static const title = 'Change password';
+  static const changed = NewPasswordScreen.changed;
+
+  @override
+  State<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
+}
+
+class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
+  final _current = TextEditingController();
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _busy = false;
+
+  /// "Your current password is not right." under the current field.
+  String? _currentError;
+
+  @override
+  void dispose() {
+    _current.dispose();
+    _password.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  bool get _ready => _current.text.isNotEmpty && NewPasswordFields.valid(_password.text, _confirm.text);
+
+  Future<void> _change() async {
+    if (!_ready || _busy) return;
+    setState(() {
+      _busy = true;
+      _currentError = null;
+    });
+    try {
+      await widget.auth.changePassword(current: _current.text, newPassword: _password.text);
+      _current.clear();
+      _password.clear();
+      _confirm.clear();
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go(AppRoutes.settings);
+      }
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text(ChangePasswordScreen.changed)));
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _currentError = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScreenScaffold(
+      onBack: () => context.canPop() ? context.pop() : context.go(AppRoutes.settings),
+      backLabel: 'Back to Settings',
+      fillViewport: true,
+      // The resident's own password: the phone may fill the current one and
+      // suggest a new one. The app never asks Android to save.
+      body: AutofillGroup(
+        onDisposeAction: AutofillContextAction.cancel,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('ACCOUNT', style: GeoText.eyebrow),
+            const SizedBox(height: 8),
+            Semantics(
+              header: true,
+              child: Text(ChangePasswordScreen.title, style: GeoText.headline.copyWith(fontSize: 34)),
+            ),
+            const SizedBox(height: 18),
+            Text('Current password', style: GeoText.label),
+            const SizedBox(height: 8),
+            PasswordField(
+              key: const ValueKey('current-password'),
+              controller: _current,
+              hint: 'Your password now',
+              autofillHint: AutofillHints.password,
+              textInputAction: TextInputAction.next,
+              onChanged: (_) => setState(() => _currentError = null),
+            ),
+            if (_currentError != null) ...[
+              const SizedBox(height: 6),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  _currentError!,
+                  key: const ValueKey('current-password-error'),
+                  style: GeoText.note.copyWith(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            NewPasswordFields(
+              password: _password,
+              confirm: _confirm,
+              newLabel: 'New password',
+              onChanged: () => setState(() {}),
+            ),
+            const Spacer(),
+            const SizedBox(height: 20),
+            PrimaryPillButton(
+              label: ChangePasswordScreen.title,
+              loading: _busy,
+              onPressed: _ready ? _change : null,
+            ),
+            const SizedBox(height: 12),
+            const Center(child: LockNote('Your password is never shown to anyone, including GEOPOST.')),
+          ],
+        ),
+      ),
+    );
+  }
+}

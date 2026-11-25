@@ -58,6 +58,13 @@ class DemoAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> changePassword({required String current, required String newPassword}) async {
+    // Demo: any current password of 8+ characters is accepted; nothing kept.
+    if (current.length < 8) throw const AuthException(AuthCopy.wrongCurrent);
+    if (!PasswordRules.ok(newPassword)) throw const AuthException('Choose a password that meets the rules.');
+  }
+
+  @override
   Future<void> requestOtp(String mobile) async {
     _checkMobile(mobile);
     _pendingMobile = normaliseMobile(mobile);
