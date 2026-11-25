@@ -31,7 +31,8 @@ void goAfterSignIn(BuildContext context, AppSession session, {bool partner = fal
 /// Log in (r8, owner-approved standard design): mobile + password with
 /// Show/Hide, "Log in", "Forgot password?", "Log in with OTP instead" and
 /// (residents only) "New here? Create account". Partner mode: title
-/// "Delivery partner sign in", no Create account. Sign-in goes through
+/// "Delivery partner sign in", no Create account; "First time? Set your
+/// password" instead. Sign-in goes through
 /// [AuthRepository] (in-memory demo until the backend).
 ///
 /// The password is never logged, never put in a route and never stored.
@@ -243,16 +244,25 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const Spacer(),
               const SizedBox(height: 16),
-              // Partners never sign up themselves.
-              if (!partner)
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text('New here?', style: GeoText.body.copyWith(fontSize: 14, color: GeoColors.grey)),
-                    _link('Create account', () => context.push(AppRoutes.signup), key: const ValueKey('login-create-account')),
-                  ],
-                ),
+              // Partners never sign up themselves: a first-time partner
+              // (added by the hub) only sets a password after a code.
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: partner
+                    ? [
+                        Text('First time?', style: GeoText.body.copyWith(fontSize: 14, color: GeoColors.grey)),
+                        _link(
+                          'Set your password',
+                          () => context.push(AppRoutes.partnerSetup),
+                          key: const ValueKey('login-partner-setup'),
+                        ),
+                      ]
+                    : [
+                        Text('New here?', style: GeoText.body.copyWith(fontSize: 14, color: GeoColors.grey)),
+                        _link('Create account', () => context.push(AppRoutes.signup), key: const ValueKey('login-create-account')),
+                      ],
+              ),
               const SizedBox(height: 4),
               const Center(
                 child: LockNote('Your house location is never shown to anyone without your permission.'),

@@ -179,6 +179,17 @@ GoRouter createRouter({
             ),
           ),
           GoRoute(
+            // Partners never sign up themselves; the server will later allow
+            // this only for numbers on the hub's approved list.
+            path: 'setup',
+            name: 'PartnerSetup',
+            builder: (context, state) => SendCodeScreen(
+              auth: authRepository,
+              purpose: AuthPurpose.setup,
+              partner: true,
+            ),
+          ),
+          GoRoute(
             path: 'reset',
             name: 'ResetPassword',
             builder: (context, state) => SendCodeScreen(

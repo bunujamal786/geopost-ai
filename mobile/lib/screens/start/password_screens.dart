@@ -325,7 +325,12 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
               ),
             ),
             const SizedBox(height: 10),
-            Text('Your number is checked. Choose a password you have not used here before.', style: GeoText.bodyGrey),
+            Text(
+              _setup
+                  ? 'Your number is checked. Choose the password you will use to sign in.'
+                  : 'Your number is checked. Choose a password you have not used here before.',
+              style: GeoText.bodyGrey,
+            ),
             const SizedBox(height: 22),
             NewPasswordFields(
               password: _password,

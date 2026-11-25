@@ -365,6 +365,95 @@ void main() {
     });
   });
 
+  group('Delivery partner sign-in (item 6)', () {
+    Future<_H> toPartnerLogin(WidgetTester tester) async {
+      final h = _H(session: AppSession());
+      await h.open(tester, AppRoutes.welcome);
+      await _tap(tester, find.text('Delivery partner? Sign in here'));
+      expect(find.text(LoginScreen.partnerTitle), findsOneWidget);
+      return h;
+    }
+
+    void expectToday(_H h) {
+      expect(find.text('Your deliveries'), findsOneWidget, reason: 'Today');
+      expect(find.text('Your data, in plain words'), findsNothing, reason: 'no Consent for partners');
+      expect(h.session.deliveryMode, isTrue);
+    }
+
+    testWidgets('partner Log in: note, password, OTP and Forgot; NO Create account', (tester) async {
+      await toPartnerLogin(tester);
+      expect(find.text(LoginScreen.partnerLine), findsOneWidget);
+      expect(_password, findsOneWidget);
+      expect(find.text('Log in with OTP instead'), findsOneWidget);
+      expect(find.text('Forgot password?'), findsOneWidget);
+      expect(find.text('New here?'), findsNothing);
+      expect(find.byKey(const ValueKey('login-create-account')), findsNothing);
+      expect(find.text('Create account'), findsNothing);
+      expect(find.text('First time?'), findsOneWidget);
+      expect(find.byKey(const ValueKey('login-partner-setup')), findsOneWidget);
+    });
+
+    testWidgets('resident Log in has no "First time? Set your password"', (tester) async {
+      await _H().open(tester, AppRoutes.login);
+      expect(find.byKey(const ValueKey('login-partner-setup')), findsNothing);
+    });
+
+    testWidgets('password path reaches Today', (tester) async {
+      final h = await toPartnerLogin(tester);
+      await tester.enterText(_mobile, '9876544521');
+      await tester.enterText(_password, 'anything8');
+      await _tap(tester, find.widgetWithText(FilledButton, 'Log in'));
+      expectToday(h);
+    });
+
+    testWidgets('OTP path reaches Today', (tester) async {
+      final h = await toPartnerLogin(tester);
+      await tester.enterText(_mobile, '9876544521');
+      await _tap(tester, find.text('Log in with OTP instead'));
+      await _enterCode(tester);
+      expectToday(h);
+    });
+
+    testWidgets('first time: Set your password -> Otp -> Set your password -> Today', (tester) async {
+      final h = await toPartnerLogin(tester);
+      await _tap(tester, find.byKey(const ValueKey('login-partner-setup')));
+      expect(find.text(NewPasswordScreen.setupTitle), findsOneWidget);
+      expect(find.text('DELIVERY PARTNER'), findsOneWidget);
+      await tester.enterText(_mobile, '9876544521');
+      await _tap(tester, find.widgetWithText(FilledButton, 'Send code'));
+      await _enterCode(tester);
+      expect(find.text(NewPasswordScreen.setupTitle), findsOneWidget);
+      expect(find.byKey(const ValueKey('password-checklist')), findsOneWidget, reason: 'same rules');
+      await tester.enterText(find.byKey(const ValueKey('new-password')), 'route66x');
+      await tester.enterText(find.byKey(const ValueKey('confirm-password')), 'route67x');
+      await tester.pump();
+      expect(find.text(AuthCopy.mismatch), findsOneWidget);
+      expect(
+        tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Set password')).onPressed,
+        isNull,
+      );
+      await tester.enterText(find.byKey(const ValueKey('confirm-password')), 'route66x');
+      await tester.pump();
+      await _tap(tester, find.widgetWithText(FilledButton, 'Set password'));
+      expectToday(h);
+      expect(GoRouterLike.of(tester).contains('route66x'), isFalse);
+    });
+
+    testWidgets('partner Forgot password reaches Today', (tester) async {
+      final h = await toPartnerLogin(tester);
+      await _tap(tester, find.text('Forgot password?'));
+      expect(find.text('Reset password'), findsOneWidget);
+      await tester.enterText(_mobile, '9876544521');
+      await _tap(tester, find.widgetWithText(FilledButton, 'Send code'));
+      await _enterCode(tester);
+      await tester.enterText(find.byKey(const ValueKey('new-password')), 'newpass77');
+      await tester.enterText(find.byKey(const ValueKey('confirm-password')), 'newpass77');
+      await tester.pump();
+      await _tap(tester, find.widgetWithText(FilledButton, 'Save new password'));
+      expectToday(h);
+    });
+  });
+
   test('LoginScreen titles', () {
     expect(LoginScreen.residentTitle, 'Log in');
     expect(LoginScreen.partnerTitle, 'Delivery partner sign in');

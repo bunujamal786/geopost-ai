@@ -19,6 +19,10 @@ abstract final class AppRoutes {
   /// r8: "Reset password" (mobile + Send code), then Otp, then new password.
   static const resetPassword = '/login/reset';
 
+  /// r8: first-time delivery partner, "Set your password" (mobile + Send
+  /// code), then Otp, then "Set your password". Always partner mode.
+  static const partnerSetup = '/login/setup';
+
   /// r8: "Set a new password" after a reset code (`?for=reset`), or "Set your
   /// password" for a first-time partner (`?for=setup&as=partner`).
   static const newPassword = '/login/new-password';
@@ -128,10 +132,11 @@ const _house = '/delivery/house/${AppRoutes.demoJobId}';
 /// empty state, Language and Report wrong; Part D Offline; Part E Admin).
 const List<ScreenSpec> appScreens = [
   ScreenSpec(name: 'Welcome', title: 'Welcome', path: AppRoutes.welcome, step: 5, links: ['Login']),
-  ScreenSpec(name: 'Login', title: 'Log in', path: AppRoutes.login, step: 3, links: ['Otp', 'CreateAccount', 'ResetPassword']),
+  ScreenSpec(name: 'Login', title: 'Log in', path: AppRoutes.login, step: 3, links: ['Otp', 'CreateAccount', 'ResetPassword', 'PartnerSetup']),
   ScreenSpec(name: 'CreateAccount', title: 'Create account', path: AppRoutes.signup, step: 3, links: ['Otp']),
   ScreenSpec(name: 'CreateDetails', title: 'Create your account', path: AppRoutes.signupDetails, step: 3, links: ['Consent']),
   ScreenSpec(name: 'ResetPassword', title: 'Reset password', path: AppRoutes.resetPassword, step: 3, links: ['Otp']),
+  ScreenSpec(name: 'PartnerSetup', title: 'Set your password', path: AppRoutes.partnerSetup, step: 3, links: ['Otp']),
   ScreenSpec(name: 'NewPassword', title: 'Set a new password', path: AppRoutes.newPassword, step: 3, links: ['Home']),
   ScreenSpec(name: 'Otp', title: 'Verify mobile', path: AppRoutes.otp, step: 3, links: ['Consent', 'Login']),
   ScreenSpec(name: 'Consent', title: 'Your data, in plain words', path: AppRoutes.consent, step: 5, links: ['HomeNew']),
