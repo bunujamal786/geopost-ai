@@ -1,6 +1,6 @@
 # GEOPOST AI — Project Memory
 
-Last checked: 2026-11-16
+Last checked: 2026-11-25
 
 ## Purpose and confirmed product decisions
 
@@ -234,9 +234,18 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 
 - **Task:** `docs/tasks/R7_OWNER_FEEDBACK.md` (owner decisions 2026-11-24; the task wins over FLOW.md, FLOW.md updated). Frontend only, demo data, no new packages (fake HTTP via `package:http/testing.dart`, part of `http`).
 - **Built:** one-time-code-only sign-in (Login: mobile + "Send code"; `signInWithPassword` removed); Welcome "Continue with mobile number" (owner addition); Photon typing suggestions on the entrance pin (`lib/maps/photon_client.dart`); About your house with four required fields, touched-only hints and an optional gate photo (shared `SessionPhotos`); Home "Gate photo & landmarks" row and "Add gate photo"; masked "Call resident" demo (`CallService`, `DemoCallService`, `AppSession.callsAllowed`, `DeliveryJob.residentAllowsCalls`, `AccessEventKind.callRequested`).
-- **Confirmed decisions (2026-11-24):** no password login; delivery partners never see the resident's full number and the app never opens the dialer with it; real calls via a server-side masked-calling service later (provider and cost decided by the owner); public Photon for development and the small pilot only.
+- **Confirmed decisions (2026-11-24):** no password login (replaced by r8 the same day); delivery partners never see the resident's full number and the app never opens the dialer with it; real calls via a server-side masked-calling service later (provider and cost decided by the owner); public Photon for development and the small pilot only.
 - **Results:** `flutter test` 465/465 PASS; `flutter analyze` only the 2 pre-existing infos. **NOT TESTED on the S23.**
 - Build label `full-structure · 2026-11-24 · r7`. `docs/tasks/B1_BACKEND_FOUNDATION.md` left untracked on purpose.
+
+## Round r8 — standard sign-up and log-in with a password, OTP as an option (2026-11-24/25, branch `full-structure`, local commits, not pushed)
+
+- **Task:** `docs/tasks/R8_PASSWORD_STANDARD_SIGNIN.md` (owner decision 2026-11-24, replaces r7's one-time-code-only sign-in; FLOW.md updated). Frontend only, demo data, no backend, no new packages.
+- **Built:** Welcome "Create account" + "Log in" (+ partner link); Log in with mobile + password (Show/Hide), "Forgot password?", "Log in with OTP instead", "New here? Create account" (`AuthRepository.signInWithPassword` back); sign-up: mobile -> Otp -> "Create your account" (name + password + confirm, `createAccount`) -> Consent; Forgot password: mobile -> Otp -> "Set a new password" (`setNewPassword`); Settings > "Change password" (`changePassword`, `/settings/password`, `/account/password`); partner Log in without Create account and "First time? Set your password" (`/login/setup`, always partner) -> Otp -> "Set your password" -> Today. Shared pieces: `SendCodeScreen`, `PasswordField`, `NewPasswordFields`, `PasswordChecklist`, `PasswordRules` (8+ characters, a letter, a number), `AuthPurpose` (only this word goes in the Otp route).
+- **Confirmed decisions (2026-11-24):** password in the standard format with OTP as an option; partners never sign up themselves; a failed log-in never says which part was wrong. Passwords are never logged, put in a route, written to shared_preferences or files, or shown in error text; the demo keeps nothing. Every `AutofillGroup` still uses `onDisposeAction: AutofillContextAction.cancel`.
+- **For backend B2:** passwords hashed on the server (Argon2); log-in attempts rate-limited; OTP still used for sign-up, reset, the first-time partner set-up and "Log in with OTP instead"; first-time partner set-up allowed only for numbers on the hub's approved list.
+- **Results:** `flutter test` 488/488 PASS; `flutter analyze` only the 2 pre-existing infos. **NOT TESTED on the S23.**
+- Build label `full-structure · 2026-11-25 · r8`. `docs/tasks/B1_BACKEND_FOUNDATION.md` left untracked on purpose.
 
 ## Development roadmap (Stages 1–10)
 
@@ -281,6 +290,7 @@ Stages 1–3 are complete. Stage 4's client implementation and automated tests a
 - Backend `/api/v1/geocoding/reverse` (e.g. OSM Nominatim, 1 req/s, cached) so RegAddress can pre-fill road/area/PIN; until then fields arrive empty.
 - Malayalam: only Welcome is translated (draft, needs native review).
 - Matcher weights to tune on >= 50 real labels; on-device text reading (ML Kit Latin; Tesseract for Malayalam) after backend B4 (owner decision 2026-11-23).
+- Backend B2 (r8): hash passwords on the server (Argon2), rate-limit log-in attempts, keep OTP for sign-up, reset, first-time partner set-up and the OTP log-in; first-time partner set-up only for hub-approved numbers.
 - LATER (r7): self-host Photon with the backend; choose a masked-calling provider for "Call resident" (owner decides provider and cost).
 - LATER (owner decision 2026-11-23, not in r6): suggest a resident's address from server data only for the resident's own OTP-verified number, never by name, address text only (the resident still places the pin), only after backend B3 and a DPDP legal check.
 - Real-device inside/outside GPS and permission field testing for Stage 4.
