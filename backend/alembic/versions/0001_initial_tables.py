@@ -5,6 +5,8 @@ Rules built into the schema:
 - No full phone number outside users.phone_e164 (household_members keeps
   phone_last4 only).
 - houses.entrance_point is the resident-confirmed entrance only.
+- house_name, road, area and pin_code are required (as on the app's
+  About your house screen, r7); pin_code is exactly 6 digits.
 - access_log is append-only (UPDATE, DELETE and TRUNCATE raise an error) and
   its details may not hold coordinate or phone keys, at any depth.
 
@@ -63,9 +65,9 @@ CREATE TABLE houses (
   qr_token                    text NOT NULL DEFAULT encode(gen_random_bytes(24), 'hex'),
   owner_user_id               uuid NOT NULL REFERENCES users (id) ON DELETE RESTRICT,
   house_name                  text NOT NULL,
-  road                        text,
-  area                        text,
-  pin_code                    text,
+  road                        text NOT NULL,
+  area                        text NOT NULL,
+  pin_code                    text NOT NULL,
   entrance_point              geography(Point, 4326) NOT NULL,
   entrance_note               text,
   landmarks                   text[] NOT NULL DEFAULT '{}',
@@ -81,6 +83,8 @@ CREATE TABLE houses (
   CONSTRAINT houses_house_code_format CHECK (house_code ~ '^GP-[A-Z0-9]{3}-[A-Z0-9]{3}-[A-Z0-9]{3}$'),
   CONSTRAINT houses_qr_token_length CHECK (length(qr_token) >= 32),
   CONSTRAINT houses_house_name_not_blank CHECK (btrim(house_name) <> ''),
+  CONSTRAINT houses_road_not_blank CHECK (btrim(road) <> ''),
+  CONSTRAINT houses_area_not_blank CHECK (btrim(area) <> ''),
   CONSTRAINT houses_pin_code_format CHECK (pin_code ~ '^[0-9]{6}$')
 );
 CREATE INDEX houses_entrance_point_gist ON houses USING gist (entrance_point);

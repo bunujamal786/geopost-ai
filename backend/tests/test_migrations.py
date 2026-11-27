@@ -34,17 +34,18 @@ def add_user(conn, phone: str | None = None, role: str = "resident") -> str:
 
 
 def add_house(conn, owner: str, code: str | None = None, qr: str | None = None,
-              pin: str | None = "673001") -> str:
+              pin: str | None = "673001", road: str | None = "Demo Road",
+              area: str | None = "Demo Area", name: str | None = "Demo House") -> str:
     code = code or f"GP-{_n():03d}-AAA-111"
-    params = {"code": code, "owner": owner, "pin": pin}
+    params = {"code": code, "owner": owner, "pin": pin, "road": road, "area": area, "name": name}
     cols, vals = "", ""
     if qr is not None:
         cols, vals = ", qr_token", ", :qr"
         params["qr"] = qr
     return conn.execute(
         text(
-            f"INSERT INTO houses (house_code, owner_user_id, house_name, pin_code, entrance_point{cols}) "
-            f"VALUES (:code, :owner, 'Demo House', :pin, "
+            f"INSERT INTO houses (house_code, owner_user_id, house_name, road, area, pin_code, "
+            f"entrance_point{cols}) VALUES (:code, :owner, :name, :road, :area, :pin, "
             f"ST_GeogFromText('SRID=4326;POINT(0 0)'){vals}) RETURNING id"
         ),
         params,
@@ -159,6 +160,23 @@ def test_pin_code_must_be_6_digits(conn, bad):
     owner = add_user(conn)
     fails(conn, lambda: add_house(conn, owner, code="GP-PIN-AAA-111", pin=bad), IntegrityError)
     add_house(conn, owner, code="GP-PIN-BBB-111", pin="673001")
+
+
+@pytest.mark.parametrize("field", ["house_name", "road", "area", "pin_code"])
+@pytest.mark.parametrize("value", [None, "", "   "])
+def test_house_name_road_area_pin_are_required(conn, field, value):
+    owner = add_user(conn)
+    arg = {"house_name": "name", "pin_code": "pin"}.get(field, field)
+    fails(conn, lambda: add_house(conn, owner, code="GP-REQ-AAA-111", **{arg: value}), IntegrityError)
+    add_house(conn, owner, code="GP-REQ-BBB-111")
+
+
+def test_house_address_columns_are_not_null(conn):
+    nullable = set(conn.execute(text(
+        "SELECT column_name FROM information_schema.columns "
+        "WHERE table_name = 'houses' AND is_nullable = 'YES'"
+    )).scalars())
+    assert nullable & {"house_name", "road", "area", "pin_code", "entrance_point"} == set()
 
 
 @pytest.mark.parametrize("bad", ["GP-AAA-BBB", "gp-aaa-bbb-111", "XX-AAA-BBB-111", "GP-AAAA-BB-111"])
