@@ -49,6 +49,14 @@ def get_now() -> dt.datetime:
     return utc_now()
 
 
+class AuthError(Exception):
+    """Raised by auth dependencies; turned into {"error": code} by the app."""
+
+    def __init__(self, status: int, code: str) -> None:
+        super().__init__(code)
+        self.status, self.code = status, code
+
+
 def error(status: int, code: str, **extra) -> JSONResponse:
     """A short error code, never a sentence and never a user value."""
     return JSONResponse(status_code=status, content={"error": code, **extra})

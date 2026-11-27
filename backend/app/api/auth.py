@@ -1,4 +1,4 @@
-"""/api/v1/auth: one-time codes (item 4). Accounts and sessions come in item 5.
+"""/api/v1/auth: one-time codes, accounts, sessions.
 
 Answers never reveal whether a number has an account. Errors are short codes.
 Phone numbers, codes, tokens and tickets are never logged.
@@ -7,13 +7,14 @@ Phone numbers, codes, tokens and tickets are never logged.
 import datetime as dt
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from sqlalchemy import Connection
+from sqlalchemy import Connection, text
 
-from app.auth import limits, otp, sessions, users
+from app.auth import audit, limits, otp, passwords, sessions, users
 from app.auth.common import error, get_now, ip_key, phone_key, valid_phone
+from app.auth.deps import SignedIn
 from app.config import Settings, get_settings
 from app.db import get_db
 
@@ -43,6 +44,32 @@ class OtpVerify(BaseModel):
     phone: str
     purpose: str
     code: str
+
+
+class Signup(BaseModel):
+    ticket: str
+    name: str
+    password: str
+
+
+class Login(BaseModel):
+    phone: str
+    password: str
+
+
+class Reset(BaseModel):
+    ticket: str
+    new_password: str
+
+
+class PartnerSetup(BaseModel):
+    ticket: str
+    password: str
+
+
+class ChangePassword(BaseModel):
+    current_password: str
+    new_password: str
 
 
 SENT = {"sent": True, "retry_after": int(limits.OTP_GAP.total_seconds())}
@@ -109,6 +136,7 @@ def otp_verify(body: OtpVerify, conn: Db, now: Now, settings: SettingsDep):
     if body.purpose == "login":
         if not users.can_sign_in(user):
             return error(400, "wrong_or_expired_code")
+        audit.log(conn, "signed_in", now, user.id, user.role, {"method": "otp"})
         return sessions.create_session(conn, user.id, user.role, now)
     if body.purpose == "signup":
         return {"ticket": sessions.create_ticket(conn, None, body.phone, "signup", now)}
@@ -120,3 +148,127 @@ def otp_verify(body: OtpVerify, conn: Db, now: Now, settings: SettingsDep):
     if not users.can_set_up_partner(user):
         return error(400, "wrong_or_expired_code")
     return {"ticket": sessions.create_ticket(conn, user.id, body.phone, "setup", now)}
+
+
+# --- accounts (item 5) -----------------------------------------------------------
+
+def _weak(password: str):
+    failed = passwords.check_password_rules(password)
+    return error(422, "weak_password", rules=failed) if failed else None
+
+
+def _set_password(conn: Connection, user_id, password: str) -> None:
+    conn.execute(
+        text("UPDATE users SET password_hash = :h, updated_at = now() WHERE id = :u"),
+        {"h": passwords.hash_password(password), "u": user_id},
+    )
+
+
+def _end_sessions(conn: Connection, user_id, now: dt.datetime, keep_session=None) -> None:
+    conn.execute(
+        text(
+            "UPDATE sessions SET revoked_at = :now WHERE user_id = :u AND revoked_at IS NULL "
+            "AND (CAST(:keep AS uuid) IS NULL OR id <> CAST(:keep AS uuid))"
+        ),
+        {"now": now, "u": user_id, "keep": keep_session},
+    )
+
+
+INVALID_TICKET = (400, "invalid_or_expired_ticket")
+LOGIN_FAILED = (401, "wrong_mobile_or_password")
+
+
+@router.post("/signup")
+def signup(body: Signup, conn: Db, now: Now):
+    name = body.name.strip()
+    if not 1 <= len(name) <= 60:
+        return error(422, "invalid_name")
+    if weak := _weak(body.password):
+        return weak  # checked before the ticket is used, so it is not wasted
+    used = sessions.use_ticket(conn, body.ticket, "signup", now)
+    if used is None:
+        return error(*INVALID_TICKET)
+    _, phone = used
+    if users.by_phone(conn, phone) is not None:
+        return error(409, "account_exists")
+    user_id = conn.execute(
+        text(
+            "INSERT INTO users (phone_e164, password_hash, display_name, role) "
+            "VALUES (:p, :h, :n, 'resident') RETURNING id"  # never any other role
+        ),
+        {"p": phone, "h": passwords.hash_password(body.password), "n": name},
+    ).scalar_one()
+    audit.log(conn, "signed_up", now, user_id, "resident")
+    return sessions.create_session(conn, user_id, "resident", now)
+
+
+@router.post("/login")
+def login(body: Login, conn: Db, now: Now, settings: SettingsDep):
+    if not valid_phone(body.phone, settings.app_env):
+        return error(*LOGIN_FAILED)
+    p_key = phone_key(body.phone)
+    wait = limits.login_locked_retry_after(conn, p_key, now)
+    if wait is not None:
+        return error(429, "too_many_tries", retry_after=wait)  # even a right password
+    user = users.by_phone(conn, body.phone)
+    if users.can_sign_in(user) and user.password_hash:
+        ok = passwords.verify_password(user.password_hash, body.password)
+    else:
+        ok = passwords.dummy_verify(body.password)  # same time as a real check
+    if not ok:
+        limits.record(conn, "login_fail", p_key, now)  # not in access_log
+        return error(*LOGIN_FAILED)
+    if passwords.needs_rehash(user.password_hash):
+        _set_password(conn, user.id, body.password)
+    audit.log(conn, "signed_in", now, user.id, user.role, {"method": "password"})
+    return sessions.create_session(conn, user.id, user.role, now)
+
+
+@router.post("/password/reset")
+def password_reset(body: Reset, conn: Db, now: Now):
+    if weak := _weak(body.new_password):
+        return weak
+    used = sessions.use_ticket(conn, body.ticket, "reset", now)
+    if used is None:
+        return error(*INVALID_TICKET)
+    user = users.by_id(conn, used[0])
+    if not users.can_sign_in(user):
+        return error(*INVALID_TICKET)
+    _set_password(conn, user.id, body.new_password)
+    _end_sessions(conn, user.id, now)  # ALL sessions
+    audit.log(conn, "password_reset", now, user.id, user.role)
+    return sessions.create_session(conn, user.id, user.role, now)
+
+
+@router.post("/partner/setup")
+def partner_setup(body: PartnerSetup, conn: Db, now: Now):
+    if weak := _weak(body.password):
+        return weak
+    used = sessions.use_ticket(conn, body.ticket, "setup", now)
+    if used is None:
+        return error(*INVALID_TICKET)
+    user = users.by_id(conn, used[0])
+    if not users.can_set_up_partner(user):
+        return error(*INVALID_TICKET)
+    _set_password(conn, user.id, body.password)
+    audit.log(conn, "partner_password_set", now, user.id, user.role)
+    return sessions.create_session(conn, user.id, user.role, now)
+
+
+@router.post("/password/change")
+def password_change(body: ChangePassword, user: SignedIn, conn: Db, now: Now):
+    if not passwords.verify_password(user.password_hash, body.current_password):
+        return error(400, "wrong_current_password")
+    if weak := _weak(body.new_password):
+        return weak
+    _set_password(conn, user.id, body.new_password)
+    _end_sessions(conn, user.id, now, keep_session=user.session_id)  # all OTHER sessions
+    audit.log(conn, "password_changed", now, user.id, user.role)
+    return {"changed": True}
+
+
+@router.post("/logout", status_code=204)
+def logout(user: SignedIn, conn: Db, now: Now):
+    conn.execute(text("UPDATE sessions SET revoked_at = :now WHERE id = :i"), {"now": now, "i": user.session_id})
+    audit.log(conn, "signed_out", now, user.id, user.role)
+    return Response(status_code=204)
