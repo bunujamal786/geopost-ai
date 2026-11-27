@@ -84,8 +84,8 @@ class _RegPinScreenState extends State<RegPinScreen> {
   int _suggestId = 0;
   bool _locating = false;
   bool _placedMyself = false;
-  bool _tilesFailing = false;
-  int _tileGeneration = 0;
+  /// OSM tile health: shows "Map tiles could not load" offline (r9).
+  final _tiles = OsmTileWatch();
   bool _satellite = false;
   PlaceAddress? _chip;
 
@@ -112,6 +112,9 @@ class _RegPinScreenState extends State<RegPinScreen> {
     _searchFocus.addListener(() {
       if (mounted) setState(() {});
     });
+    _tiles.addListener(() {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -122,6 +125,7 @@ class _RegPinScreenState extends State<RegPinScreen> {
     _searchFocus.dispose();
     _searchField.dispose();
     _map.dispose();
+    _tiles.dispose();
     super.dispose();
   }
 
@@ -360,7 +364,7 @@ class _RegPinScreenState extends State<RegPinScreen> {
                           children: [
                             TileLayer(
                               key: ValueKey(
-                                '${_satellite ? 'sat' : 'osm'}-$_tileGeneration',
+                                '${_satellite ? 'sat' : 'osm'}-${_tiles.generation}',
                               ),
                               urlTemplate: _satellite
                                   ? EsriImagery.urlTemplate
@@ -371,13 +375,9 @@ class _RegPinScreenState extends State<RegPinScreen> {
                                   ? EsriImagery.tileProvider(
                                       widget.satelliteKey,
                                     )
-                                  : null,
+                                  : _tiles.provider,
                               maxNativeZoom: _satellite ? 18 : 19,
-                              errorTileCallback: (tile, error, stack) {
-                                if (!_tilesFailing && mounted) {
-                                  setState(() => _tilesFailing = true);
-                                }
-                              },
+                              errorTileCallback: _tiles.onTileError,
                               evictErrorTileStrategy: EvictErrorTileStrategy
                                   .notVisibleRespectMargin,
                             ),
@@ -593,15 +593,12 @@ class _RegPinScreenState extends State<RegPinScreen> {
                                       ),
                               ),
                             ),
-                          if (_tilesFailing)
+                          // While typing the panel is hidden: the tiles
+                          // message shows here instead.
+                          if (_tiles.failing && typing)
                             Padding(
                               padding: const EdgeInsets.only(top: 8),
-                              child: TileErrorBanner(
-                                onRetry: () => setState(() {
-                                  _tilesFailing = false;
-                                  _tileGeneration++;
-                                }),
-                              ),
+                              child: TileErrorBanner(onRetry: _tiles.retry),
                             ),
                         ],
                       ),
@@ -640,7 +637,8 @@ class _RegPinScreenState extends State<RegPinScreen> {
                                 label: _satellite ? 'Show map' : 'Satellite',
                                 onPressed: () => setState(() {
                                   _satellite = !_satellite;
-                                  _tilesFailing = false;
+                                  // the old layer disposed its provider
+                                  _tiles.retry();
                                 }),
                               ),
                             ],
@@ -659,6 +657,11 @@ class _RegPinScreenState extends State<RegPinScreen> {
               placedMyself: _placedMyself,
               onPlacedMyself: (v) => setState(() => _placedMyself = v),
               onConfirm: _placedMyself ? _confirm : null,
+              // In the panel, not over the map: on a short map area it
+              // would cover the pin and block the drag (r9).
+              notice: _tiles.failing
+                  ? TileErrorBanner(onRetry: _tiles.retry)
+                  : null,
             ),
         ],
       ),
@@ -701,6 +704,7 @@ class PinSheet extends StatelessWidget {
     required this.placedMyself,
     required this.onPlacedMyself,
     required this.onConfirm,
+    this.notice,
     this.hint =
         'Move the map so the pin sits on the gate or door a delivery '
         'partner should reach. Tap the target button to start from your location.',
@@ -711,6 +715,9 @@ class PinSheet extends StatelessWidget {
   final bool placedMyself;
   final ValueChanged<bool> onPlacedMyself;
   final VoidCallback? onConfirm;
+
+  /// Shown at the top of the panel (e.g. the map tiles message).
+  final Widget? notice;
 
   @override
   Widget build(BuildContext context) {
@@ -733,6 +740,7 @@ class PinSheet extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (notice != null) ...[notice!, const SizedBox(height: 12)],
               const StepEyebrow(step: 2, name: 'Entrance'),
               const SizedBox(height: 6),
               Semantics(

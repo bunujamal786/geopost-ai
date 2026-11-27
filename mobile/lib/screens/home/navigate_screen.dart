@@ -49,12 +49,21 @@ class NavigateScreen extends StatefulWidget {
 }
 
 class _NavigateScreenState extends State<NavigateScreen> {
-  bool _tilesFailing = false;
-  int _tileGeneration = 0;
+  /// OSM tile health: shows "Map tiles could not load" offline (r9).
+  final _tiles = OsmTileWatch();
 
-  void _onTileError(TileImage tile, Object error, StackTrace? stackTrace) {
-    if (_tilesFailing || !mounted) return;
-    setState(() => _tilesFailing = true);
+  @override
+  void initState() {
+    super.initState();
+    _tiles.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tiles.dispose();
+    super.dispose();
   }
 
   void _back() {
@@ -111,21 +120,15 @@ class _NavigateScreenState extends State<NavigateScreen> {
                           Positioned.fill(
                             child: _EntranceMap(
                               entrance: house.entrance,
-                              tileGeneration: _tileGeneration,
-                              onTileError: _onTileError,
+                              tiles: _tiles,
                             ),
                           ),
-                          if (_tilesFailing)
+                          if (_tiles.failing)
                             Positioned(
                               left: 80,
                               right: 16,
                               top: MediaQuery.paddingOf(context).top + 20,
-                              child: TileErrorBanner(
-                                onRetry: () => setState(() {
-                                  _tilesFailing = false;
-                                  _tileGeneration++;
-                                }),
-                              ),
+                              child: TileErrorBanner(onRetry: _tiles.retry),
                             ),
                           Positioned(
                             left: 12,
@@ -179,13 +182,11 @@ class _NavigateScreenState extends State<NavigateScreen> {
 class _EntranceMap extends StatelessWidget {
   const _EntranceMap({
     required this.entrance,
-    required this.tileGeneration,
-    required this.onTileError,
+    required this.tiles,
   });
 
   final LatLng entrance;
-  final int tileGeneration;
-  final ErrorTileCallBack onTileError;
+  final OsmTileWatch tiles;
 
   @override
   Widget build(BuildContext context) {
@@ -202,10 +203,11 @@ class _EntranceMap extends StatelessWidget {
       ),
       children: [
         TileLayer(
-          key: ValueKey<int>(tileGeneration),
+          key: ValueKey<int>(tiles.generation),
           urlTemplate: OsmTiles.urlTemplate,
           userAgentPackageName: OsmTiles.userAgentPackageName,
-          errorTileCallback: onTileError,
+          tileProvider: tiles.provider,
+          errorTileCallback: tiles.onTileError,
           evictErrorTileStrategy:
               EvictErrorTileStrategy.notVisibleRespectMargin,
         ),

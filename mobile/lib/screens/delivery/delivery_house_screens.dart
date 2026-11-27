@@ -84,13 +84,22 @@ class DeliveryHouseScreen extends StatefulWidget {
 class _DeliveryHouseScreenState extends State<DeliveryHouseScreen> {
   final _map = MapController();
   MapMover? _mover;
-  bool _tilesFailing = false;
-  int _tileGeneration = 0;
+  /// OSM tile health: shows "Map tiles could not load" offline (r9).
+  final _tiles = OsmTileWatch();
   bool _opening = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tiles.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
 
   @override
   void dispose() {
     _map.dispose();
+    _tiles.dispose();
     super.dispose();
   }
 
@@ -213,15 +222,12 @@ class _DeliveryHouseScreenState extends State<DeliveryHouseScreen> {
                               ),
                               children: [
                                 TileLayer(
-                                  key: ValueKey<int>(_tileGeneration),
+                                  key: ValueKey<int>(_tiles.generation),
                                   urlTemplate: OsmTiles.urlTemplate,
                                   userAgentPackageName:
                                       OsmTiles.userAgentPackageName,
-                                  errorTileCallback: (tile, error, stack) {
-                                    if (!_tilesFailing && mounted) {
-                                      setState(() => _tilesFailing = true);
-                                    }
-                                  },
+                                  tileProvider: _tiles.provider,
+                                  errorTileCallback: _tiles.onTileError,
                                   evictErrorTileStrategy: EvictErrorTileStrategy
                                       .notVisibleRespectMargin,
                                 ),
@@ -280,17 +286,12 @@ class _DeliveryHouseScreenState extends State<DeliveryHouseScreen> {
                               ],
                             ),
                           ),
-                          if (_tilesFailing)
+                          if (_tiles.failing)
                             Positioned(
                               left: 80,
                               right: 16,
                               top: MediaQuery.paddingOf(context).top + 16,
-                              child: TileErrorBanner(
-                                onRetry: () => setState(() {
-                                  _tilesFailing = false;
-                                  _tileGeneration++;
-                                }),
-                              ),
+                              child: TileErrorBanner(onRetry: _tiles.retry),
                             ),
                           Positioned(
                             left: 12,
