@@ -119,3 +119,88 @@ def _no_real_database_url_leak():
     before = os.environ.get("DATABASE_URL")
     yield
     assert os.environ.get("DATABASE_URL") == before
+
+
+# --- API tests (B2) ---------------------------------------------------------
+
+CLEAN_SQL = (
+    "DELETE FROM sessions; DELETE FROM otp_codes; DELETE FROM auth_tickets; "
+    "DELETE FROM auth_attempts; DELETE FROM household_members; DELETE FROM parcels; "
+    "DELETE FROM houses; DELETE FROM delivery_partners; DELETE FROM users;"
+)
+
+
+class FakeClock:
+    def __init__(self) -> None:
+        import datetime as dt
+
+        self.now = dt.datetime(2026, 11, 27, 10, 0, tzinfo=dt.UTC)
+
+    def advance(self, **kwargs) -> None:
+        import datetime as dt
+
+        self.now += dt.timedelta(**kwargs)
+
+
+class CapturingSender:
+    """Keeps sent codes in memory for the test (nothing is logged)."""
+
+    def __init__(self) -> None:
+        self.sent: list[tuple[str, str, str]] = []
+
+    def send(self, phone: str, purpose: str, code: str) -> None:
+        self.sent.append((phone, purpose, code))
+
+    def last_code(self) -> str:
+        return self.sent[-1][2]
+
+
+class Api:
+    def __init__(self, client, clock, sender, engine) -> None:
+        self.client, self.clock, self.sender, self.engine = client, clock, sender, engine
+
+    def post(self, path: str, json=None, token: str | None = None, **kw):
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        return self.client.post("/api/v1" + path, json=json, headers=headers, **kw)
+
+    def get(self, path: str, token: str | None = None):
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        return self.client.get("/api/v1" + path, headers=headers)
+
+    def delete(self, path: str, json=None, token: str | None = None):
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        return self.client.request("DELETE", "/api/v1" + path, json=json, headers=headers)
+
+    def sql(self, query: str, **params):
+        with self.engine.begin() as c:
+            return c.execute(text(query), params)
+
+    def scalar(self, query: str, **params):
+        with self.engine.begin() as c:
+            return c.execute(text(query), params).scalar()
+
+
+@pytest.fixture
+def clock() -> FakeClock:
+    return FakeClock()
+
+
+@pytest.fixture
+def api(use_database_url, test_database_url, migrated_engine, monkeypatch, clock):
+    """App on geopost_test (empty tables), APP_ENV=dev, fake clock, capturing sender."""
+    from app.api import auth as auth_api
+    from app.auth.common import get_now
+    from app.main import create_app
+
+    monkeypatch.setenv("APP_ENV", "dev")
+    use_database_url(test_database_url)
+    with migrated_engine.begin() as c:
+        c.execute(text(CLEAN_SQL))
+    sender = CapturingSender()
+    app = create_app()
+    app.dependency_overrides[get_now] = lambda: clock.now
+    app.dependency_overrides[auth_api.get_otp_sender] = lambda: sender
+    with TestClient(app) as client:
+        yield Api(client, clock, sender, migrated_engine)
+    with migrated_engine.begin() as c:
+        c.execute(text(CLEAN_SQL))

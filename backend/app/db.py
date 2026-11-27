@@ -3,7 +3,7 @@
 from collections.abc import Iterator
 from functools import lru_cache
 
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Connection, Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import get_settings
@@ -23,6 +23,16 @@ def get_engine() -> Engine:
 @lru_cache
 def _session_factory() -> sessionmaker[Session]:
     return sessionmaker(bind=get_engine(), expire_on_commit=False)
+
+
+def get_db() -> Iterator[Connection]:
+    """FastAPI dependency: one connection and transaction per request.
+
+    Commits when the endpoint returns (also for error answers it returns, so
+    counters like wrong OTP tries are kept); rolls back if it raises.
+    """
+    with get_engine().begin() as conn:
+        yield conn
 
 
 def get_session() -> Iterator[Session]:
