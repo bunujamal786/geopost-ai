@@ -2,6 +2,9 @@
 
 - Refuses unless APP_ENV=dev and the database is on this computer.
 - Safe to run twice: rows are matched on fixed keys and never duplicated.
+- One fake resident per house (Rashid Ali owns Rose Cottage), so B3 can test
+  that a resident cannot see another resident's house. A database seeded by
+  the older version (all houses owned by Rashid Ali) is corrected in place.
 - No real people, phone numbers or house locations:
   * names, house names and House IDs are the app's demo data;
   * phone numbers use +999, an ITU-reserved code no country or person has;
@@ -29,37 +32,37 @@ PARTNERS = [
     {"phone": "+99900000011", "name": "Demo Partner One", "hub": "Mongam Demo Hub"},
     {"phone": "+99900000012", "name": "Demo Partner Two", "hub": "Mongam Demo Hub"},
 ]
-RESIDENT = {"phone": "+99900000021", "name": "Rashid Ali", "role": "resident"}
-
-# (code, name, road, area, pin, landmarks, note, verification, consent, calls, resident, last4, parcel)
+# (code, name, road, area, pin, landmarks, note, verification, consent, calls,
+#  owner name, owner phone (+999, fake), owner last4, parcel status)
 HOUSES = [
     ("GP-7K4-92M-Q31", "Rose Cottage", "Kozhithai Road", "Mongam, Manjeri", "676121",
      ["India Post, Olamathil", "Blue gate", "Opposite the mosque"],
      "Blue gate with a white wall. Ring the bell by the mango tree.",
-     "verified", True, True, "Sameera Rashid", "4821", "assigned"),
+     "verified", True, True, "Rashid Ali", "+99900000021", "4521", "assigned"),
     ("GP-3QD-71N-K28", "Palliyal House", "Olamathil Road", "Olamathil", "676121",
      ["Opposite the mosque"], "Green gate opposite the mosque. Second house in the lane.",
-     "verified", True, True, "Fathima Palliyal", "3307", "assigned"),
+     "verified", True, True, "Fathima Palliyal", "+99900000022", "3307", "assigned"),
     ("GP-8MR-24T-W53", "Kunnath Villa", "Kozhithai Road", "Kozhithai Road", "676121",
      ["Second lane after the school"], "Second lane after the school.",
-     "pending", False, False, "Suresh Kunnath", "9140", "assigned"),
+     "pending", False, False, "Suresh Kunnath", "+99900000023", "9140", "assigned"),
     ("GP-5HX-62C-P17", "Thekkan Home", "School Road", "Mongam", "676121",
      ["Blue gate, Mongam"], None,
-     "verified", True, False, "Mary Thekkan", "2265", "delivered"),
+     "verified", True, False, "Mary Thekkan", "+99900000024", "2265", "delivered"),
     ("GP-6TB-35K-H82", "Puthiya Veedu", "Pokkalathur Road", "Olamathil", "676121",
      ["Near the bus stop"], "White gate next to the bus stop. House behind the tea shop.",
-     "verified", True, False, "Abdul Salam", "7718", "assigned"),
+     "verified", True, False, "Abdul Salam", "+99900000025", "7718", "assigned"),
     ("GP-2WN-58R-D46", "Kizhakkethil", "Pokkalathur Road", "Pokkalathur", "676121",
      ["Big mango tree"], None,
-     "verified", True, False, "Lakshmi K", "5502", "delivered"),
+     "verified", True, False, "Lakshmi K", "+99900000026", "5502", "delivered"),
 ]
 
-# Rose Cottage household (app demo). Last 4 digits only.
-ROSE_MEMBERS = [
-    ("Rashid Ali", "owner", "full", "4521", True),
-    ("Sameera Rashid", "spouse", "id_and_entrance", "0873", False),
-    ("Ayisha Rashid", "child", "id_only", "3340", False),
-    ("Moideen Haji", "parent", "id_only", "7712", False),
+ROSE_COTTAGE = "GP-7K4-92M-Q31"
+
+# Other Rose Cottage household members (app demo), no accounts. Last 4 digits only.
+ROSE_OTHER_MEMBERS = [
+    ("Sameera Rashid", "spouse", "id_and_entrance", "0873"),
+    ("Ayisha Rashid", "child", "id_only", "3340"),
+    ("Moideen Haji", "parent", "id_only", "7712"),
 ]
 
 TABLES = ("users", "houses", "household_members", "delivery_partners", "parcels", "access_log")
@@ -106,7 +109,6 @@ def run(conn: Connection, today: dt.date | None = None) -> dict[str, int]:
     now = dt.datetime.now(dt.UTC)
 
     admin_id = _user(conn, ADMIN["phone"], ADMIN["name"], "admin")
-    resident_id = _user(conn, RESIDENT["phone"], RESIDENT["name"], "resident")
 
     partner_ids = []
     for p in PARTNERS:
@@ -123,7 +125,8 @@ def run(conn: Connection, today: dt.date | None = None) -> dict[str, int]:
         )
 
     for i, (code, name, road, area, pin, landmarks, note, verification, consent, calls,
-            resident_name, last4, parcel_status) in enumerate(HOUSES):
+            owner_name, owner_phone, owner_last4, parcel_status) in enumerate(HOUSES):
+        owner_id = _user(conn, owner_phone, owner_name, "resident")
         conn.execute(
             text(
                 "INSERT INTO houses (house_code, owner_user_id, house_name, road, area, pin_code, "
@@ -131,10 +134,12 @@ def run(conn: Connection, today: dt.date | None = None) -> dict[str, int]:
                 "delivery_consent, delivery_consent_changed_at, calls_allowed, calls_allowed_changed_at) "
                 "VALUES (:code, :owner, :name, :road, :area, :pin, ST_GeogFromText(:pt), :note, :lm, "
                 "CAST(:ver AS verification_status), :consent, :consent_at, :calls, :calls_at) "
-                "ON CONFLICT (house_code) DO NOTHING"
+                # Correct the owner of a house seeded by the older version.
+                "ON CONFLICT (house_code) DO UPDATE SET owner_user_id = EXCLUDED.owner_user_id "
+                "WHERE houses.owner_user_id IS DISTINCT FROM EXCLUDED.owner_user_id"
             ),
             {
-                "code": code, "owner": resident_id, "name": name, "road": road, "area": area,
+                "code": code, "owner": owner_id, "name": name, "road": road, "area": area,
                 "pin": pin, "pt": _point(i), "note": note, "lm": landmarks, "ver": verification,
                 "consent": consent, "consent_at": now if consent else None,
                 "calls": calls, "calls_at": now if calls else None,
@@ -144,12 +149,10 @@ def run(conn: Connection, today: dt.date | None = None) -> dict[str, int]:
             text("SELECT id FROM houses WHERE house_code = :c"), {"c": code}
         ).scalar_one()
 
-        members = (
-            [(n, rel, acc, l4, user) for n, rel, acc, l4, user in ROSE_MEMBERS]
-            if code == "GP-7K4-92M-Q31"
-            else [(resident_name, "owner", "full", last4, False)]
-        )
-        for m_name, rel, access, m_last4, is_user in members:
+        members = [(owner_name, "owner", "full", owner_last4, owner_id)]
+        if code == ROSE_COTTAGE:
+            members += [(n, rel, acc, l4, None) for n, rel, acc, l4 in ROSE_OTHER_MEMBERS]
+        for m_name, rel, access, m_last4, m_user in members:
             conn.execute(
                 text(
                     "INSERT INTO household_members (house_id, user_id, name, relationship, "
@@ -158,9 +161,17 @@ def run(conn: Connection, today: dt.date | None = None) -> dict[str, int]:
                     "CAST(:acc AS member_access), :l4 "
                     "WHERE NOT EXISTS (SELECT 1 FROM household_members WHERE house_id = :h AND name = :n)"
                 ),
-                {"h": house_id, "u": resident_id if is_user else None, "n": m_name,
+                {"h": house_id, "u": m_user, "n": m_name,
                  "rel": rel, "acc": access, "l4": m_last4},
             )
+            if m_user is not None:  # link an owner row seeded by the older version
+                conn.execute(
+                    text(
+                        "UPDATE household_members SET user_id = :u WHERE house_id = :h AND name = :n "
+                        "AND user_id IS DISTINCT FROM :u"
+                    ),
+                    {"h": house_id, "u": m_user, "n": m_name},
+                )
 
         delivered = parcel_status == "delivered"
         tomorrow_1042 = dt.datetime.combine(today + dt.timedelta(days=1), dt.time(10, 42), dt.UTC)
@@ -175,7 +186,7 @@ def run(conn: Connection, today: dt.date | None = None) -> dict[str, int]:
             ),
             {
                 "h": house_id, "p": partner_ids[0], "d": today,
-                "n": "Rashid Ali" if code == "GP-7K4-92M-Q31" else resident_name,
+                "n": owner_name,
                 "s": parcel_status, "handed": "resident" if delivered else None,
                 "done": now if delivered else None,
                 "ends": now if delivered else tomorrow_1042,
