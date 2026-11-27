@@ -67,6 +67,12 @@ def migrate(engine, target: str) -> None:
             command.upgrade(cfg, target)
 
 
+def migrate_to(engine, revision: str) -> None:
+    """Downgrade the test engine to a given revision (e.g. "0001")."""
+    with engine.begin() as conn:
+        command.downgrade(alembic_config(conn), revision)
+
+
 @pytest.fixture(scope="session")
 def migrated_engine(test_engine):
     """geopost_test, freshly migrated from base to head."""
