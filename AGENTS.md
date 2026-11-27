@@ -290,7 +290,7 @@ Stages 1–3 are complete. Stage 4's client implementation and automated tests a
 
 ### Current status
 
-- **2026-11-19 (branch `full-structure`, not pushed):** all designed screens exist and are reachable with demo data (36 routes incl. admin), following FLOW.md. Commits: Part A `388d380` + `ccb611b`, Part B `57faf69`, B2 `d329a74`, C `86a6423`, D `9800f7e`, E (this commit). `flutter test` 261/261 PASS; `flutter analyze` only the 2 pre-existing infos. Backend, database, real login/auth, real reverse geocoding, camera/OCR and connectivity detection are still pending. **Nothing in Parts A–E has been verified on the Samsung S23** (phone not visible to adb in this session); the owner's sheet tests stay NOT TESTED until rerun.
+- **Latest state:** see the "Backend B1" section above (and later backend sections) and `docs/HANDOFF.md` ("State"). The app is at round r8 (488 tests); nothing is verified on the S23 yet.
 - Stages 1–3 and the Stage 4 client implementation/tests are complete. The active OSM picker now opens and its tap/drag/confirm flow was verified on `emulator-5554`; physical indoor/outdoor GPS field validation remains pending.
 - Latest `flutter test` passed all 20 tests. `flutter build apk --debug` succeeded and `flutter run -d emulator-5554 --no-pub` installed and launched the app. `flutter analyze` reports only two pre-existing informational findings (`unnecessary_underscores` in `main.dart` and `main_backup.dart`), with no errors or warnings.
 - The no-key OSM migration means no Google Maps key is needed for the active map. `google_maps_flutter` is still retained as a dependency and Android plugin registration; no `GoogleMap` widget is instantiated by app/test source.
