@@ -1,0 +1,4 @@
+# GEOPOST backend dev/test (B1).
+-r requirements-b1.txt
+pytest==9.2.0
+ruff==0.17.6

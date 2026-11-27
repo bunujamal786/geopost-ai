@@ -2,6 +2,8 @@
 .env
 **/.env
 **/.env.*
+# Placeholder-only template, committed on purpose
+!backend/.env.example
 *.key
 *.pem
 local.properties
@@ -17,6 +19,9 @@ local.properties
 **/*.pyc
 .venv/
 venv/
+backend/.venv/
+**/.pytest_cache/
+**/.ruff_cache/
 node_modules/
 # Local backups (kept on disk, not in Git)
 backups/
