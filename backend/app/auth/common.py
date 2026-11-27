@@ -57,6 +57,12 @@ class AuthError(Exception):
         self.status, self.code = status, code
 
 
+class Utf8JSONResponse(JSONResponse):
+    """JSON that says its charset, so browsers show "·" correctly (not "Â·")."""
+
+    media_type = "application/json; charset=utf-8"
+
+
 def error(status: int, code: str, **extra) -> JSONResponse:
     """A short error code, never a sentence and never a user value."""
-    return JSONResponse(status_code=status, content={"error": code, **extra})
+    return Utf8JSONResponse(status_code=status, content={"error": code, **extra})

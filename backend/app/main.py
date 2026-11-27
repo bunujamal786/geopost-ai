@@ -8,10 +8,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import auth, health, me
 from app.auth import users
-from app.auth.common import AuthError, error
+from app.auth.common import AuthError, Utf8JSONResponse, error
 from app.config import get_settings
 from app.db import get_engine
 
@@ -23,6 +24,14 @@ async def _invalid_request(request: Request, exc: RequestValidationError):
 
 async def _auth_error(request: Request, exc: AuthError):
     return error(exc.status, exc.code)
+
+
+_HTTP_CODES = {404: "not_found", 405: "method_not_allowed"}
+
+
+async def _http_error(request: Request, exc: StarletteHTTPException):
+    # Same short-code style (and UTF-8 header) as every other answer.
+    return error(exc.status_code, _HTTP_CODES.get(exc.status_code, "http_error"))
 
 
 class StartupError(RuntimeError):
@@ -51,9 +60,15 @@ async def _lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     get_settings()  # fail at start-up, clearly, if settings are missing or invalid
-    app = FastAPI(title="GEOPOST AI backend", version="B2", lifespan=_lifespan)
+    app = FastAPI(
+        title="GEOPOST AI backend",
+        version="B2",
+        lifespan=_lifespan,
+        default_response_class=Utf8JSONResponse,
+    )
     app.add_exception_handler(RequestValidationError, _invalid_request)
     app.add_exception_handler(AuthError, _auth_error)
+    app.add_exception_handler(StarletteHTTPException, _http_error)
     app.include_router(health.router, prefix="/api/v1", tags=["health"])
     app.include_router(auth.router, prefix="/api/v1")
     app.include_router(me.router, prefix="/api/v1")

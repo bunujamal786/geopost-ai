@@ -8,12 +8,18 @@ import datetime as dt
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import Connection, text
 
 from app.auth import audit, limits, otp, passwords, sessions, users
-from app.auth.common import error, get_now, ip_key, phone_key, valid_phone
+from app.auth.common import (
+    Utf8JSONResponse,
+    error,
+    get_now,
+    ip_key,
+    phone_key,
+    valid_phone,
+)
 from app.auth.deps import SignedIn
 from app.config import Settings, get_settings
 from app.db import get_db
@@ -138,7 +144,7 @@ def otp_request(
         code = otp.new_code()
         otp.store_code(conn, p_key, body.purpose, code, now)
         sender.send(body.phone, body.purpose, code)
-    return JSONResponse(status_code=202, content=SENT)
+    return Utf8JSONResponse(status_code=202, content=SENT)
 
 
 @router.post("/otp/verify")

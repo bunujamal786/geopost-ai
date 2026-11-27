@@ -261,6 +261,23 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - **NOT TESTED:** the Raspberry Pi (arm64 build there); access from the phone (server is 127.0.0.1 only by design); a restart of Docker Desktop / the Mac with the container coming back; backups and restore; nothing in the app talks to the backend yet.
 - **Next:** B2 login (phone + OTP in the server log, Argon2 passwords, roles, approved partner list, rate limits). Must not start until the owner approves.
 
+## Backend B2 — login on the server (2026-11-27, branch `full-structure`, local commits, not pushed)
+
+- **Task:** `docs/tasks/B2_LOGIN.md` (owner said "start B2"; argon2-cffi approved 2026-11-27). No change to the Flutter app (app label stays r8); no real SMS; still 127.0.0.1 only. How to use: `backend/README.md` "Log in (B2)".
+- **Commits:** item 1 `573e642` (task file, HANDOFF/AGENTS fixes), item 2 `38781c7` (passwords), item 3 `6a82b80` (migration 0002), item 4 `6dbbaa8` (OTP + rate limits), item 5 `4142119` (accounts, sessions, roles), item 6 `7637e86` (app.manage + reviewer number), item 7 `a45ddfd` (account deletion), item 8 (charset, label, docs: this commit).
+- **Package:** `argon2-cffi==25.1.0` (pinned in `backend/requirements-b1.txt`); it pulled in argon2-cffi-bindings 26.2.0, cffi 2.1.1, pycparser 3.12. Nothing else added (no JWT, rate-limit or SMS package).
+- **Passwords** (`app/auth/passwords.py`): Argon2id with argon2-cffi defaults, rehash on log-in when needed, app rules (8+ chars, A-Z/a-z letter, 0-9 number, max 128 refused before hashing), dummy verify for unknown numbers.
+- **Migration 0002:** `sessions`, `otp_codes`, `auth_tickets`, `auth_attempts` (hashes only, no phone column); `user_status` + `deleted`; deleted user = tombstone (phone, password_hash, display_name NULL; CHECKs); `parcels.house_id` ON DELETE CASCADE; `access_log` links ON DELETE SET NULL and the append-only trigger allows only links turning NULL. Downgrade refuses while deleted users exist. Main `geopost` DB is at 0002.
+- **OTP + limits:** 6 digits, 5 min, single use, newest only, 5 wrong tries; salted sha256 + `hmac.compare_digest`. `DevLogOtpSender` (APP_ENV=dev only) logs `DEV OTP for ****NNNN (purpose): code`; outside dev `503 sms_not_set_up` and nothing stored. Limits in PostgreSQL keyed by sha256: 60 s gap, 3/15 min, 10/day per phone, 20/hour per IP; log-in lock 15 min after 5 failures in 15 min. Same `202 {"sent":true,"retry_after":60}` for every valid number.
+- **Accounts** (`/api/v1/auth`): signup (always `resident`), login, password/reset (ends all sessions), partner/setup (approved partners without a password), password/change (ends other sessions), logout; `GET /api/v1/me` (last 4 digits only); `DELETE /api/v1/me` (account deletion). `app/auth/deps.py`: `current_user` (401 `not_signed_in`), `require_role` (403 `wrong_role`). Sessions: opaque token, only sha256 stored; residents 30 days extended on use, partners/admins 12 h not extended. Every JSON answer is `application/json; charset=utf-8`; errors are short codes; FastAPI's input-echoing 422 is replaced by `invalid_request`.
+- **Decisions made in B2 (owner may change):** the ticket text is `<random>.<phone>` so `/signup` can create the account while the DB keeps only hashes; extra error codes `invalid_or_expired_ticket`, `invalid_name`, `invalid_purpose`, `not_found`, `method_not_allowed`; a malformed number at log-in also gets the uniform 401; `add-partner` refuses blocked partners (use `unblock-partner`); `add-admin` refuses the review number; a +999 review number only in dev; on deletion `auth_attempts` (hashes, 2-day expiry) stay so deletion cannot reset rate limits; an account without a password (only the OTP-only review account) cannot delete itself via the API.
+- **Console:** `python -m app.manage add-partner | block-partner | unblock-partner | add-admin` (dev + local DB only, last 4 digits only, access_log rows with actor NULL). Admins exist only through it.
+- **Reviewer number:** `REVIEW_LOGIN_ENABLED` / `REVIEW_PHONE` / `REVIEW_OTP` in `.env.example` (off, empty); NOT added to the owner's `backend/.env`. Log-in only, always a resident, `review_signed_in` logged, start-up checks.
+- **Account deletion:** one transaction; resident's houses (members, parcels) deleted, other memberships removed; partner row blocked, parcels kept; user tombstone; sessions, codes, tickets deleted; access_log rows kept, links NULL, one `account_deleted` row (actor NULL, role kept).
+- **Results:** `backend/tool/check.sh` PASS, **235 tests**, 1 warning (Starlette suggests `httpx2`; not approved, not installed). `mobile/tool/check.sh` PASS, 488 tests, only the 2 pre-existing infos. Health: `{"status":"ok","database":"ok","postgis_version":"3.7.0","build":"full-structure · 2026-11-27 · B2"}`. A real dev walkthrough on the main DB (signup code, verify, signup, /me, logout, password log-in, wrong password) worked; the server log had one DEV OTP line and no phone, token or ticket.
+- **NOT TESTED:** real SMS (none chosen); the app talking to the server (the app is unchanged); phone access, HTTPS, the Pi; load or concurrency (two requests at the same moment); the reviewer flow on a real store review; Argon2 timing on the Pi.
+- **Next:** B3 (the resident's own house data API, photo storage; make household `phone_last4` match the +999 seed numbers). Must not start until the owner approves.
+
 ## Development roadmap (Stages 1–10)
 
 | Stage | Scope | Status |
@@ -269,14 +286,14 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 | 2 | Separate Google Maps screen and overlays | Completed and reviewed as the original design; live Google rendering remains unverified; active picker later migrated to OSM |
 | 3 | Integrate map picker into citizen registration | Originally integrated with Google Maps; registration now opens the OSM picker after the no-key migration |
 | 4 | GPS accuracy, inside/outside-house capture, and entrance verification | Client implementation and automated tests complete; real-device field validation pending |
-| 5 | PostgreSQL/PostGIS schema and Digital House ID | B1 built 2026-11-27 (local Docker DB, tables, migration, fake seed, health API); B2–B5 pending |
+| 5 | PostgreSQL/PostGIS schema and Digital House ID | B1 built 2026-11-27 (local Docker DB, tables, migration, fake seed, health API); B2 built 2026-11-27 (login, roles, approved partners, rate limits, account deletion); B3–B5 pending |
 | 6 | Secure backend, authentication, authorization, and privacy | Pending |
 | 7 | Delivery-personnel app and authorized navigation | UI built with demo data (Part D): matcher, consent-gated maps hand-off, access log; camera/OCR placeholders; backend pending; NOT TESTED on a phone |
 | 8 | Admin dashboard and management | Demo screens in the app under `/admin` (Part E); separate web build, reviewer sign-in and API pending |
 | 9 | Real-world testing and pilot-area validation | Pending |
 | 10 | Pilot deployment and production readiness | Pending |
 
-Stages 1–3 are complete. Stage 4's client implementation and automated tests are complete, but physical GPS behavior has not been field-validated. Stage 5 started with owner approval (backend plan approved 2026-11-23): B1 is built; each later round (B2 onward) waits for the owner's approval.
+Stages 1–3 are complete. Stage 4's client implementation and automated tests are complete, but physical GPS behavior has not been field-validated. Stage 5 started with owner approval (backend plan approved 2026-11-23): B1 and B2 are built; each later round (B3 onward) waits for the owner's approval.
 
 ## Progress
 
@@ -316,4 +333,4 @@ Stages 1–3 are complete. Stage 4's client implementation and automated tests a
 ### Next recommended action
 
 - **Connect the S23 and rerun the owner's test sheet on the `full-structure` build** (Part A map check first).
-- Backend: owner checks B1 with `backend/README.md`; B2 (login) starts only after the owner approves.
+- Backend: owner checks B2 with `backend/README.md` ("Log in (B2)"); B3 (resident data) starts only after the owner approves.
