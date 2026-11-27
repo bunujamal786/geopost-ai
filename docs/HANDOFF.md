@@ -1,9 +1,9 @@
-# GEOPOST AI: handoff note (updated 2026-11-25, round r8)
+# GEOPOST AI: handoff note (updated 2026-11-27, backend B1)
 
 Read this first in a new chat, then docs/design/FLOW.md and AGENTS.md.
 
 ## Product
-Postal address intelligence. Digital House ID (GP-XXX-XXX-XXX), opaque QR token, resident-confirmed entrance, delivery-partner last-mile. Pilot: Mongam, Manjeri, Malappuram, Kerala. Stack: Flutter app (demo data, no backend yet) + FastAPI (pending) + PostgreSQL/PostGIS (pending).
+Postal address intelligence. Digital House ID (GP-XXX-XXX-XXX), opaque QR token, resident-confirmed entrance, delivery-partner last-mile. Pilot: Mongam, Manjeri, Malappuram, Kerala. Stack: Flutter app (demo data, not connected to the backend yet) + FastAPI + PostgreSQL/PostGIS (B1: local on the Mac in Docker, see `backend/README.md`).
 Main aim: a delivery partner finds the house quickly. The resident only (1) marks the house, (2) gives household details. One consent covers delivery-partner access and directions (withdrawable in Settings > Delivery partner access).
 
 ## Rules (do not break)
@@ -12,7 +12,9 @@ Main aim: a delivery partner finds the house quickly. The resident only (1) mark
 - One map provider per screen. Never draw Google content on an OSM map.
 - No secrets in code. The Google key lives only in `mobile/.env` (git-ignored). Never commit .env or key files. Never put the key in source, URLs, logs or error text.
 - No emulator-only addresses (10.0.2.2, localhost) in phone code paths.
-- Before every commit: `flutter test` all PASS and `flutter analyze` no new issues.
+- Before every commit: `mobile/tool/check.sh` PASS (flutter test + analyze, no new issues) and `backend/tool/check.sh` PASS (ruff + pytest).
+- Backend: never open, print or copy `backend/.env`; no coordinates or full phone numbers in API responses or logs (last 4 digits only); only owner-approved Python packages; tests on `geopost_test` only.
+- Add files to Git by name (never `git add -A` or `git add .`).
 - Branch `full-structure`. Claude Code must not push unless told. Repo stays Private.
 - "Fixed" by Claude Code is not PASS. The owner tests on the real phone (Samsung S23 Ultra).
 - Blur real home locations in screenshots shared in chat.
@@ -29,7 +31,7 @@ Main aim: a delivery partner finds the house quickly. The resident only (1) mark
 3. Install the current `full-structure` build on the S23 (check the build label at the bottom of Welcome and Settings: r8).
 4. Decide on photo metadata: image_picker does not remove EXIF/GPS, so r5 removes it with the app's own code (`mobile/lib/photos/image_metadata.dart`, no package). Keep this, or approve a package instead.
 5. Real label reading (OCR) is decided (2026-11-23): it comes after backend B4 (ML Kit for English first, Tesseract later for Malayalam). Scan stays a demo until then.
-6. `docs/tasks/B1_BACKEND_FOUNDATION.md` is committed (B1 item 1, 2026-11-27); B1 is in progress.
+6. Check backend B1 yourself (commands in `backend/README.md`), then push when ready: the B1 commits (`6d63cd5` to the B1 docs commit) are local only. Approve B2 when ready.
 
 ## State
 - Branch `full-structure` (pushed up to r8, `fe67570`): all designed screens built with demo data (resident flow, registration GPS -> pin -> details -> review -> ID, household, settings, delivery app with matcher and maps hand-off, admin under /admin). 488 tests pass (r8).
@@ -38,6 +40,7 @@ Main aim: a delivery partner finds the house quickly. The resident only (1) mark
 - `house_map_screen.dart` is not reachable from any live route (legacy).
 - Delivery partners sign in from Welcome ("Delivery partner? Sign in here") -> Log in (partner: password, or OTP instead, or Forgot password; first time: "Set your password") -> DeliveryList, skipping Consent and HomeNew. The mode is remembered on the phone (shared_preferences, one flag) until Log out, which returns to Welcome.
 - Build label (bottom of Welcome and Settings): `full-structure · 2026-11-25 · r8`.
+- **Backend B1 (2026-11-27, local, not pushed):** PostgreSQL 17 + PostGIS 3.7.0 in Docker (`geopost-db`, 127.0.0.1:5433, volume `geopost_pgdata`), FastAPI app in `backend/app/` with `GET /api/v1/health` (build `full-structure · 2026-11-27 · B1`), Alembic migration `0001` (users, houses, household_members, delivery_partners, parcels, append-only access_log), fake dev seed (`python -m app.seed`, one resident per house, +999 numbers, points in the sea near 0°, 0°). `backend/tool/check.sh` 69 tests PASS. Not connected to the app; no login yet. NOT TESTED: Raspberry Pi, phone access, restart after a Mac reboot, backups. Details: AGENTS.md "Backend B1".
 - Pre-commit check: `mobile/tool/check.sh` (all tests + analyze; fails on any error/warning/info except the two known `unnecessary_underscores` infos).
 - r8 (owner decision 2026-11-24, replaces r7's code-only sign-in; task docs/tasks/R8_PASSWORD_STANDARD_SIGNIN.md; frontend only, demo data, no new packages):
   - Welcome: "Create account" (primary) + "Log in" (outline) + "Delivery partner? Sign in here" (Malayalam button texts are drafts).
@@ -101,11 +104,13 @@ Main aim: a delivery partner finds the house quickly. The resident only (1) mark
 1. Delete the old Google key (see "Owner to do").
 2. Install the current `full-structure` build on the S23 and run the r8 checks first (see "S23 checks for r8" below), then: Welcome, Create account, OTP (any 6 digits), Consent, GPS, entrance pin (search "Olamathil", Satellite), details, review, ID issued, Household; then log out and use "Delivery partner? Sign in here" -> any 6 digits -> DeliveryList -> Rose Cottage -> Start navigation; close and reopen the app (should open DeliveryList); Log out (should return to Welcome). On the entrance pin: pinch and pan (the point must not move), then hold and drag the pin. Confirm the build label matches the latest report (r8). r7 checks (sign-in part replaced by r8): entrance pin: type 3+ letters (e.g. "Olam") and wait, suggestions appear without pressing Search; tap one, the pin moves; with mobile data off, typing shows "Press Search to look it up"; About your house: Continue stays grey until all four are filled, a 5-digit PIN keeps it grey; Take / Upload a gate photo, Remove; skip the photo and check Home shows "Add gate photo"; the photo added on About your house shows on Photo and landmarks; tick the call checkbox; Settings > Allow calls on/off; partner mode: Palliyal House "Call resident" -> sheet with no digits -> Call shows the demo message and nothing opens the dialer; Kunnath Villa shows "Resident has not allowed calls"; after Complete it shows "Delivery completed"; as the resident, Access activity shows "Call requested". r6 checks: Login and OTP show the phone's suggestions above the keyboard (number, SMS code); Settings > Profile details name suggestion; About your house: with empty road/area/PIN the keyboard offers saved address parts, and a road the map filled in is not replaced; after signing in or saving, Android does NOT ask "Save to autofill?"; Add member / Edit member / delivery Search / What we read: no suggestions above the keyboard, and a name typed there is not suggested later in other apps; Scan shows the "not kept" line under the shutter; Best match > Open this house shows "Save this match?"; Save match -> Delivery house and Today show "Label checked"; Don't save -> no chip; no label photo appears in the Gallery. r5 checks: delivery Today -> Search (name, Malayalam, House ID, last 4 phone; a full number must be refused) -> Scan (toggles) -> What we read -> Best match -> Open this house -> Start navigation -> back in the app on Last 50 metres -> I'm at the gate -> Proof (Complete stays off until a photo) -> Today shows it Done; resident Photo and landmarks: take and upload gate/house photos, chips, preview; then check the photos show on Rose Cottage's Delivery house and Last 50 metres; Profile name -> Household. Earlier r4 checks: r4 checks: entrance pin search with the keyboard open; Navigate > Start navigation; Take a photo on Photo and on Proof (take, cancel); House ID > More options > Edit house details / Move entrance pin (status turns Pending); Settings > Profile details; Home animation (and with Remove animations on).
 3. Rerun the 15 GPS tests on the S23 and record real numbers and dates.
-4. Later (owner says when): merge `full-structure` to main, backend, auth, security, admin web.
+4. Backend B2 (after owner approval): login with phone + OTP (code in the server log for now), Argon2 passwords, roles, approved partner list, rate limits. Then B3 resident data, B4 delivery data, B5 admin website.
+5. Later (owner says when): merge `full-structure` to main, phone access to the server, the Pi move, backups.
 
 ## Links
 - Design canvas: https://claude.ai/artifact/8b9bXygKRqmxtgp5Wheqgh
 - GPS test sheet: https://claude.ai/artifact/5cFWbgdJ8Z9CLz2jhYx2Ph
 - Repo: https://github.com/bunujamal786/geopost-ai (Private)
-- Task for this round: docs/tasks/R8_PASSWORD_STANDARD_SIGNIN.md
+- Task for this round: docs/tasks/B1_BACKEND_FOUNDATION.md (app round before it: docs/tasks/R8_PASSWORD_STANDARD_SIGNIN.md)
+- Backend how-to: backend/README.md
 - Untracked leftover: docs/design/_to_delete_LanguageFirst.html (delete manually).

@@ -214,7 +214,7 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - Navigate shows no distance: the screen has no current position (adding one would need a GPS request on that screen). Esri satellite code kept; only appears on the OSM picker.
 - Tests: 296/296 PASS (Google with key, OSM without, fallback on rejection for RegPin, Navigate, Delivery house; no real network). **NOT TESTED on the S23.**
 
-## Rounds r4–r5 (2026-11-19/20, branch `full-structure`, local commits, not pushed)
+## Rounds r4–r5 (2026-11-19/20, branch `full-structure`, pushed)
 
 - **r4:** keyboard-safe entrance pin search, Navigate maps hand-off, camera via image_picker (owner-approved), owner edits on House ID, Profile details, multi-house flag, Home animation. See docs/HANDOFF.md.
 - **r5:** delivery partner v2 (Today, Search, Scan, What we read, Best match with a 5-check matcher, Delivery house, Last 50 metres, Proof with required photo) and resident Photo and landmarks design B. No new packages. 409 tests pass.
@@ -222,7 +222,7 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - **Photo metadata:** image_picker does not strip EXIF/GPS (verified in its Android source: ExifDataCopier copies GPS tags). The app strips metadata itself in `mobile/lib/photos/image_metadata.dart` (pure Dart; JPEG/PNG only; other types refused). Owner to confirm this approach.
 - **Pre-commit check:** `mobile/tool/check.sh`.
 
-## Round r6 — safe scan + autofill (2026-11-24, branch `full-structure`, local commits, not pushed)
+## Round r6 — safe scan + autofill (2026-11-24, branch `full-structure`, pushed)
 
 - **Task:** `docs/tasks/R6_SAFE_SCAN_AUTOFILL.md` (owner decision 2026-11-23, "Safe and legal first"). Frontend only, demo data, no backend, no new packages, no OCR.
 - **Built:** autofill hints on the resident's own forms (Login mobile in both modes, Otp code, Profile name, About your house road/area/PIN; map-filled fields get no hint so the map wins); every `AutofillGroup` uses `onDisposeAction: AutofillContextAction.cancel` (Flutter's default commit sends `finishAutofillContext(shouldSave: true)`). No autofill / suggestions / autocorrect / IME learning on Add member, Edit member, delivery Search and What we read (`MobileNumberField.privateEntry`). "Save this match?" sheet after Best match: Save match keeps only parcel, house and time (`SavedMatch`, in memory) and shows a "Label checked" chip on Today and Delivery house; Don't save keeps nothing. Read label text cleared on every exit from the scan flow (`DeliveryRepository.clearLabel`, also when the Scan screen is disposed). Scan line "Photo and label text are not kept. Only the match is saved."
@@ -230,7 +230,7 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - **Results:** `flutter test` 433/433 PASS; `flutter analyze` only the 2 pre-existing infos. **NOT TESTED on the S23.**
 - Build label `full-structure · 2026-11-24 · r6`. `docs/tasks/B1_BACKEND_FOUNDATION.md` left untracked on purpose.
 
-## Round r7 — owner feedback before the backend (2026-11-24, branch `full-structure`, local commits, not pushed)
+## Round r7 — owner feedback before the backend (2026-11-24, branch `full-structure`, pushed)
 
 - **Task:** `docs/tasks/R7_OWNER_FEEDBACK.md` (owner decisions 2026-11-24; the task wins over FLOW.md, FLOW.md updated). Frontend only, demo data, no new packages (fake HTTP via `package:http/testing.dart`, part of `http`).
 - **Built:** one-time-code-only sign-in (Login: mobile + "Send code"; `signInWithPassword` removed); Welcome "Continue with mobile number" (owner addition); Photon typing suggestions on the entrance pin (`lib/maps/photon_client.dart`); About your house with four required fields, touched-only hints and an optional gate photo (shared `SessionPhotos`); Home "Gate photo & landmarks" row and "Add gate photo"; masked "Call resident" demo (`CallService`, `DemoCallService`, `AppSession.callsAllowed`, `DeliveryJob.residentAllowsCalls`, `AccessEventKind.callRequested`).
@@ -238,14 +238,28 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - **Results:** `flutter test` 465/465 PASS; `flutter analyze` only the 2 pre-existing infos. **NOT TESTED on the S23.**
 - Build label `full-structure · 2026-11-24 · r7`. `docs/tasks/B1_BACKEND_FOUNDATION.md` left untracked on purpose.
 
-## Round r8 — standard sign-up and log-in with a password, OTP as an option (2026-11-24/25, branch `full-structure`, local commits, not pushed)
+## Round r8 — standard sign-up and log-in with a password, OTP as an option (2026-11-24/25, branch `full-structure`, pushed up to `fe67570`)
 
 - **Task:** `docs/tasks/R8_PASSWORD_STANDARD_SIGNIN.md` (owner decision 2026-11-24, replaces r7's one-time-code-only sign-in; FLOW.md updated). Frontend only, demo data, no backend, no new packages.
 - **Built:** Welcome "Create account" + "Log in" (+ partner link); Log in with mobile + password (Show/Hide), "Forgot password?", "Log in with OTP instead", "New here? Create account" (`AuthRepository.signInWithPassword` back); sign-up: mobile -> Otp -> "Create your account" (name + password + confirm, `createAccount`) -> Consent; Forgot password: mobile -> Otp -> "Set a new password" (`setNewPassword`); Settings > "Change password" (`changePassword`, `/settings/password`, `/account/password`); partner Log in without Create account and "First time? Set your password" (`/login/setup`, always partner) -> Otp -> "Set your password" -> Today. Shared pieces: `SendCodeScreen`, `PasswordField`, `NewPasswordFields`, `PasswordChecklist`, `PasswordRules` (8+ characters, a letter, a number), `AuthPurpose` (only this word goes in the Otp route).
 - **Confirmed decisions (2026-11-24):** password in the standard format with OTP as an option; partners never sign up themselves; a failed log-in never says which part was wrong. Passwords are never logged, put in a route, written to shared_preferences or files, or shown in error text; the demo keeps nothing. Every `AutofillGroup` still uses `onDisposeAction: AutofillContextAction.cancel`.
 - **For backend B2:** passwords hashed on the server (Argon2); log-in attempts rate-limited; OTP still used for sign-up, reset, the first-time partner set-up and "Log in with OTP instead"; first-time partner set-up allowed only for numbers on the hub's approved list.
 - **Results:** `flutter test` 488/488 PASS; `flutter analyze` only the 2 pre-existing infos. **NOT TESTED on the S23.**
-- Build label `full-structure · 2026-11-25 · r8`. `docs/tasks/B1_BACKEND_FOUNDATION.md` left untracked on purpose.
+- Build label `full-structure · 2026-11-25 · r8`. `docs/tasks/B1_BACKEND_FOUNDATION.md` left untracked on purpose (committed in B1 item 1).
+
+## Backend B1 — local server: FastAPI + PostgreSQL/PostGIS in Docker (2026-11-27, branch `full-structure`, local commits, not pushed)
+
+- **Task:** `docs/tasks/B1_BACKEND_FOUNDATION.md` (owner approved the backend plan 2026-11-23). No login, no real data, no change to the Flutter app (app build label stays r8). How to run: `backend/README.md`.
+- **Commits:** item 1 `6d63cd5` (task file, HANDOFF push status), item 2 `ad75aee` (Docker DB), item 3 `334fbfe` (FastAPI + health + check.sh), item 4 `ce4e332` (migration 0001), item 4 fix `f60d053` (road, area, PIN required), item 5 `7f99075` (seed), item 5 fix `c82a670` (one resident per house), item 6 (docs, this commit).
+- **Database:** `backend/docker/postgis/Dockerfile` = `postgres:17-bookworm` + `postgresql-17-postgis-3` (arm64, built natively; PostGIS 3.7.0). `backend/compose.yaml`: service `db`, container `geopost-db`, port `127.0.0.1:5433` only, volume `geopost_pgdata`, healthcheck `pg_isready`; only the three POSTGRES_* values from `backend/.env` enter the container. Init SQL creates `postgis` + `pgcrypto` in `geopost` and a second database `geopost_test`.
+- **Secrets:** `backend/.env` was never opened or printed; the B1 lines (APP_ENV, POSTGRES_*, DATABASE_URL, TEST_DATABASE_URL) were appended with a generated password that was never shown. `backend/.env.example` (placeholders) is committed; `.gitignore` has `!backend/.env.example`, `backend/.venv/` and the pytest/ruff caches.
+- **App:** `backend/app/` (`main.py` create_app, `config.py` pydantic-settings with SecretStr, `db.py` SQLAlchemy 2, `api/health.py`). `GET /api/v1/health` -> status, database ok/error, PostGIS version, build `full-structure · 2026-11-27 · B1`; on a DB error it answers 503 and logs only the error type (error text can hold the host). Runs on 127.0.0.1:8000 only.
+- **Tables (Alembic `0001`, plain SQL, URL from settings, never in alembic.ini):** `users`, `houses`, `household_members`, `delivery_partners`, `parcels`, `access_log`. UUID keys (`gen_random_uuid()`), `created_at`/`updated_at` (trigger), Postgres enums. Owner-confirmed rules: member access `id_only` / `id_and_entrance` / `full`; phone E.164; house_code `GP-XXX-XXX-XXX`; house_name, road, area, pin_code required and not blank (PIN 6 digits); random 48-char qr_token; `household_members.phone_last4` only (exactly 4 digits, no full number); GiST index on `houses.entrance_point` (geography Point 4326); index `parcels (assigned_partner_id, delivery_date)`. `access_log` is append-only (UPDATE, DELETE and TRUNCATE raise) and `details` rejects lat/lon/lng/latitude/longitude/phone/phone_number/phone_e164 keys at any depth, any case.
+- **Seed:** `python -m app.seed` refuses unless APP_ENV=dev and the DB is local. Fake only: app demo names and House IDs, +999 phone numbers (ITU-reserved), points in the sea near 0°, 0° (NOT the app's demo points, which lie inside the real pilot village). One resident per house (Rashid Ali owns Rose Cottage) so B3 can test that a resident cannot see another resident's house. Safe to rerun; corrects a DB seeded by the older version. `access_log` stays empty (owner agreed). Main `geopost` DB: migrated to 0001 and seeded: users 9 (1 admin, 2 partners, 6 residents), houses 6, household_members 9, delivery_partners 2, parcels 6, access_log 0.
+- **Packages (owner-approved list only, Python 3.15.2, `backend/.venv`):** pinned in `backend/requirements-b1.txt` and `backend/requirements-dev.txt`. The old `backend/main.py`, `requirements.txt` and `venv/` are untouched.
+- **Results:** `backend/tool/check.sh` (ruff + pytest) PASS, **69 tests**, 1 warning (Starlette suggests `httpx2` for its TestClient; not an approved package, so not installed). `mobile/tool/check.sh` PASS, 488 tests, analyze only the 2 pre-existing infos. Tests run on `geopost_test` only and refuse any other database.
+- **NOT TESTED:** the Raspberry Pi (arm64 build there); access from the phone (server is 127.0.0.1 only by design); a restart of Docker Desktop / the Mac with the container coming back; backups and restore; nothing in the app talks to the backend yet.
+- **Next:** B2 login (phone + OTP in the server log, Argon2 passwords, roles, approved partner list, rate limits). Must not start until the owner approves.
 
 ## Development roadmap (Stages 1–10)
 
@@ -255,14 +269,14 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 | 2 | Separate Google Maps screen and overlays | Completed and reviewed as the original design; live Google rendering remains unverified; active picker later migrated to OSM |
 | 3 | Integrate map picker into citizen registration | Originally integrated with Google Maps; registration now opens the OSM picker after the no-key migration |
 | 4 | GPS accuracy, inside/outside-house capture, and entrance verification | Client implementation and automated tests complete; real-device field validation pending |
-| 5 | PostgreSQL/PostGIS schema and Digital House ID | Pending |
+| 5 | PostgreSQL/PostGIS schema and Digital House ID | B1 built 2026-11-27 (local Docker DB, tables, migration, fake seed, health API); B2–B5 pending |
 | 6 | Secure backend, authentication, authorization, and privacy | Pending |
 | 7 | Delivery-personnel app and authorized navigation | UI built with demo data (Part D): matcher, consent-gated maps hand-off, access log; camera/OCR placeholders; backend pending; NOT TESTED on a phone |
 | 8 | Admin dashboard and management | Demo screens in the app under `/admin` (Part E); separate web build, reviewer sign-in and API pending |
 | 9 | Real-world testing and pilot-area validation | Pending |
 | 10 | Pilot deployment and production readiness | Pending |
 
-Stages 1–3 are complete. Stage 4's client implementation and automated tests are complete, but physical GPS behavior has not been field-validated. Stage 5 remains pending and must not begin until the user approves the next stage.
+Stages 1–3 are complete. Stage 4's client implementation and automated tests are complete, but physical GPS behavior has not been field-validated. Stage 5 started with owner approval (backend plan approved 2026-11-23): B1 is built; each later round (B2 onward) waits for the owner's approval.
 
 ## Progress
 
@@ -301,4 +315,5 @@ Stages 1–3 are complete. Stage 4's client implementation and automated tests a
 
 ### Next recommended action
 
-- **Connect the S23 and rerun the owner's test sheet on the `full-structure` build** (Part A map check first). Stage 5 (backend/database) remains pending and must not start without separate user approval.
+- **Connect the S23 and rerun the owner's test sheet on the `full-structure` build** (Part A map check first).
+- Backend: owner checks B1 with `backend/README.md`; B2 (login) starts only after the owner approves.
