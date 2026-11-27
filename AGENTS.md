@@ -308,7 +308,8 @@ Stages 1–3 are complete. Stage 4's client implementation and automated tests a
 
 ### Current status
 
-- **Latest state:** see the "Backend B1" section above (and later backend sections) and `docs/HANDOFF.md` ("State"). The app is at round r8 (488 tests); nothing is verified on the S23 yet.
+- **Latest state:** see the "Backend B1" section above (and later backend sections) and `docs/HANDOFF.md` ("State"). The app is at round r8 (488 tests).
+- **S23 test 27 Nov 2026 (owner, build r8):** 58 of 68 checks PASS; two offline bugs (no suggestions hint, no map tiles message), fixed in round r9 (`docs/tasks/R9_OFFLINE_MESSAGES.md`); see HANDOFF "S23 test results 27 Nov 2026".
 - Stages 1–3 and the Stage 4 client implementation/tests are complete. The active OSM picker now opens and its tap/drag/confirm flow was verified on `emulator-5554`; physical indoor/outdoor GPS field validation remains pending.
 - Latest `flutter test` passed all 20 tests. `flutter build apk --debug` succeeded and `flutter run -d emulator-5554 --no-pub` installed and launched the app. `flutter analyze` reports only two pre-existing informational findings (`unnecessary_underscores` in `main.dart` and `main_backup.dart`), with no errors or warnings.
 - The no-key OSM migration means no Google Maps key is needed for the active map. `google_maps_flutter` is still retained as a dependency and Android plugin registration; no `GoogleMap` widget is instantiated by app/test source.

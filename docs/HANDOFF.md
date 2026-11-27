@@ -1,4 +1,4 @@
-# GEOPOST AI: handoff note (updated 2026-11-27, backend B2)
+# GEOPOST AI: handoff note (updated 2026-11-27, S23 results, round r9)
 
 Read this first in a new chat, then docs/design/FLOW.md and AGENTS.md.
 
@@ -36,8 +36,8 @@ Main aim: a delivery partner finds the house quickly. The resident only (1) mark
 
 ## State
 - Branch `full-structure` (pushed up to r8, `fe67570`): all designed screens built with demo data (resident flow, registration GPS -> pin -> details -> review -> ID, household, settings, delivery app with matcher and maps hand-off, admin under /admin). 488 tests pass (r8).
-- NOT verified on a real phone: everything. The S23 has been running an old build (before the search fix and Household). S23 was not visible over USB in these sessions (use a data cable, File transfer, allow USB debugging).
-- Known gaps: label reading (Scan, demo until after backend B4), QR scanning, live distance on Last 50 metres, real masked calls (demo only), offline detection and admin login are demo stand-ins or not built; the camera is real since r4 (photos stay in memory for the session only, metadata removed since r5); delivery photos come from the resident only on the same phone (demo link; the backend links them later); Malayalam only on Welcome (draft, needs native review); resident-delivery consent link needs the backend; Navigate shows no distance (no current position on that screen).
+- **Tested on the S23 (owner, 27 Nov 2026, build r8):** r3 to r8 are tested on the S23 Ultra, except the items listed as not tested in "S23 test results 27 Nov 2026" below. The 15 GPS tests are still NOT TESTED.
+- Known gaps: **two offline bugs from the S23 test (task R9, until fixed): (1) entrance pin suggestions show nothing offline (expected "Press Search to look it up"); (2) OSM maps stay blank offline with no "Map tiles could not load" message**; label reading (Scan, demo until after backend B4), QR scanning, live distance on Last 50 metres, real masked calls (demo only), offline detection and admin login are demo stand-ins or not built; the camera is real since r4 (photos stay in memory for the session only, metadata removed since r5); delivery photos come from the resident only on the same phone (demo link; the backend links them later); Malayalam only on Welcome (draft, needs native review); resident-delivery consent link needs the backend; Navigate shows no distance (no current position on that screen).
 - `house_map_screen.dart` is not reachable from any live route (legacy).
 - Delivery partners sign in from Welcome ("Delivery partner? Sign in here") -> Log in (partner: password, or OTP instead, or Forgot password; first time: "Set your password") -> DeliveryList, skipping Consent and HomeNew. The mode is remembered on the phone (shared_preferences, one flag) until Log out, which returns to Welcome.
 - Build label (bottom of Welcome and Settings): `full-structure · 2026-11-25 · r8`.
@@ -81,6 +81,12 @@ Main aim: a delivery partner finds the house quickly. The resident only (1) mark
 - r3 household: relationship emoji (decoration only); Member detail has no Email row; "Edit details" works (name, optional mobile, relationship, access; owner cannot change own relationship/access); Add member says "Add member"/"Member added" without a mobile and "Send invite"/"Invite sent" with one.
 - Emulator note (r3): with no DNS on the emulator, OSM tiles stayed blank and the "tiles could not load" banner did not appear within ~12 s (it did appear with the network fully off in Part A). Watch for this on the S23.
 - GPS test sheet: all 15 stay NOT TESTED until rerun on the S23.
+
+## S23 test results 27 Nov 2026
+Owner, Samsung S23 Ultra, build `full-structure · 2026-11-25 · r8`: **58 of 68 checks PASS.**
+- PASS: sign-up, log-in, passwords, OTP, forgot and change password, no "Save password?" prompt, GPS and GPS denied, entrance pin (pinch and pan do not move it, drag works), Photon suggestions, Nominatim Search, keyboard layout, gate photo, call checkbox, ID issued, Home, Share, Navigate, owner edits, Profile, Household (all), delivery partner (entry, first-time set-up, password/OTP/forgot, Today, Search incl. full-number refusal, Best match, Save/Don't save, Delivery house, Last 50 metres, Proof, Call resident, calls not allowed, Access activity, mode remembered, Log out), Malayalam Welcome, back button. Satellite button hidden (correct: no Esri key).
+- NOT TESTED / skipped: road chip, About your house required fields, map pre-fill, HEIC, Scan toggles, "Delivery completed" text, the 15 GPS tests.
+- FAIL (two bugs, both "no feedback when the phone is offline"; task `docs/tasks/R9_OFFLINE_MESSAGES.md`): (1) airplane mode, a new word typed on the entrance pin: nothing under the search box after 10 s (expected "Press Search to look it up"); (2) network off: maps blank and no "Map tiles could not load" message (entrance pin, Navigate, Delivery house).
 
 ## S23 checks for r8
 1. Build label at the bottom of Welcome and Settings says `full-structure · 2026-11-25 · r8`.
