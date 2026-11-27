@@ -261,6 +261,100 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
     });
 
+    // --- r9: offline hint (S23 test 27 Nov 2026) -------------------------
+    testWidgets('r9: network error at once (no DNS): hint right after the pause', (tester) async {
+      await _open(tester, suggest: PhotonClient(client: MockClient((_) async =>
+          throw http.ClientException("Failed host lookup: 'photon.komoot.io'"))));
+      await tester.enterText(_field, 'Kxqzv road');
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump();
+      expect(find.text(RegPinScreen.pressSearchHint).hitTestable(), findsOneWidget);
+      // stays until the text changes or Search is pressed
+      await tester.pump(const Duration(seconds: 20));
+      expect(find.text(RegPinScreen.pressSearchHint), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('r9: a request that hangs: hint within 10 s of the last keystroke', (tester) async {
+      final never = Completer<http.Response>();
+      await _open(tester, suggest: PhotonClient(client: MockClient((_) => never.future)));
+      await tester.enterText(_field, 'Kxq');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.enterText(_field, 'Kxqz'); // last keystroke
+      await tester.pump(const Duration(milliseconds: 500) + RegPinScreen.suggestSlow);
+      expect(find.text(RegPinScreen.pressSearchHint).hitTestable(), findsOneWidget);
+      expect(RegPinScreen.suggestSlow + const Duration(milliseconds: 500),
+          lessThan(const Duration(seconds: 10)));
+      // the client's own timeout fires later: the hint stays
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.text(RegPinScreen.pressSearchHint), findsOneWidget);
+    });
+
+    testWidgets('r9: hint is visible above an open keyboard', (tester) async {
+      await _open(tester, suggest: PhotonClient(client: MockClient((_) async =>
+          throw http.ClientException('offline'))));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 1000); // S23 keyboard
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pump();
+      await tester.enterText(_field, 'Kxqzv');
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump();
+      expect(find.text(RegPinScreen.pressSearchHint).hitTestable(), findsOneWidget);
+      final hint = tester.getRect(find.text(RegPinScreen.pressSearchHint));
+      final field = tester.getRect(_field);
+      expect(hint.top, greaterThanOrEqualTo(field.bottom));
+      final view = tester.view.physicalSize / tester.view.devicePixelRatio;
+      expect(hint.bottom, lessThan(view.height - 1000 / tester.view.devicePixelRatio));
+    });
+
+    testWidgets('r9: a cached word does not hide a later failure for a new word', (tester) async {
+      var online = true;
+      await _open(tester, suggest: PhotonClient(client: MockClient((r) async {
+        if (!online) throw http.ClientException('offline');
+        return http.Response(_photonReply([('Olamathil Mosque', 11.1478, 76.0436)]), 200);
+      })));
+      await tester.enterText(_field, 'Olam');
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+      expect(find.text('Olamathil Mosque, Mongam'), findsOneWidget);
+
+      online = false; // airplane mode
+      await tester.enterText(_field, 'Olamzq'); // new word: request fails
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text(RegPinScreen.pressSearchHint), findsOneWidget);
+
+      await tester.enterText(_field, 'Olam'); // cached: no request, results
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump();
+      expect(find.text('Olamathil Mosque, Mongam'), findsOneWidget);
+      expect(find.text(RegPinScreen.pressSearchHint), findsNothing);
+
+      await tester.enterText(_field, 'Olamxw'); // another new word
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text('Olamathil Mosque, Mongam'), findsNothing);
+      expect(find.text(RegPinScreen.pressSearchHint), findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.text(RegPinScreen.pressSearchHint), findsOneWidget);
+    });
+
+    testWidgets('r9: Search pressed while a suggestion hangs: no hint over the results', (tester) async {
+      final never = Completer<http.Response>();
+      await _open(
+        tester,
+        suggest: PhotonClient(client: MockClient((_) => never.future)),
+        search: _CountingSearch(),
+      );
+      await tester.enterText(_field, 'Olamathil');
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.text('Nominatim: Olamathil'), findsOneWidget);
+      expect(find.text(RegPinScreen.pressSearchHint), findsNothing);
+    });
+
     testWidgets('the keyboard Search key still uses Nominatim', (tester) async {
       final nominatim = _CountingSearch();
       final manual = _ManualSuggest();

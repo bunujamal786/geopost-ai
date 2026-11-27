@@ -56,6 +56,12 @@ class RegPinScreen extends StatefulWidget {
   static const typingPause = Duration(milliseconds: 500);
   static const pressSearchHint = 'Press Search to look it up';
 
+  /// No suggestion reply after this long (r9, S23 offline test): show
+  /// [pressSearchHint] anyway. Offline, a request can hang (no DNS) instead
+  /// of failing at once, and the client's own limits (1 s spacing, 8 s
+  /// timeout) could keep the box empty for up to 9.5 s.
+  static const suggestSlow = Duration(seconds: 4);
+
   @override
   State<RegPinScreen> createState() => _RegPinScreenState();
 }
@@ -74,6 +80,7 @@ class _RegPinScreenState extends State<RegPinScreen> {
   String? _searchError;
   bool _searching = false;
   Timer? _suggestTimer;
+  Timer? _suggestSlowTimer;
   int _suggestId = 0;
   bool _locating = false;
   bool _placedMyself = false;
@@ -111,6 +118,7 @@ class _RegPinScreenState extends State<RegPinScreen> {
   void dispose() {
     _lookupTimer?.cancel();
     _suggestTimer?.cancel();
+    _suggestSlowTimer?.cancel();
     _searchFocus.dispose();
     _searchField.dispose();
     _map.dispose();
@@ -155,6 +163,7 @@ class _RegPinScreenState extends State<RegPinScreen> {
   // (after 3+ characters and a 500 ms pause); Search still uses Nominatim.
   void _onSearchChanged(String value) {
     _suggestTimer?.cancel();
+    _suggestSlowTimer?.cancel();
     _suggestId++; // replies for older text are ignored
     if (_results.isNotEmpty || _searchError != null) {
       setState(() {
@@ -172,6 +181,13 @@ class _RegPinScreenState extends State<RegPinScreen> {
 
   Future<void> _runSuggest(AddressSuggest suggest, String query) async {
     final id = ++_suggestId;
+    // Offline the reply may never come in time: the hint must still show.
+    _suggestSlowTimer?.cancel();
+    _suggestSlowTimer = Timer(RegPinScreen.suggestSlow, () {
+      if (mounted && id == _suggestId && !_searching && _results.isEmpty) {
+        setState(() => _searchError = RegPinScreen.pressSearchHint);
+      }
+    });
     List<PlaceResult>? results;
     var failed = false;
     try {
@@ -179,10 +195,13 @@ class _RegPinScreenState extends State<RegPinScreen> {
     } catch (_) {
       failed = true; // no popup; the Search key still works
     }
+    // Newer text or Search replaced this request: its reply is ignored.
     if (!mounted || id != _suggestId || _searching) return;
-    if (!failed && results == null) return; // replaced by newer text
+    _suggestSlowTimer?.cancel();
     setState(() {
-      if (failed || results!.isEmpty) {
+      // null for the newest text means the client dropped it: no results
+      // will come, so the hint shows instead of an empty box.
+      if (failed || results == null || results.isEmpty) {
         _results = const [];
         _searchError = RegPinScreen.pressSearchHint;
       } else {
@@ -196,6 +215,7 @@ class _RegPinScreenState extends State<RegPinScreen> {
     final query = _searchField.text.trim();
     if (query.length < 2 || _searching) return;
     _suggestTimer?.cancel();
+    _suggestSlowTimer?.cancel();
     _suggestId++; // a pending suggestion must not replace these results
     setState(() {
       _searching = true;
@@ -220,6 +240,7 @@ class _RegPinScreenState extends State<RegPinScreen> {
 
   void _pickResult(PlaceResult result) {
     _suggestTimer?.cancel();
+    _suggestSlowTimer?.cancel();
     _suggestId++;
     _searchFocus.unfocus(); // closes the keyboard; the panel comes back
     FocusScope.of(context).unfocus();
