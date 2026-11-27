@@ -279,6 +279,14 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - **NOT TESTED:** real SMS (none chosen); the app talking to the server (the app is unchanged); phone access, HTTPS, the Pi; load or concurrency (two requests at the same moment); the reviewer flow on a real store review; Argon2 timing on the Pi.
 - **Next:** B3 (the resident's own house data API, photo storage; make household `phone_last4` match the +999 seed numbers). Must not start until the owner approves.
 
+## Round r9 — offline messages after the first S23 test (2026-11-27, branch `full-structure`, local commits, not pushed)
+
+- **Task:** `docs/tasks/R9_OFFLINE_MESSAGES.md`. Owner's S23 test of r8: 58 of 68 checks PASS; two bugs, both "no feedback offline". Frontend only, no new packages, backend untouched.
+- **Suggestions offline** (`reg_pin_screen.dart`): "Press Search to look it up" shows 4 s after a suggestion request starts without a reply (`RegPinScreen.suggestSlow`), so at most 4.5 s after the last keystroke; at once when the request fails at once; it stays until the text changes or Search is pressed (real results arriving later still replace it). Likely device cause: offline the request hangs (no DNS) and the hint waited for pause + 1 s spacing + 8 s timeout (up to 9.5 s). Keyboard open, later keystrokes and a cached word were tested and were not the cause.
+- **Map tiles offline** (`lib/maps/osm_tiles.dart` `OsmTileWatch`, shared by the entrance pin, Navigate and Delivery house): wraps flutter_map's tile client. Message on any tile failure (also errors flutter_map hides as blank tiles, e.g. "connection closed"), or after 5 s with no tile loaded (also when no tile ever loaded); hidden when a tile loads; hanging requests stopped after 20 s; requests the map cancels do not count; the tile URL is never logged. Retry makes a fresh tile layer. The entrance pin shows the message at the top of the bottom panel (under the search bar while typing): over the short map area it covered the pin and blocked the drag. Tests use `OsmTileWatch.debugClientFactory` / `debugCachingProvider` (fake tile server; the built-in tile cache does real file work that fake-time tests cannot wait for).
+- **Results:** `mobile/tool/check.sh` 511 tests PASS (488 + 5 suggestion + 18 tile tests); `backend/tool/check.sh` 242 PASS. **NOT TESTED on the S23** (HANDOFF "S23 checks for r9"). The legacy `house_map_screen.dart` (not reachable) was not changed.
+- Build label `full-structure · 2026-11-27 · r9`.
+
 ## Development roadmap (Stages 1–10)
 
 | Stage | Scope | Status |
@@ -308,8 +316,8 @@ Stages 1–3 are complete. Stage 4's client implementation and automated tests a
 
 ### Current status
 
-- **Latest state:** see the "Backend B1" section above (and later backend sections) and `docs/HANDOFF.md` ("State"). The app is at round r8 (488 tests).
-- **S23 test 27 Nov 2026 (owner, build r8):** 58 of 68 checks PASS; two offline bugs (no suggestions hint, no map tiles message), fixed in round r9 (`docs/tasks/R9_OFFLINE_MESSAGES.md`); see HANDOFF "S23 test results 27 Nov 2026".
+- **Latest state:** see the "Backend B1" section above (and later sections) and `docs/HANDOFF.md` ("State"). The app is at round r9 (511 tests).
+- **S23 test 27 Nov 2026 (owner, build r8):** 58 of 68 checks PASS; two offline bugs (no suggestions hint, no map tiles message), fixed in round r9 (`docs/tasks/R9_OFFLINE_MESSAGES.md`, see the r9 section above), NOT TESTED on the S23 yet; see HANDOFF "S23 test results 27 Nov 2026" and "S23 checks for r9".
 - Stages 1–3 and the Stage 4 client implementation/tests are complete. The active OSM picker now opens and its tap/drag/confirm flow was verified on `emulator-5554`; physical indoor/outdoor GPS field validation remains pending.
 - Latest `flutter test` passed all 20 tests. `flutter build apk --debug` succeeded and `flutter run -d emulator-5554 --no-pub` installed and launched the app. `flutter analyze` reports only two pre-existing informational findings (`unnecessary_underscores` in `main.dart` and `main_backup.dart`), with no errors or warnings.
 - The no-key OSM migration means no Google Maps key is needed for the active map. `google_maps_flutter` is still retained as a dependency and Android plugin registration; no `GoogleMap` widget is instantiated by app/test source.
