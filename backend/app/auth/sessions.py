@@ -2,9 +2,10 @@
 sha256 is stored. Residents: 30 days, extended on use. Partners and admins:
 12 hours, never extended.
 
-A ticket proves a fresh OTP and is used once. Its text is "<random>.<phone>":
-the phone rides inside it (POST bodies only) so /signup can create the account,
-while the database keeps only sha256(ticket) and sha256 of the phone.
+A ticket proves a fresh OTP and is used once. Its text is pure random and holds
+no phone number. The database keeps sha256(ticket) and, on the ticket row, the
+phone that /signup needs. The row is deleted when the ticket is used and when it
+expires (at most 10 minutes).
 """
 
 import datetime as dt
@@ -37,32 +38,33 @@ def create_session(conn: Connection, user_id, role: str, now: dt.datetime) -> di
 
 
 def create_ticket(conn: Connection, user_id, phone: str, purpose: str, now: dt.datetime) -> str:
-    ticket = f"{secrets.token_urlsafe(32)}.{phone}"
-    phone_hash = phone_key(phone)
+    ticket = secrets.token_urlsafe(32)
     conn.execute(
         text(
-            "INSERT INTO auth_tickets (user_id, phone_hash, purpose, ticket_hash, created_at, expires_at) "
-            "VALUES (:u, :p, CAST(:pu AS ticket_purpose), :t, :now, :exp)"
+            "INSERT INTO auth_tickets (user_id, phone_hash, phone_e164, purpose, ticket_hash, "
+            "created_at, expires_at) VALUES (:u, :p, :phone, CAST(:pu AS ticket_purpose), :t, :now, :exp)"
         ),
-        {"u": user_id, "p": phone_hash, "pu": purpose, "t": sha256_hex(ticket),
-         "now": now, "exp": now + TICKET_TTL},
+        {"u": user_id, "p": phone_key(phone), "phone": phone, "pu": purpose,
+         "t": sha256_hex(ticket), "now": now, "exp": now + TICKET_TTL},
     )
     return ticket
 
 
 def use_ticket(conn: Connection, ticket: object, purpose: str, now: dt.datetime):
-    """Mark a valid ticket used and return (user_id, phone), or None."""
-    if not isinstance(ticket, str) or not ticket or len(ticket) > 200 or "." not in ticket:
+    """Use a valid ticket: delete its row and return (user_id, phone), or None."""
+    if not isinstance(ticket, str) or not ticket or len(ticket) > 200:
         return None
-    phone = ticket.rpartition(".")[2]
     row = conn.execute(
         text(
-            "UPDATE auth_tickets SET used_at = :now WHERE ticket_hash = :t "
-            "AND purpose = CAST(:pu AS ticket_purpose) AND used_at IS NULL AND expires_at > :now "
-            "RETURNING user_id, phone_hash"
+            "DELETE FROM auth_tickets WHERE ticket_hash = :t "
+            "AND purpose = CAST(:pu AS ticket_purpose) AND expires_at > :now "
+            "RETURNING user_id, phone_e164"
         ),
         {"now": now, "t": sha256_hex(ticket), "pu": purpose},
     ).one_or_none()
-    if row is None or row.phone_hash != phone_key(phone):
-        return None
-    return row.user_id, phone
+    return (row.user_id, row.phone_e164) if row else None
+
+
+def cleanup_tickets(conn: Connection, now: dt.datetime) -> None:
+    """Expired tickets (and the phone on them) are removed."""
+    conn.execute(text("DELETE FROM auth_tickets WHERE expires_at <= :now"), {"now": now})

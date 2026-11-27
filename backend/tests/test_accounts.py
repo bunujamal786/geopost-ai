@@ -1,6 +1,7 @@
 """Item 5: accounts, sessions, roles (fake clock, fake +999 numbers)."""
 
 import json
+import re
 from typing import Annotated
 
 import pytest
@@ -94,10 +95,57 @@ def test_signup_bad_ticket(api, bad):
     assert signup(api, 1, t=bad or "x").status_code == 400
 
 
-def test_signup_ticket_cannot_be_moved_to_another_number(api):
+def test_ticket_holds_no_phone_number(api):
+    for purpose, n in (("signup", 4521), ("reset", 4522), ("setup", 4523)):
+        if purpose == "reset":
+            make_user(api, n)
+        if purpose == "setup":
+            make_user(api, n, role="delivery_partner", password=None)
+        t = ticket(api, n, purpose)
+        assert re.fullmatch(r"[A-Za-z0-9_-]{43}", t)  # secrets.token_urlsafe(32)
+        digits = phone(n)[1:]
+        assert digits not in t and digits[3:] not in t and phone(n) not in t
+
+
+def test_ticket_is_for_the_number_that_got_the_code(api):
     t = ticket(api, 1, "signup")
-    forged = t.rpartition(".")[0] + "." + phone(2)
-    assert signup(api, 2, t=forged).status_code == 400
+    token = signup(api, 1, t=t).json()["token"]
+    assert api.get("/me", token=token).json()["phone_last4"] == "0001"
+
+
+def test_ticket_works_once_and_its_row_is_deleted(api):
+    t = ticket(api, 1, "signup")
+    assert api.scalar("SELECT count(*) FROM auth_tickets") == 1
+    assert signup(api, 1, t=t).status_code == 200
+    assert api.scalar("SELECT count(*) FROM auth_tickets") == 0  # row gone, phone with it
+    assert signup(api, 1, t=t).json() == {"error": "invalid_or_expired_ticket"}
+
+
+def test_reset_and_setup_ticket_rows_are_deleted_after_use(api):
+    make_user(api, 1)
+    make_user(api, 2, role="delivery_partner", password=None)
+    r = api.post("/auth/password/reset", {"ticket": ticket(api, 1, "reset"), "new_password": NEW_PASSWORD})
+    assert r.status_code == 200
+    api.clock.advance(seconds=60)
+    s = api.post("/auth/partner/setup", {"ticket": ticket(api, 2, "setup"), "password": NEW_PASSWORD})
+    assert s.status_code == 200
+    assert api.scalar("SELECT count(*) FROM auth_tickets") == 0
+
+
+def test_expired_tickets_are_cleaned_up(api):
+    ticket(api, 1, "signup")
+    api.clock.advance(minutes=10)
+    assert api.scalar("SELECT count(*) FROM auth_tickets") == 1
+    api.post("/auth/otp/request", {"phone": phone(2), "purpose": "signup"})  # same place as auth_attempts
+    assert api.scalar("SELECT count(*) FROM auth_tickets") == 0
+
+
+def test_wrong_purpose_does_not_use_up_the_ticket(api):
+    make_user(api, 1)
+    t = ticket(api, 1, "reset")
+    assert signup(api, 1, t=t).status_code == 400
+    r = api.post("/auth/password/reset", {"ticket": t, "new_password": NEW_PASSWORD})
+    assert r.status_code == 200
 
 
 def test_reset_ticket_does_not_work_for_signup(api):

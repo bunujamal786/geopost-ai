@@ -35,13 +35,14 @@ def test_upgrade_and_downgrade_0002(migrated_engine):
         with migrated_engine.connect() as c:
             assert AUTH_TABLES <= _tables(c)
             assert _status_values(c) == ["active", "blocked", "deleted"]
-            assert c.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0002"
+            assert c.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0003"
     finally:
         migrate(migrated_engine, "head")
 
 
 def test_new_tables_have_no_phone_column(conn):
-    for table in AUTH_TABLES:
+    # auth_tickets got phone_e164 in 0003 (rows live at most 10 minutes).
+    for table in AUTH_TABLES - {"auth_tickets"}:
         cols = {c["name"] for c in inspect(conn).get_columns(table)}
         assert not {c for c in cols if "phone" in c and c != "phone_hash"}, table
 
@@ -67,8 +68,8 @@ def test_session_token_hash_must_be_sha256_hex(conn):
 def _ticket(conn, ticket_hash):
     conn.execute(
         text(
-            "INSERT INTO auth_tickets (phone_hash, purpose, ticket_hash, expires_at) "
-            "VALUES (:p, 'signup', :t, now() + interval '10 minutes')"
+            "INSERT INTO auth_tickets (phone_hash, phone_e164, purpose, ticket_hash, expires_at) "
+            "VALUES (:p, '+99900000099', 'signup', :t, now() + interval '10 minutes')"
         ),
         {"p": h("+99900000099"), "t": ticket_hash},
     )
@@ -229,3 +230,32 @@ def test_deleting_house_deletes_its_parcels_and_members(conn):
 @pytest.mark.parametrize("table", sorted(AUTH_TABLES))
 def test_auth_tables_exist(conn, table):
     assert table in _tables(conn)
+
+
+# --- 0003: auth_tickets.phone_e164 ----------------------------------------------
+
+def _ticket_columns(conn) -> set[str]:
+    return {c["name"] for c in inspect(conn).get_columns("auth_tickets")}
+
+
+def test_upgrade_and_downgrade_0003(migrated_engine):
+    try:
+        migrate_to(migrated_engine, "0002")
+        with migrated_engine.connect() as c:
+            assert "phone_e164" not in _ticket_columns(c)
+            assert c.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0002"
+        migrate(migrated_engine, "head")
+        with migrated_engine.connect() as c:
+            assert "phone_e164" in _ticket_columns(c)
+            assert c.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0003"
+    finally:
+        migrate(migrated_engine, "head")
+
+
+def test_ticket_phone_is_required_and_checked(conn):
+    fails(conn, lambda: conn.execute(text(
+        "INSERT INTO auth_tickets (phone_hash, purpose, ticket_hash, expires_at) "
+        "VALUES (:p, 'signup', :t, now())"), {"p": h("x"), "t": h("t1")}), IntegrityError)
+    fails(conn, lambda: conn.execute(text(
+        "INSERT INTO auth_tickets (phone_hash, phone_e164, purpose, ticket_hash, expires_at) "
+        "VALUES (:p, '12345', 'signup', :t, now())"), {"p": h("x"), "t": h("t2")}), IntegrityError)

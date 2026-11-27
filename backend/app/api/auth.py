@@ -130,6 +130,7 @@ def otp_request(
     p_key = phone_key(body.phone)
     i_key = ip_key(request.client.host if request.client else "unknown")
     limits.cleanup(conn, now)
+    sessions.cleanup_tickets(conn, now)
     wait = limits.otp_send_retry_after(conn, p_key, i_key, now)
     if wait is not None:
         return error(429, "too_many_tries", retry_after=wait)
