@@ -25,14 +25,14 @@ Main aim: a delivery partner finds the house quickly. The resident only (1) mark
 
 ## Owner to do
 1. **Delete the old Google API key** in Google Cloud > Credentials (it was exposed in a browser tab).
-2. Push when ready: **r4, r5, r6, r7 and r8 commits are local only** (origin/full-structure is still at r3, `ffc08ff`). Claude Code does not push.
+2. Pushed: r4 to r8 are on origin/full-structure (checked 2026-11-27: origin is at `fe67570`, r8 item 7). Later commits stay local until the owner pushes. Claude Code does not push.
 3. Install the current `full-structure` build on the S23 (check the build label at the bottom of Welcome and Settings: r8).
 4. Decide on photo metadata: image_picker does not remove EXIF/GPS, so r5 removes it with the app's own code (`mobile/lib/photos/image_metadata.dart`, no package). Keep this, or approve a package instead.
 5. Real label reading (OCR) is decided (2026-11-23): it comes after backend B4 (ML Kit for English first, Tesseract later for Malayalam). Scan stays a demo until then.
-6. `docs/tasks/B1_BACKEND_FOUNDATION.md` is untracked on purpose (left out of r6, r7 and r8).
+6. `docs/tasks/B1_BACKEND_FOUNDATION.md` is committed (B1 item 1, 2026-11-27); B1 is in progress.
 
 ## State
-- Branch `full-structure` (not pushed): all designed screens built with demo data (resident flow, registration GPS -> pin -> details -> review -> ID, household, settings, delivery app with matcher and maps hand-off, admin under /admin). 488 tests pass (r8).
+- Branch `full-structure` (pushed up to r8, `fe67570`): all designed screens built with demo data (resident flow, registration GPS -> pin -> details -> review -> ID, household, settings, delivery app with matcher and maps hand-off, admin under /admin). 488 tests pass (r8).
 - NOT verified on a real phone: everything. The S23 has been running an old build (before the search fix and Household). S23 was not visible over USB in these sessions (use a data cable, File transfer, allow USB debugging).
 - Known gaps: label reading (Scan, demo until after backend B4), QR scanning, live distance on Last 50 metres, real masked calls (demo only), offline detection and admin login are demo stand-ins or not built; the camera is real since r4 (photos stay in memory for the session only, metadata removed since r5); delivery photos come from the resident only on the same phone (demo link; the backend links them later); Malayalam only on Welcome (draft, needs native review); resident-delivery consent link needs the backend; Navigate shows no distance (no current position on that screen).
 - `house_map_screen.dart` is not reachable from any live route (legacy).
