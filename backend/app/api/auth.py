@@ -75,6 +75,27 @@ class ChangePassword(BaseModel):
 SENT = {"sent": True, "retry_after": int(limits.OTP_GAP.total_seconds())}
 
 
+def is_review(settings: Settings, phone: str) -> bool:
+    """The store reviewers' test number (only when switched on in backend/.env)."""
+    return settings.review_login_enabled and phone == settings.review_phone
+
+
+def _signed_in_action(settings: Settings, phone: str | None) -> str:
+    return "review_signed_in" if phone and is_review(settings, phone) else "signed_in"
+
+
+def _review_user(conn: Connection, phone: str):
+    """The review account: always a resident, created on first use."""
+    user = users.by_phone(conn, phone)
+    if user is None:
+        conn.execute(
+            text("INSERT INTO users (phone_e164, display_name, role) VALUES (:p, 'App Reviewer', 'resident')"),
+            {"p": phone},
+        )
+        user = users.by_phone(conn, phone)
+    return user if user.role == "resident" and users.can_sign_in(user) else None
+
+
 def _should_send(conn: Connection, phone: str, purpose: str) -> bool:
     if purpose == "signup":
         return True  # the account check happens after verify
@@ -110,7 +131,10 @@ def otp_request(
     limits.record(conn, "otp_send", p_key, now)
     limits.record(conn, "otp_send", i_key, now)
 
-    if _should_send(conn, body.phone, body.purpose):
+    if body.purpose == "login" and is_review(settings, body.phone):
+        # Nothing is sent: the fixed REVIEW_OTP works once for this request.
+        otp.store_code(conn, p_key, "login", settings.review_otp.get_secret_value(), now)
+    elif _should_send(conn, body.phone, body.purpose):
         code = otp.new_code()
         otp.store_code(conn, p_key, body.purpose, code, now)
         sender.send(body.phone, body.purpose, code)
@@ -134,9 +158,12 @@ def otp_verify(body: OtpVerify, conn: Db, now: Now, settings: SettingsDep):
 
     user = users.by_phone(conn, body.phone)
     if body.purpose == "login":
+        if is_review(settings, body.phone):
+            user = _review_user(conn, body.phone)
         if not users.can_sign_in(user):
             return error(400, "wrong_or_expired_code")
-        audit.log(conn, "signed_in", now, user.id, user.role, {"method": "otp"})
+        action = _signed_in_action(settings, body.phone)
+        audit.log(conn, action, now, user.id, user.role, {"method": "otp"})
         return sessions.create_session(conn, user.id, user.role, now)
     if body.purpose == "signup":
         return {"ticket": sessions.create_ticket(conn, None, body.phone, "signup", now)}
@@ -220,7 +247,8 @@ def login(body: Login, conn: Db, now: Now, settings: SettingsDep):
         return error(*LOGIN_FAILED)
     if passwords.needs_rehash(user.password_hash):
         _set_password(conn, user.id, body.password)
-    audit.log(conn, "signed_in", now, user.id, user.role, {"method": "password"})
+    action = _signed_in_action(settings, body.phone)
+    audit.log(conn, action, now, user.id, user.role, {"method": "password"})
     return sessions.create_session(conn, user.id, user.role, now)
 
 

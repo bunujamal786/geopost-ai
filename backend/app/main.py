@@ -4,12 +4,16 @@ Run from backend/:
     uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 """
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 
 from app.api import auth, health, me
+from app.auth import users
 from app.auth.common import AuthError, error
 from app.config import get_settings
+from app.db import get_engine
 
 
 async def _invalid_request(request: Request, exc: RequestValidationError):
@@ -21,9 +25,33 @@ async def _auth_error(request: Request, exc: AuthError):
     return error(exc.status, exc.code)
 
 
+class StartupError(RuntimeError):
+    """The server refuses to start. The message names settings, never values."""
+
+
+def check_review_account() -> None:
+    """REVIEW_PHONE must never belong to a delivery partner or admin."""
+    settings = get_settings()
+    if not settings.review_login_enabled:
+        return
+    with get_engine().connect() as conn:
+        user = users.by_phone(conn, settings.review_phone)
+    if user is not None and user.role != "resident":
+        raise StartupError(
+            "REVIEW_PHONE belongs to a delivery partner or admin account. "
+            "The review account must be a resident: use another number."
+        )
+
+
+@asynccontextmanager
+async def _lifespan(app: FastAPI):
+    check_review_account()
+    yield
+
+
 def create_app() -> FastAPI:
-    get_settings()  # fail at start-up, clearly, if settings are missing
-    app = FastAPI(title="GEOPOST AI backend", version="B2")
+    get_settings()  # fail at start-up, clearly, if settings are missing or invalid
+    app = FastAPI(title="GEOPOST AI backend", version="B2", lifespan=_lifespan)
     app.add_exception_handler(RequestValidationError, _invalid_request)
     app.add_exception_handler(AuthError, _auth_error)
     app.include_router(health.router, prefix="/api/v1", tags=["health"])
