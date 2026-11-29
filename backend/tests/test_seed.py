@@ -99,3 +99,46 @@ def test_seed_corrects_a_database_seeded_by_the_old_version(conn):
     assert all(linked for _, linked in owners.values())
     assert set(added.values()) == {0}
     assert seed.counts(conn) == before
+
+
+def test_linked_member_rows_hold_their_users_last4(conn):
+    seed.run(conn, today=dt.date(2026, 11, 27))
+    rows = conn.execute(text(
+        "SELECT m.phone_last4, right(u.phone_e164, 4) FROM household_members m "
+        "JOIN users u ON u.id = m.user_id"
+    )).all()
+    assert len(rows) == 6 and all(a == b for a, b in rows)
+
+
+def test_unlinked_member_digits_match_no_seed_user(conn):
+    seed.run(conn, today=dt.date(2026, 11, 27))
+    unlinked = set(conn.execute(text(
+        "SELECT phone_last4 FROM household_members WHERE user_id IS NULL AND phone_last4 IS NOT NULL"
+    )).scalars())
+    user_last4 = set(conn.execute(text("SELECT right(phone_e164, 4) FROM users")).scalars())
+    assert unlinked and not unlinked & user_last4
+
+
+def test_every_seeded_house_has_one_linked_owner_row(conn):
+    seed.run(conn, today=dt.date(2026, 11, 27))
+    rows = conn.execute(text(
+        "SELECT h.house_code, count(m.id) FILTER (WHERE m.relationship = 'owner'), "
+        "  bool_and(m.user_id = h.owner_user_id AND m.access_level = 'full') "
+        "  FILTER (WHERE m.relationship = 'owner') "
+        "FROM houses h LEFT JOIN household_members m ON m.house_id = h.id GROUP BY h.house_code"
+    )).all()
+    assert len(rows) == 6 and all(n == 1 and ok for _, n, ok in rows)
+
+
+def test_seed_fixes_old_last4_and_adds_a_missing_owner_row(conn):
+    today = dt.date(2026, 11, 27)
+    seed.run(conn, today=today)
+    # Older seeds stored digits that matched no user; one house loses its owner row.
+    conn.execute(text("UPDATE household_members SET phone_last4 = '4521' WHERE relationship = 'owner'"))
+    conn.execute(text(
+        "DELETE FROM household_members WHERE relationship = 'owner' AND house_id = "
+        "(SELECT id FROM houses WHERE house_code = 'GP-3QD-71N-K28')"
+    ))
+    seed.run(conn, today=today)
+    test_linked_member_rows_hold_their_users_last4(conn)
+    test_every_seeded_house_has_one_linked_owner_row(conn)

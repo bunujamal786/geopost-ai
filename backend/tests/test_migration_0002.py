@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
-from tests.conftest import migrate, migrate_to
+from tests.conftest import HEAD, migrate, migrate_to
 from tests.test_migrations import add_house, add_log, add_partner, add_user, fails
 
 AUTH_TABLES = {"sessions", "otp_codes", "auth_tickets", "auth_attempts"}
@@ -35,7 +35,7 @@ def test_upgrade_and_downgrade_0002(migrated_engine):
         with migrated_engine.connect() as c:
             assert AUTH_TABLES <= _tables(c)
             assert _status_values(c) == ["active", "blocked", "deleted"]
-            assert c.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0003"
+            assert c.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == HEAD
     finally:
         migrate(migrated_engine, "head")
 
@@ -247,7 +247,7 @@ def test_upgrade_and_downgrade_0003(migrated_engine):
         migrate(migrated_engine, "head")
         with migrated_engine.connect() as c:
             assert "phone_e164" in _ticket_columns(c)
-            assert c.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0003"
+            assert c.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == HEAD
     finally:
         migrate(migrated_engine, "head")
 

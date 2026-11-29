@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
-from tests.conftest import migrate
+from tests.conftest import HEAD, migrate
 
 TABLES = {"users", "houses", "household_members", "delivery_partners", "parcels", "access_log"}
 ENUMS = {
@@ -95,7 +95,7 @@ def test_upgrade_and_downgrade(migrated_engine):
         with migrated_engine.connect() as c:
             assert _tables(c) == TABLES
             assert _enums(c) == ENUMS
-            assert c.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0003"
+            assert c.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == HEAD
             # downgrade keeps the extensions (they belong to the DB set-up)
             exts = set(c.execute(text("SELECT extname FROM pg_extension")).scalars())
             assert {"postgis", "pgcrypto"} <= exts

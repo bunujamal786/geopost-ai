@@ -20,6 +20,7 @@ def _clear_caches() -> None:
 
 
 TEST_DB_NAME = "geopost_test"
+HEAD = "0004"  # latest Alembic revision
 
 
 @pytest.fixture(scope="session")
@@ -125,7 +126,7 @@ def _no_real_database_url_leak():
 
 CLEAN_SQL = (
     "DELETE FROM sessions; DELETE FROM otp_codes; DELETE FROM auth_tickets; "
-    "DELETE FROM auth_attempts; DELETE FROM household_members; DELETE FROM parcels; "
+    "DELETE FROM auth_attempts; DELETE FROM house_photos; DELETE FROM household_members; DELETE FROM parcels; "
     "DELETE FROM houses; DELETE FROM delivery_partners; DELETE FROM users;"
 )
 

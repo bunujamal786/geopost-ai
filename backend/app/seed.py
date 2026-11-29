@@ -10,7 +10,11 @@
   * phone numbers use +999, an ITU-reserved code no country or person has;
   * entrance points are fictional points in the sea near 0°, 0°, NOT the
     app's demo points (those are inside the real pilot village);
-  * household members keep phone_last4 only.
+  * household members keep phone_last4 only. A member row linked to a seed
+    user holds the last 4 digits of that user's +999 number (B3); rows without
+    an account keep fake digits that match NO seed user;
+  * every seeded house has an owner member row (relationship owner, access
+    full, linked to the owner).
 - access_log gets no rows: it is append-only, so seeded rows could never be
   removed (real entries come with B4).
 - Prints only counts, never phone numbers or points.
@@ -33,32 +37,34 @@ PARTNERS = [
     {"phone": "+99900000012", "name": "Demo Partner Two", "hub": "Mongam Demo Hub"},
 ]
 # (code, name, road, area, pin, landmarks, note, verification, consent, calls,
-#  owner name, owner phone (+999, fake), owner last4, parcel status)
+#  owner name, owner phone (+999, fake), parcel status). The owner's member row
+# gets the last 4 digits of the owner's phone.
 HOUSES = [
     ("GP-7K4-92M-Q31", "Rose Cottage", "Kozhithai Road", "Mongam, Manjeri", "676121",
      ["India Post, Olamathil", "Blue gate", "Opposite the mosque"],
      "Blue gate with a white wall. Ring the bell by the mango tree.",
-     "verified", True, True, "Rashid Ali", "+99900000021", "4521", "assigned"),
+     "verified", True, True, "Rashid Ali", "+99900000021", "assigned"),
     ("GP-3QD-71N-K28", "Palliyal House", "Olamathil Road", "Olamathil", "676121",
      ["Opposite the mosque"], "Green gate opposite the mosque. Second house in the lane.",
-     "verified", True, True, "Fathima Palliyal", "+99900000022", "3307", "assigned"),
+     "verified", True, True, "Fathima Palliyal", "+99900000022", "assigned"),
     ("GP-8MR-24T-W53", "Kunnath Villa", "Kozhithai Road", "Kozhithai Road", "676121",
      ["Second lane after the school"], "Second lane after the school.",
-     "pending", False, False, "Suresh Kunnath", "+99900000023", "9140", "assigned"),
+     "pending", False, False, "Suresh Kunnath", "+99900000023", "assigned"),
     ("GP-5HX-62C-P17", "Thekkan Home", "School Road", "Mongam", "676121",
      ["Blue gate, Mongam"], None,
-     "verified", True, False, "Mary Thekkan", "+99900000024", "2265", "delivered"),
+     "verified", True, False, "Mary Thekkan", "+99900000024", "delivered"),
     ("GP-6TB-35K-H82", "Puthiya Veedu", "Pokkalathur Road", "Olamathil", "676121",
      ["Near the bus stop"], "White gate next to the bus stop. House behind the tea shop.",
-     "verified", True, False, "Abdul Salam", "+99900000025", "7718", "assigned"),
+     "verified", True, False, "Abdul Salam", "+99900000025", "assigned"),
     ("GP-2WN-58R-D46", "Kizhakkethil", "Pokkalathur Road", "Pokkalathur", "676121",
      ["Big mango tree"], None,
-     "verified", True, False, "Lakshmi K", "+99900000026", "5502", "delivered"),
+     "verified", True, False, "Lakshmi K", "+99900000026", "delivered"),
 ]
 
 ROSE_COTTAGE = "GP-7K4-92M-Q31"
 
-# Other Rose Cottage household members (app demo), no accounts. Last 4 digits only.
+# Other Rose Cottage household members (app demo), no accounts. Last 4 digits only;
+# these digits match no seed user's number (checked by tests).
 ROSE_OTHER_MEMBERS = [
     ("Sameera Rashid", "spouse", "id_and_entrance", "0873"),
     ("Ayisha Rashid", "child", "id_only", "3340"),
@@ -125,7 +131,7 @@ def run(conn: Connection, today: dt.date | None = None) -> dict[str, int]:
         )
 
     for i, (code, name, road, area, pin, landmarks, note, verification, consent, calls,
-            owner_name, owner_phone, owner_last4, parcel_status) in enumerate(HOUSES):
+            owner_name, owner_phone, parcel_status) in enumerate(HOUSES):
         owner_id = _user(conn, owner_phone, owner_name, "resident")
         conn.execute(
             text(
@@ -149,29 +155,45 @@ def run(conn: Connection, today: dt.date | None = None) -> dict[str, int]:
             text("SELECT id FROM houses WHERE house_code = :c"), {"c": code}
         ).scalar_one()
 
-        members = [(owner_name, "owner", "full", owner_last4, owner_id)]
+        # The owner row: added if the house has none, then linked to the owner
+        # with the owner's last 4 digits (also corrects older seeds).
+        conn.execute(
+            text(
+                "INSERT INTO household_members (house_id, user_id, name, relationship, access_level) "
+                "SELECT :h, :u, :n, 'owner', 'full' WHERE NOT EXISTS "
+                "(SELECT 1 FROM household_members WHERE house_id = :h AND relationship = 'owner')"
+            ),
+            {"h": house_id, "u": owner_id, "n": owner_name},
+        )
+        conn.execute(
+            text(
+                "UPDATE household_members SET user_id = :u WHERE house_id = :h "
+                "AND relationship = 'owner' AND user_id IS DISTINCT FROM :u"
+            ),
+            {"h": house_id, "u": owner_id},
+        )
         if code == ROSE_COTTAGE:
-            members += [(n, rel, acc, l4, None) for n, rel, acc, l4 in ROSE_OTHER_MEMBERS]
-        for m_name, rel, access, m_last4, m_user in members:
-            conn.execute(
-                text(
-                    "INSERT INTO household_members (house_id, user_id, name, relationship, "
-                    "access_level, phone_last4) "
-                    "SELECT :h, :u, :n, CAST(:rel AS member_relationship), "
-                    "CAST(:acc AS member_access), :l4 "
-                    "WHERE NOT EXISTS (SELECT 1 FROM household_members WHERE house_id = :h AND name = :n)"
-                ),
-                {"h": house_id, "u": m_user, "n": m_name,
-                 "rel": rel, "acc": access, "l4": m_last4},
-            )
-            if m_user is not None:  # link an owner row seeded by the older version
+            for m_name, rel, access, m_last4 in ROSE_OTHER_MEMBERS:
                 conn.execute(
                     text(
-                        "UPDATE household_members SET user_id = :u WHERE house_id = :h AND name = :n "
-                        "AND user_id IS DISTINCT FROM :u"
+                        "INSERT INTO household_members (house_id, name, relationship, "
+                        "access_level, phone_last4) "
+                        "SELECT :h, :n, CAST(:rel AS member_relationship), "
+                        "CAST(:acc AS member_access), :l4 "
+                        "WHERE NOT EXISTS (SELECT 1 FROM household_members WHERE house_id = :h AND name = :n)"
                     ),
-                    {"h": house_id, "u": m_user, "n": m_name},
+                    {"h": house_id, "n": m_name, "rel": rel, "acc": access, "l4": m_last4},
                 )
+        # Every linked row holds the last 4 digits of its user's number.
+        conn.execute(
+            text(
+                "UPDATE household_members m SET phone_last4 = right(u.phone_e164, 4) "
+                "FROM users u WHERE m.house_id = :h AND m.user_id = u.id "
+                "AND u.phone_e164 IS NOT NULL "
+                "AND m.phone_last4 IS DISTINCT FROM right(u.phone_e164, 4)"
+            ),
+            {"h": house_id},
+        )
 
         delivered = parcel_status == "delivered"
         tomorrow_1042 = dt.datetime.combine(today + dt.timedelta(days=1), dt.time(10, 42), dt.UTC)
