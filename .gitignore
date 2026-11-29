@@ -25,3 +25,5 @@ backend/.venv/
 node_modules/
 # Local backups (kept on disk, not in Git)
 backups/
+# Backend photo storage (B3): resident photos never go into Git
+backend/storage/
