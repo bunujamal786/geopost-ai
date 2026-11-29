@@ -12,6 +12,7 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 
 from app.config import get_settings
+from app.db import after_commit
 
 NAME_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
@@ -60,9 +61,24 @@ def remove(name: str) -> None:
     path_for(name).unlink(missing_ok=True)
 
 
+def remove_after_commit(conn, names) -> None:
+    """Remove these files once the request's transaction has committed."""
+    for name in names:
+        after_commit(conn, lambda name=name: remove(name))
+
+
 def stored_names() -> set[str]:
     """Photo files in PHOTO_DIR (UUID names only; temp files and others ignored)."""
     return {p.name for p in photo_dir().iterdir() if p.is_file() and NAME_RE.fullmatch(p.name)}
+
+
+def stale_temp_files(older_than) -> list[Path]:
+    """Hidden temp files left by an interrupted upload (older than a datetime)."""
+    return [
+        p for p in photo_dir().iterdir()
+        if p.is_file() and p.name.startswith(".") and p.name.endswith(".tmp")
+        and p.stat().st_mtime < older_than.timestamp()
+    ]
 
 
 async def read_capped(chunks: AsyncIterator[bytes], cap: int) -> bytes:

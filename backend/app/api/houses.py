@@ -14,7 +14,7 @@ from fastapi import APIRouter, Body, Depends, Request, Response
 from sqlalchemy import Connection, text
 from starlette.concurrency import run_in_threadpool
 
-from app.auth import audit
+from app.auth import audit, passwords
 from app.auth.common import Utf8JSONResponse, error, get_now, last4, valid_phone
 from app.config import get_settings
 from app.db import after_commit, after_rollback
@@ -491,4 +491,30 @@ def delete_photo(kind: str, ctx: OwnerOnly, conn: Db, now: Now):
         return error(404, "not_found")
     audit.log(conn, "photo_removed", now, ctx.user.id, ctx.user.role, house_id=ctx.id, details={"kind": kind})
     after_commit(conn, lambda: photo_store.remove(name))
+    return Response(status_code=204)
+
+
+# --- delete a house (item 8) ---------------------------------------------------------
+
+@router.delete("/{house_id}", status_code=204)
+def delete_house(ctx: OwnerOnly, body: JsonBody, conn: Db, now: Now):
+    """Owner, with their password (the same check as DELETE /me). Members, parcels
+    and photo rows go by cascade; the photo files go after the commit."""
+    c = Check(body, {"password"})
+    password = body.get("password")
+    if not isinstance(password, str) or not password:
+        c.fail("password")
+    try:
+        c.done()
+    except Invalid as exc:
+        return exc.response()
+    if not passwords.verify_password(ctx.user.password_hash, password):
+        return error(400, "wrong_current_password")
+    photo_files = conn.execute(
+        text("SELECT file_name FROM house_photos WHERE house_id = :h"), {"h": ctx.id}
+    ).scalars().all()
+    conn.execute(text("DELETE FROM houses WHERE id = :h"), {"h": ctx.id})
+    # Logged after the delete, so the row keeps no link to the deleted house (as in B2).
+    audit.log(conn, "house_deleted", now, ctx.user.id, ctx.user.role)
+    photo_store.remove_after_commit(conn, photo_files)
     return Response(status_code=204)

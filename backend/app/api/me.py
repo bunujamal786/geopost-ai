@@ -13,6 +13,7 @@ from app.auth import audit, passwords
 from app.auth.common import error, get_now, last4, phone_key
 from app.auth.deps import SignedIn
 from app.db import get_db
+from app.houses import photo_store
 
 router = APIRouter(tags=["me"])
 
@@ -46,9 +47,15 @@ def delete_me(
     u = {"u": user.id}
 
     if user.role == "resident":
-        # Their houses go, with household members and parcels (ON DELETE CASCADE);
-        # access_log links to those houses and parcels turn NULL.
+        # Their houses go, with household members, parcels and photo rows (ON DELETE
+        # CASCADE); access_log links to those houses and parcels turn NULL. The photo
+        # files are removed after the transaction commits (B3).
+        photo_files = conn.execute(
+            text("SELECT p.file_name FROM house_photos p JOIN houses h ON h.id = p.house_id "
+                 "WHERE h.owner_user_id = :u"), u,
+        ).scalars().all()
         conn.execute(text("DELETE FROM houses WHERE owner_user_id = :u"), u)
+        photo_store.remove_after_commit(conn, photo_files)
         conn.execute(text("DELETE FROM household_members WHERE user_id = :u"), u)
     elif user.role == "delivery_partner":
         # Parcels stay (business record) but lead only to a blocked partner row

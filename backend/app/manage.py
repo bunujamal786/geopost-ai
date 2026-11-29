@@ -7,6 +7,7 @@ Run from backend/:
     python -m app.manage unblock-partner --phone +91XXXXXXXXXX
     python -m app.manage add-admin --phone +91XXXXXXXXXX --name "..."
     python -m app.manage verify-house --code GP-XXX-XXX-XXX --status verified|needs_retake|pending
+    python -m app.manage clean-photos [--dry-run]
 
 Same safety checks as the seed: APP_ENV=dev and a database on this computer.
 Output shows the last 4 digits only. Every change writes an access_log row
@@ -27,6 +28,7 @@ from app.auth import audit, users
 from app.auth.common import masked, utc_now, valid_phone
 from app.config import get_settings
 from app.db import get_engine
+from app.houses import photo_store
 
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
@@ -156,6 +158,32 @@ def verify_house(conn: Connection, code: str, status: str, now: dt.datetime) -> 
     return f"House {code} is now {status}."
 
 
+FRESH = dt.timedelta(minutes=10)  # an upload may be between writing its file and its row
+
+
+def clean_photos(conn: Connection, now: dt.datetime, dry_run: bool) -> str:
+    """Remove photo files without a house_photos row (older than 10 minutes, plus
+    old temp files) and rows whose file is missing. Prints counts only."""
+    rows = dict(conn.execute(text("SELECT file_name, id FROM house_photos")).all())
+    folder = photo_store.photo_dir()
+    on_disk = photo_store.stored_names()
+    orphans = [folder / n for n in sorted(on_disk - set(rows))
+               if (folder / n).stat().st_mtime < (now - FRESH).timestamp()]
+    orphans += photo_store.stale_temp_files(now - FRESH)
+    missing = [rows[n] for n in rows if n not in on_disk]
+    if not dry_run:
+        for path in orphans:
+            path.unlink(missing_ok=True)
+        if missing:
+            conn.execute(text("DELETE FROM house_photos WHERE id = ANY(:ids)"), {"ids": missing})
+        if orphans or missing:
+            audit.log(conn, "photos_cleaned", now, None, None,
+                      {"files_removed": len(orphans), "rows_removed": len(missing)})
+    verb = "would remove" if dry_run else "removed"
+    return (f"Photo files without a row: {len(orphans)} ({verb}). "
+            f"Rows without a file: {len(missing)} ({verb}).")
+
+
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m app.manage", description="GEOPOST server console")
     sub = p.add_subparsers(dest="command", required=True)
@@ -171,6 +199,8 @@ def _parser() -> argparse.ArgumentParser:
     vh = sub.add_parser("verify-house", help="set a house's verification status")
     vh.add_argument("--code", required=True)
     vh.add_argument("--status", required=True, choices=HOUSE_STATUSES)
+    cp = sub.add_parser("clean-photos", help="remove photo files without rows and rows without files")
+    cp.add_argument("--dry-run", action="store_true", help="only count, change nothing")
     return p
 
 
@@ -182,6 +212,8 @@ def run(conn: Connection, argv: list[str], now: dt.datetime) -> str:
         return block_partner(conn, args.phone, now)
     if args.command == "unblock-partner":
         return unblock_partner(conn, args.phone, now)
+    if args.command == "clean-photos":
+        return clean_photos(conn, now, args.dry_run)
     if args.command == "verify-house":
         return verify_house(conn, args.code, args.status, now)
     return add_admin(conn, args.phone, args.name, now)
