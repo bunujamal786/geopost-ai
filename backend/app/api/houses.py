@@ -6,18 +6,24 @@ Coordinates and phone numbers are never logged, never in URLs or error text.
 """
 
 import datetime as dt
+import hashlib
+import logging
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, Depends, Response
-from sqlalchemy import text
+from fastapi import APIRouter, Body, Depends, Request, Response
+from sqlalchemy import Connection, text
+from starlette.concurrency import run_in_threadpool
 
 from app.auth import audit
 from app.auth.common import Utf8JSONResponse, error, get_now, last4, valid_phone
 from app.config import get_settings
-from app.houses import codes, views
-from app.houses.access import ID_ONLY, OWNER, access_for, parse_id
+from app.db import after_commit, after_rollback
+from app.houses import codes, photo_clean, photo_store, views
+from app.houses.access import ID_ONLY, OWNER, access_for, parse_id, sees_entrance
 from app.houses.deps import AnyAccess, Db, OwnerOnly, Resident
 from app.houses.rules import ABSENT, SOURCES, Check, Invalid, point_wkt
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/houses", tags=["houses"])
 
@@ -391,4 +397,98 @@ def remove_member(ctx: OwnerOnly, member_id: str, conn: Db, now: Now):
     conn.execute(text("DELETE FROM household_members WHERE id = :m"), {"m": row.id})
     audit.log(conn, "member_removed", now, ctx.user.id, ctx.user.role, house_id=ctx.id,
               details={"member_id": str(row.id)})
+    return Response(status_code=204)
+
+
+# --- photos (item 7) --------------------------------------------------------------
+
+MAX_PHOTO_BYTES = 5 * 1024 * 1024
+PHOTO_KINDS = ("gate", "house")
+PHOTO_TYPES = (photo_clean.JPEG, photo_clean.PNG)
+PHOTO_HEADERS = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
+
+
+def _store_photo(conn: Connection, ctx, kind: str, content_type: str, data: bytes, now: dt.datetime):
+    """New file first, then the row; no file stays behind if the row is not committed.
+    The replaced file is removed only after the commit."""
+    name = photo_store.write(data)
+    after_rollback(conn, lambda: photo_store.remove(name))
+    try:
+        old = conn.execute(
+            text("SELECT file_name FROM house_photos WHERE house_id = :h AND kind = CAST(:k AS photo_kind) "
+                 "FOR UPDATE"), {"h": ctx.id, "k": kind},
+        ).scalar_one_or_none()
+        params = {"h": ctx.id, "k": kind, "f": name, "c": content_type, "b": len(data),
+                  "s": hashlib.sha256(data).hexdigest(), "u": ctx.user.id, "now": now}
+        if old is None:
+            conn.execute(text(
+                "INSERT INTO house_photos (house_id, kind, file_name, content_type, bytes, sha256, "
+                "uploaded_by, created_at) VALUES (:h, CAST(:k AS photo_kind), :f, :c, :b, :s, :u, :now)"
+            ), params)
+        else:
+            conn.execute(text(
+                "UPDATE house_photos SET file_name = :f, content_type = :c, bytes = :b, sha256 = :s, "
+                "uploaded_by = :u, created_at = :now WHERE house_id = :h AND kind = CAST(:k AS photo_kind)"
+            ), params)
+            after_commit(conn, lambda: photo_store.remove(old))
+        audit.log(conn, "photo_added", now, ctx.user.id, ctx.user.role, house_id=ctx.id,
+                  details={"kind": kind})
+    except BaseException:
+        photo_store.remove(name)
+        raise
+    return {"kind": kind, "content_type": content_type, "bytes": len(data)}
+
+
+@router.put("/{house_id}/photos/{kind}")
+async def put_photo(kind: str, request: Request, ctx: OwnerOnly, conn: Db, now: Now):
+    """Body = the raw JPEG or PNG bytes (no multipart), at most 5 MB.
+    Metadata is removed again on the server before anything is stored."""
+    if kind not in PHOTO_KINDS:
+        return error(404, "not_found")
+    content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if content_type not in PHOTO_TYPES:
+        return error(415, "unsupported_photo")
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > MAX_PHOTO_BYTES:
+        return error(413, "photo_too_large")  # nothing read
+    try:
+        data = await photo_store.read_capped(request.stream(), MAX_PHOTO_BYTES)
+    except photo_store.TooLarge:
+        return error(413, "photo_too_large")  # reading stopped at the cap
+    try:
+        cleaned = await run_in_threadpool(photo_clean.clean, content_type, data)
+    except photo_clean.UnsupportedPhoto:
+        return error(415, "unsupported_photo")
+    return await run_in_threadpool(_store_photo, conn, ctx, kind, content_type, cleaned, now)
+
+
+@router.get("/{house_id}/photos/{kind}")
+def get_photo(kind: str, ctx: AnyAccess, conn: Db):
+    """Owner and id_and_entrance members only (id_only members get 404)."""
+    if kind not in PHOTO_KINDS or not sees_entrance(ctx.access):
+        return error(404, "not_found")
+    row = conn.execute(
+        text("SELECT file_name, content_type FROM house_photos WHERE house_id = :h "
+             "AND kind = CAST(:k AS photo_kind)"), {"h": ctx.id, "k": kind},
+    ).one_or_none()
+    data = photo_store.read(row.file_name) if row else None
+    if data is None:
+        if row:
+            logger.warning("photo file missing (run clean-photos)")
+        return error(404, "not_found")
+    return Response(content=data, media_type=row.content_type, headers=PHOTO_HEADERS)
+
+
+@router.delete("/{house_id}/photos/{kind}", status_code=204)
+def delete_photo(kind: str, ctx: OwnerOnly, conn: Db, now: Now):
+    if kind not in PHOTO_KINDS:
+        return error(404, "not_found")
+    name = conn.execute(
+        text("DELETE FROM house_photos WHERE house_id = :h AND kind = CAST(:k AS photo_kind) "
+             "RETURNING file_name"), {"h": ctx.id, "k": kind},
+    ).scalar_one_or_none()
+    if name is None:
+        return error(404, "not_found")
+    audit.log(conn, "photo_removed", now, ctx.user.id, ctx.user.role, house_id=ctx.id, details={"kind": kind})
+    after_commit(conn, lambda: photo_store.remove(name))
     return Response(status_code=204)

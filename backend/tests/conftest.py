@@ -195,13 +195,15 @@ def clock() -> FakeClock:
 
 
 @pytest.fixture
-def api(use_database_url, test_database_url, migrated_engine, monkeypatch, clock):
-    """App on geopost_test (empty tables), APP_ENV=dev, fake clock, capturing sender."""
+def api(use_database_url, test_database_url, migrated_engine, monkeypatch, clock, tmp_path):
+    """App on geopost_test (empty tables), APP_ENV=dev, fake clock, capturing sender,
+    photos in a temporary folder (never the real PHOTO_DIR)."""
     from app.api import auth as auth_api
     from app.auth.common import get_now
     from app.main import create_app
 
     monkeypatch.setenv("APP_ENV", "dev")
+    monkeypatch.setenv("PHOTO_DIR", str(tmp_path / "photos"))
     use_database_url(test_database_url)
     with migrated_engine.begin() as c:
         c.execute(text(CLEAN_SQL))

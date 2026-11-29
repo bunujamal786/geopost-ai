@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     review_phone: str | None = None
     review_otp: SecretStr | None = None
 
+    # Resident photos (B3): outside Git (backend/storage/ is git-ignored), file
+    # names are random UUIDs. No .env line needed; PHOTO_DIR may override it.
+    photo_dir: Path = BACKEND_DIR / "storage" / "photos"
+
     @field_validator("review_phone", "review_otp", mode="before")
     @classmethod
     def _empty_is_missing(cls, value):
