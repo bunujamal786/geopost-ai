@@ -10,7 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api import auth, health, me
+from app.api import auth, health, houses, me
 from app.auth import users
 from app.auth.common import AuthError, Utf8JSONResponse, error
 from app.config import get_settings
@@ -72,6 +72,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router, prefix="/api/v1", tags=["health"])
     app.include_router(auth.router, prefix="/api/v1")
     app.include_router(me.router, prefix="/api/v1")
+    app.include_router(houses.router, prefix="/api/v1")
     return app
 
 

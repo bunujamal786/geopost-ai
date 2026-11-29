@@ -172,6 +172,14 @@ class Api:
         headers = {"Authorization": f"Bearer {token}"} if token else {}
         return self.client.request("DELETE", "/api/v1" + path, json=json, headers=headers)
 
+    def request(self, method: str, path: str, token: str | None = None, json=None,
+                content=None, headers: dict | None = None):
+        """Any method; `content` sends raw bytes (photos)."""
+        h = {"Authorization": f"Bearer {token}"} if token else {}
+        h.update(headers or {})
+        kw = {"json": json} if content is None else {"content": content}
+        return self.client.request(method, "/api/v1" + path, headers=h, **kw)
+
     def sql(self, query: str, **params):
         with self.engine.begin() as c:
             return c.execute(text(query), params)
