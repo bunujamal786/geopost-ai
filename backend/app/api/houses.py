@@ -204,3 +204,50 @@ def edit_house(ctx: OwnerOnly, body: JsonBody, conn: Db, now: Now):
         audit.log(conn, "entrance_moved", now, user.id, user.role, house_id=ctx.id,
                   details={"entrance_source": entrance["source"]})
     return views.house_view(conn, ctx.id, OWNER)
+
+
+# --- landmarks and the two choices (item 5) ----------------------------------------
+
+@router.put("/{house_id}/landmarks")
+def set_landmarks(ctx: OwnerOnly, body: JsonBody, conn: Db, now: Now):
+    """Replace the landmark list (max 6, 1-40 characters, no duplicates ignoring case)."""
+    c = Check(body, {"landmarks"})
+    landmarks = c.landmarks(required=True)
+    try:
+        c.done()
+    except Invalid as exc:
+        return exc.response()
+    conn.execute(text("UPDATE houses SET landmarks = :lm WHERE id = :h"), {"lm": landmarks, "h": ctx.id})
+    audit.log(conn, "landmarks_changed", now, ctx.user.id, ctx.user.role, house_id=ctx.id,
+              details={"count": len(landmarks)})  # never the text
+    return views.house_view(conn, ctx.id, OWNER)
+
+
+CHOICES = ("delivery_consent", "calls_allowed")
+
+
+@router.put("/{house_id}/choices")
+def set_choices(ctx: OwnerOnly, body: JsonBody, conn: Db, now: Now):
+    """Delivery-partner access and calls. *_changed_at moves only when a value changes."""
+    c = Check(body, set(CHOICES))
+    values = {k: c.boolean(k, required=False) for k in CHOICES}
+    values = {k: v for k, v in values.items() if v is not ABSENT}
+    if not values:
+        c.fail("choices")
+    try:
+        c.done()
+    except Invalid as exc:
+        return exc.response()
+    current = conn.execute(
+        text("SELECT delivery_consent, calls_allowed FROM houses WHERE id = :h FOR UPDATE"), {"h": ctx.id}
+    ).one()._asdict()
+    for key, value in values.items():
+        if current[key] == value:
+            continue
+        conn.execute(  # key is one of the two fixed column names
+            text(f"UPDATE houses SET {key} = :v, {key}_changed_at = :now WHERE id = :h"),
+            {"v": value, "now": now, "h": ctx.id},
+        )
+        audit.log(conn, f"{key}_changed", now, ctx.user.id, ctx.user.role, house_id=ctx.id,
+                  details={"value": value})
+    return views.house_view(conn, ctx.id, OWNER)
