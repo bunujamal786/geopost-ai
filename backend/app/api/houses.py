@@ -8,13 +8,14 @@ Coordinates and phone numbers are never logged, never in URLs or error text.
 import datetime as dt
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, Depends
+from fastapi import APIRouter, Body, Depends, Response
 from sqlalchemy import text
 
 from app.auth import audit
-from app.auth.common import Utf8JSONResponse, error, get_now, last4
+from app.auth.common import Utf8JSONResponse, error, get_now, last4, valid_phone
+from app.config import get_settings
 from app.houses import codes, views
-from app.houses.access import OWNER, access_for
+from app.houses.access import ID_ONLY, OWNER, access_for, parse_id
 from app.houses.deps import AnyAccess, Db, OwnerOnly, Resident
 from app.houses.rules import ABSENT, SOURCES, Check, Invalid, point_wkt
 
@@ -251,3 +252,143 @@ def set_choices(ctx: OwnerOnly, body: JsonBody, conn: Db, now: Now):
         audit.log(conn, f"{key}_changed", now, ctx.user.id, ctx.user.role, house_id=ctx.id,
                   details={"value": value})
     return views.house_view(conn, ctx.id, OWNER)
+
+
+# --- household members (item 6) ----------------------------------------------------
+
+MAX_MEMBERS = 10  # the owner row included
+RELATIONSHIPS = ("spouse", "parent", "child", "tenant", "other")  # never "owner" through the API
+ACCESS_LEVELS = ("id_only", "id_and_entrance")  # "full" is refused (invalid_access)
+MEMBER_KEYS = {"name", "relationship", "access", "mobile"}
+OWNER_ROW_FIXED = {"relationship", "access", "mobile"}
+
+_MEMBERS_SQL = (
+    "SELECT id, name, relationship::text AS relationship, access_level::text AS access, phone_last4, "
+    "  user_id IS NOT NULL AS linked FROM household_members WHERE house_id = :h "
+)
+
+
+def _member_item(row) -> dict:
+    is_owner = row.relationship == "owner"
+    return {
+        "id": str(row.id),
+        "name": row.name,
+        "relationship": row.relationship,
+        # An old `full` row on a member is shown (and treated) as id_and_entrance.
+        "access": "full" if is_owner else ("id_only" if row.access == "id_only" else "id_and_entrance"),
+        "phone_last4": row.phone_last4,
+        "status": "invited" if row.phone_last4 and not row.linked else "active",
+        "is_owner": is_owner,
+    }
+
+
+def _member(conn, house_id, member_id):
+    mid = parse_id(member_id)
+    if mid is None:
+        return None
+    return conn.execute(text(_MEMBERS_SQL + "AND id = :m"), {"h": house_id, "m": mid}).one_or_none()
+
+
+def _mobile_last4(c: Check):
+    """Only the last 4 digits of a valid app number are ever kept."""
+    value = c.body.get("mobile", ABSENT)
+    if value is ABSENT or value is None:
+        return value
+    if not valid_phone(value, get_settings().app_env):
+        c.fail("mobile")
+        return None
+    return last4(value)
+
+
+def _check_member(c: Check, *, required: bool):
+    """(name, relationship, access, last4) from the body; ABSENT where not sent."""
+    # A name that is sent must be valid (PATCH too); only a missing one is kept.
+    name = c.text("name", 1, 60) if required or c.has("name") else ABSENT
+    relationship = c.choice("relationship", RELATIONSHIPS)
+    if required and relationship is ABSENT:
+        c.fail("relationship")
+    access = c.choice("access", ACCESS_LEVELS)
+    if required and access is ABSENT:
+        c.fail("access")
+    return name, relationship, access, _mobile_last4(c)
+
+
+@router.get("/{house_id}/members")
+def list_members(ctx: AnyAccess, conn: Db):
+    """Owner and linked members. id_only members see names and relationships only."""
+    rows = conn.execute(
+        text(_MEMBERS_SQL + "ORDER BY relationship = 'owner' DESC, created_at, name"), {"h": ctx.id}
+    ).all()
+    items = [_member_item(r) for r in rows]
+    if ctx.access == ID_ONLY:
+        items = [{"name": i["name"], "relationship": i["relationship"]} for i in items]
+    return {"members": items}
+
+
+@router.post("/{house_id}/members", status_code=201)
+def add_member(ctx: OwnerOnly, body: JsonBody, conn: Db, now: Now):
+    if body.get("access") == "full":
+        return error(422, "invalid_access")
+    c = Check(body, MEMBER_KEYS)
+    name, relationship, access, l4 = _check_member(c, required=True)
+    try:
+        c.done()
+    except Invalid as exc:
+        return exc.response()
+    count = conn.execute(
+        text("SELECT count(*) FROM household_members WHERE house_id = :h"), {"h": ctx.id}
+    ).scalar_one()
+    if count >= MAX_MEMBERS:
+        return error(409, "too_many_members")
+    member_id = conn.execute(
+        text(
+            "INSERT INTO household_members (house_id, name, relationship, access_level, phone_last4) "
+            "VALUES (:h, :n, CAST(:r AS member_relationship), CAST(:a AS member_access), :l4) RETURNING id"
+        ),
+        {"h": ctx.id, "n": name, "r": relationship, "a": access, "l4": None if l4 is ABSENT else l4},
+    ).scalar_one()
+    audit.log(conn, "member_added", now, ctx.user.id, ctx.user.role, house_id=ctx.id,
+              details={"member_id": str(member_id)})  # no name, no digits
+    return Utf8JSONResponse(status_code=201, content=_member_item(_member(conn, ctx.id, member_id)))
+
+
+@router.patch("/{house_id}/members/{member_id}")
+def change_member(ctx: OwnerOnly, member_id: str, body: JsonBody, conn: Db, now: Now):
+    row = _member(conn, ctx.id, member_id)
+    if row is None:
+        return error(404, "not_found")
+    if not body:
+        return error(422, "invalid_request")
+    if row.relationship == "owner" and OWNER_ROW_FIXED & set(body):
+        return error(409, "owner_row")  # the owner's relationship, access and number stay
+    if body.get("access") == "full":
+        return error(422, "invalid_access")
+    c = Check(body, MEMBER_KEYS)
+    name, relationship, access, l4 = _check_member(c, required=False)
+    try:
+        c.done()
+    except Invalid as exc:
+        return exc.response()
+    sets, params = [], {"m": row.id}
+    for column, value, cast in (("name", name, None), ("relationship", relationship, "member_relationship"),
+                                ("access_level", access, "member_access"), ("phone_last4", l4, None)):
+        if value is not ABSENT:
+            sets.append(f"{column} = " + (f"CAST(:{column} AS {cast})" if cast else f":{column}"))
+            params[column] = value
+    conn.execute(text(f"UPDATE household_members SET {', '.join(sets)} WHERE id = :m"), params)
+    audit.log(conn, "member_changed", now, ctx.user.id, ctx.user.role, house_id=ctx.id,
+              details={"member_id": str(row.id), "fields": sorted(body)})
+    return _member_item(_member(conn, ctx.id, row.id))
+
+
+@router.delete("/{house_id}/members/{member_id}", status_code=204)
+def remove_member(ctx: OwnerOnly, member_id: str, conn: Db, now: Now):
+    row = _member(conn, ctx.id, member_id)
+    if row is None:
+        return error(404, "not_found")
+    if row.relationship == "owner":
+        return error(409, "owner_row")
+    conn.execute(text("DELETE FROM household_members WHERE id = :m"), {"m": row.id})
+    audit.log(conn, "member_removed", now, ctx.user.id, ctx.user.role, house_id=ctx.id,
+              details={"member_id": str(row.id)})
+    return Response(status_code=204)
