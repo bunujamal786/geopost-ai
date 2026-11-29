@@ -1,10 +1,12 @@
-"""Server console commands (stand-in for the hub's approval screen until B5).
+"""Server console commands (stand-in for the hub's approval screen and the pilot
+team's verification queue until B5).
 
 Run from backend/:
     python -m app.manage add-partner --phone +91XXXXXXXXXX --name "..." --hub "..."
     python -m app.manage block-partner --phone +91XXXXXXXXXX
     python -m app.manage unblock-partner --phone +91XXXXXXXXXX
     python -m app.manage add-admin --phone +91XXXXXXXXXX --name "..."
+    python -m app.manage verify-house --code GP-XXX-XXX-XXX --status verified|needs_retake|pending
 
 Same safety checks as the seed: APP_ENV=dev and a database on this computer.
 Output shows the last 4 digits only. Every change writes an access_log row
@@ -15,6 +17,7 @@ password", admins use "Forgot password" (OTP) to set one.
 
 import argparse
 import datetime as dt
+import re
 import sys
 
 from sqlalchemy import Connection, text
@@ -131,6 +134,28 @@ def add_admin(conn: Connection, phone: str, name: str, now: dt.datetime) -> str:
     return f"Admin {masked(phone)} added. They set a password with Forgot password (OTP)."
 
 
+HOUSE_STATUSES = ("verified", "needs_retake", "pending")
+HOUSE_CODE_RE = re.compile(r"^GP-[A-Z0-9]{3}-[A-Z0-9]{3}-[A-Z0-9]{3}$")
+
+
+def verify_house(conn: Connection, code: str, status: str, now: dt.datetime) -> str:
+    """The pilot team's verdict on a house (B5's admin website replaces this)."""
+    code = (code or "").strip().upper()
+    if not HOUSE_CODE_RE.fullmatch(code):
+        raise ManageError("Refused: a House ID looks like GP-XXX-XXX-XXX.")
+    if status not in HOUSE_STATUSES:
+        raise ManageError("Refused: --status must be verified, needs_retake or pending.")
+    house_id = conn.execute(
+        text("UPDATE houses SET verification_status = CAST(:s AS verification_status) "
+             "WHERE house_code = :c RETURNING id"),
+        {"s": status, "c": code},
+    ).scalar_one_or_none()
+    if house_id is None:
+        raise ManageError("Refused: no house has that House ID.")
+    audit.log(conn, "house_verification_changed", now, None, None, {"status": status}, house_id=house_id)
+    return f"House {code} is now {status}."
+
+
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m app.manage", description="GEOPOST server console")
     sub = p.add_subparsers(dest="command", required=True)
@@ -143,6 +168,9 @@ def _parser() -> argparse.ArgumentParser:
     ad = sub.add_parser("add-admin", help="add a pilot-team admin")
     ad.add_argument("--phone", required=True)
     ad.add_argument("--name", required=True)
+    vh = sub.add_parser("verify-house", help="set a house's verification status")
+    vh.add_argument("--code", required=True)
+    vh.add_argument("--status", required=True, choices=HOUSE_STATUSES)
     return p
 
 
@@ -154,6 +182,8 @@ def run(conn: Connection, argv: list[str], now: dt.datetime) -> str:
         return block_partner(conn, args.phone, now)
     if args.command == "unblock-partner":
         return unblock_partner(conn, args.phone, now)
+    if args.command == "verify-house":
+        return verify_house(conn, args.code, args.status, now)
     return add_admin(conn, args.phone, args.name, now)
 
 

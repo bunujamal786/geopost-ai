@@ -96,6 +96,20 @@ def test_stranger_gets_404_on_another_residents_house(api, w, method, path):
     assert snapshot(api, w.house_b) == before
 
 
+@pytest.mark.parametrize("method,path", WRITE_ROUTES)
+@pytest.mark.parametrize("who", ["id_only", "id_and_entrance"])
+def test_members_cannot_change_anything(api, w, method, path, who):
+    token = w.token_only if who == "id_only" else w.token_entr
+    before = snapshot(api, w.house_b)
+    r = send(api, method, fill(path, w.house_b, w.b_owner_row), token)
+    assert r.status_code == 403 and r.json() == OWNER_ONLY
+    assert snapshot(api, w.house_b) == before
+
+
+def test_there_are_write_routes_to_walk():
+    assert ("PATCH", "/houses/{house_id}") in WRITE_ROUTES
+
+
 @pytest.mark.parametrize("method,path", HOUSE_ROUTES)
 @pytest.mark.parametrize("bad_id", ["random", "not-a-uuid", "GP-BBB-BBB-BBB", "1"])
 def test_unknown_or_malformed_house_gets_the_same_404(api, w, method, path, bad_id):

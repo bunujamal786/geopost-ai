@@ -5,14 +5,35 @@ Another person's house always answers 404 {"error": "not_found"}.
 Coordinates and phone numbers are never logged, never in URLs or error text.
 """
 
-from fastapi import APIRouter
+import datetime as dt
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Body, Depends
 from sqlalchemy import text
 
-from app.houses import views
-from app.houses.access import access_for
-from app.houses.deps import AnyAccess, Db, Resident
+from app.auth import audit
+from app.auth.common import Utf8JSONResponse, error, get_now, last4
+from app.houses import codes, views
+from app.houses.access import OWNER, access_for
+from app.houses.deps import AnyAccess, Db, OwnerOnly, Resident
+from app.houses.rules import ABSENT, SOURCES, Check, Invalid, point_wkt
 
 router = APIRouter(prefix="/houses", tags=["houses"])
+
+Now = Annotated[dt.datetime, Depends(get_now)]
+JsonBody = Annotated[dict[str, Any], Body()]
+
+MAX_HOUSES = 5
+DETAIL_FIELDS = {  # key -> (min, max) characters; pin_code has its own rule
+    "house_name": (1, 60), "road": (1, 80), "area": (1, 80),
+}
+READINGS = {"inside_reading": "inside", "entrance_reading": "entrance_gps"}
+REGISTER_KEYS = {
+    "house_name", "road", "area", "pin_code", "entrance", "entrance_source", "entrance_note",
+    "landmarks", "inside_reading", "entrance_reading", "delivery_consent", "calls_allowed",
+}
+EDIT_DETAIL_KEYS = {"house_name", "road", "area", "pin_code", "entrance_note"}
+EDIT_ENTRANCE_KEYS = {"entrance", "entrance_source", "inside_reading", "entrance_reading"}
 
 _LIST_SQL = text(
     "SELECT h.id, h.house_code, h.house_name, h.road, h.area, h.pin_code, "
@@ -37,3 +58,149 @@ def list_houses(user: Resident, conn: Db):
 @router.get("/{house_id}")
 def get_house(ctx: AnyAccess, conn: Db):
     return views.house_view(conn, ctx.id, ctx.access)
+
+
+# --- register and edit (item 4) ---------------------------------------------------
+
+def _reading_params(prefix: str, reading) -> dict:
+    if reading is None:
+        return {f"{prefix}_pt": None, f"{prefix}_acc": None, f"{prefix}_at": None}
+    return {
+        f"{prefix}_pt": point_wkt(reading["lat"], reading["lon"]),
+        f"{prefix}_acc": reading["accuracy_m"],
+        f"{prefix}_at": reading["captured_at"],
+    }
+
+
+def _reading_sql(prefix: str) -> str:
+    return (
+        f"{prefix}_point = ST_GeogFromText(:{prefix}_pt), "
+        f"{prefix}_accuracy_m = :{prefix}_acc, {prefix}_captured_at = :{prefix}_at"
+    )
+
+
+@router.post("", status_code=201)
+def register_house(body: JsonBody, user: Resident, conn: Db, now: Now):
+    """Register a house: pending verification, new House ID and QR token."""
+    c = Check(body, REGISTER_KEYS)
+    details = {k: c.text(k, lo, hi) for k, (lo, hi) in DETAIL_FIELDS.items()}
+    pin = c.pin()
+    entrance = c.point("entrance")
+    source = c.choice("entrance_source", SOURCES, default="resident_confirmed")
+    note = c.text("entrance_note", 0, 200, required=False, multiline=True)
+    landmarks = c.landmarks()
+    readings = {k: c.reading(k, now) for k in READINGS}
+    consent, calls = c.boolean("delivery_consent"), c.boolean("calls_allowed")
+    try:
+        c.done()
+    except Invalid as exc:
+        return exc.response()
+
+    owned = conn.execute(text("SELECT count(*) FROM houses WHERE owner_user_id = :u"), {"u": user.id}).scalar_one()
+    if owned >= MAX_HOUSES:
+        return error(409, "too_many_houses")
+
+    params = {
+        **details, "pin": pin, "owner": user.id, "code": codes.new_house_code(conn),
+        "pt": point_wkt(*entrance), "source": source,
+        "note": None if note is ABSENT else note,
+        "lm": [] if landmarks is ABSENT else landmarks,
+        "consent": consent, "calls": calls, "now": now,
+    }
+    for key, prefix in READINGS.items():
+        params.update(_reading_params(prefix, None if readings[key] is ABSENT else readings[key]))
+    house_id = conn.execute(
+        text(
+            "INSERT INTO houses (house_code, owner_user_id, house_name, road, area, pin_code, "
+            "entrance_point, entrance_source, entrance_note, landmarks, verification_status, "
+            "delivery_consent, delivery_consent_changed_at, calls_allowed, calls_allowed_changed_at, "
+            "inside_point, inside_accuracy_m, inside_captured_at, "
+            "entrance_gps_point, entrance_gps_accuracy_m, entrance_gps_captured_at) "
+            "VALUES (:code, :owner, :house_name, :road, :area, :pin, ST_GeogFromText(:pt), "
+            "CAST(:source AS entrance_source), :note, :lm, 'pending', :consent, :now, :calls, :now, "
+            "ST_GeogFromText(:inside_pt), :inside_acc, :inside_at, "
+            "ST_GeogFromText(:entrance_gps_pt), :entrance_gps_acc, :entrance_gps_at) RETURNING id"
+        ),
+        params,
+    ).scalar_one()
+    conn.execute(
+        text(
+            "INSERT INTO household_members (house_id, user_id, name, relationship, access_level, phone_last4) "
+            "VALUES (:h, :u, :n, 'owner', 'full', :l4)"
+        ),
+        {"h": house_id, "u": user.id, "n": (user.display_name or "Owner").strip()[:60] or "Owner",
+         "l4": last4(user.phone)},
+    )
+    audit.log(conn, "house_registered", now, user.id, user.role, house_id=house_id, details={
+        "entrance_source": source,
+        "inside_reading": readings["inside_reading"] not in (ABSENT, None),
+        "entrance_reading": readings["entrance_reading"] not in (ABSENT, None),
+    })
+    return Utf8JSONResponse(status_code=201, content=views.house_view(conn, house_id, OWNER))
+
+
+def _edit_details(c: Check, house_id) -> dict:
+    sets, params, changed = [], {"h": house_id}, []
+    for key, (lo, hi) in DETAIL_FIELDS.items():
+        if c.has(key):
+            params[key] = c.text(key, lo, hi)
+            sets.append(f"{key} = :{key}")
+            changed.append(key)
+    if c.has("pin_code"):
+        params["pin_code"] = c.pin()
+        sets.append("pin_code = :pin_code")
+        changed.append("pin_code")
+    if c.has("entrance_note"):
+        params["entrance_note"] = c.text("entrance_note", 0, 200, required=False, multiline=True)
+        sets.append("entrance_note = :entrance_note")
+        changed.append("entrance_note")
+    return {"sets": sets, "params": params, "changed": changed}
+
+
+def _edit_entrance(c: Check, now: dt.datetime) -> dict:
+    sets, params = [], {}
+    if not c.has("entrance"):
+        if any(c.has(k) for k in EDIT_ENTRANCE_KEYS):
+            c.fail("entrance")  # source and readings only come with a new pin
+        return {"sets": sets, "params": params, "source": None}
+    entrance = c.point("entrance")
+    # A hand-placed pin is never a GPS reading: no source sent = resident_confirmed.
+    source = c.choice("entrance_source", SOURCES, default="resident_confirmed")
+    if entrance is not None:
+        params.update(pt=point_wkt(*entrance), source=source)
+    sets += ["entrance_point = ST_GeogFromText(:pt)", "entrance_source = CAST(:source AS entrance_source)"]
+    for key, prefix in READINGS.items():
+        reading = c.reading(key, now)
+        if reading is not ABSENT:  # null clears the reading, a reading replaces it
+            params.update(_reading_params(prefix, reading))
+            sets.append(_reading_sql(prefix))
+    return {"sets": sets, "params": params, "source": source}
+
+
+@router.patch("/{house_id}")
+def edit_house(ctx: OwnerOnly, body: JsonBody, conn: Db, now: Now):
+    """Owner edits details and/or moves the entrance. Any change -> pending.
+    The House ID and QR token never change."""
+    if not body:
+        return error(422, "invalid_request")
+    c = Check(body, EDIT_DETAIL_KEYS | EDIT_ENTRANCE_KEYS)
+    details = _edit_details(c, ctx.id)
+    entrance = _edit_entrance(c, now)
+    try:
+        c.done()
+    except Invalid as exc:
+        return exc.response()
+
+    sets = details["sets"] + entrance["sets"] + ["verification_status = 'pending'"]
+    conn.execute(
+        text(f"UPDATE houses SET {', '.join(sets)} WHERE id = :h"),  # column names are fixed above
+        {**details["params"], **entrance["params"], "h": ctx.id},
+    )
+    user = ctx.user
+    if details["changed"]:
+        audit.log(conn, "house_details_changed", now, user.id, user.role, house_id=ctx.id,
+                  details={"fields": sorted(details["changed"])})
+    if entrance["source"] is not None:
+        audit.log(conn, "entrance_moved", now, user.id, user.role, house_id=ctx.id,
+                  details={"entrance_source": entrance["source"]})
+    return views.house_view(conn, ctx.id, OWNER)
