@@ -26,6 +26,7 @@ class HouseSummary {
     required this.entrance,
     required this.householdCount,
     required this.activeLinks,
+    this.showsEntrance = true,
     this.road = '',
     this.area = '',
     this.pinCode = '',
@@ -49,6 +50,10 @@ class HouseSummary {
   /// Used only to place the pin on the Navigate map. Never shown as text,
   /// never logged, never put in a QR or a route.
   final LatLng entrance;
+
+  /// False for a member with "ID only" access (server, A2): the server sends
+  /// no entrance, so no pin, photos or Navigate are shown.
+  final bool showsEntrance;
   final int householdCount;
   final int activeLinks;
 
@@ -131,10 +136,34 @@ class HouseUnavailableException implements Exception {
   String toString() => message;
 }
 
+/// Whether the house is ready to show (server mode, A2). The demo is
+/// always [ready].
+enum HouseLoad {
+  /// Asking the server.
+  loading,
+
+  /// [HouseRepository.house] is the signed-in resident's house.
+  ready,
+
+  /// The resident has no house yet (register flow), or is signed out.
+  none,
+
+  /// The server could not be reached: [HouseRepository.loadError] + Try again.
+  failed,
+}
+
 /// Citizen-side house data. The demo implementation is in demo_data.dart;
-/// the API client replaces it from Stage 5.
+/// the server one (A2) in server_house_repository.dart.
 abstract class HouseRepository extends ChangeNotifier {
   bool get isDemo;
+
+  HouseLoad get loadState => HouseLoad.ready;
+
+  /// The text to show when [loadState] is [HouseLoad.failed].
+  String? get loadError => null;
+
+  /// Asks the server again ("Try again"). Nothing to do in the demo.
+  Future<void> reload() async {}
 
   HouseSummary get house;
 

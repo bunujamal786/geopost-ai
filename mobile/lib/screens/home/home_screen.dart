@@ -11,6 +11,7 @@ import '../../theme/geopost_text.dart';
 import '../../theme/geopost_tokens.dart';
 import '../../widgets/geopost_widgets.dart';
 import 'home_widgets.dart';
+import 'house_load_view.dart';
 import 'house_pin_animation.dart';
 
 /// One house per account in the pilot (owner decision, r4). When false,
@@ -70,6 +71,11 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Server mode (A2): loading / Try again until the house is here.
+    return HouseLoadGate(repo: repo, builder: _home);
+  }
+
+  Widget _home(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge([repo, ?household, ?session, ?photos]),
       builder: (context, _) {
@@ -137,12 +143,14 @@ class HomeScreen extends StatelessWidget {
                         : '${house.activeLinks} active links',
                     onTap: () => context.go(AppRoutes.activity),
                   ),
-                  _TileData(
-                    icon: Icons.navigation_outlined,
-                    label: 'Navigate',
-                    sub: 'To your entrance',
-                    onTap: () => context.go(AppRoutes.navigate),
-                  ),
+                  // A member with "ID only" access has no entrance to show.
+                  if (house.showsEntrance)
+                    _TileData(
+                      icon: Icons.navigation_outlined,
+                      label: 'Navigate',
+                      sub: 'To your entrance',
+                      onTap: () => context.go(AppRoutes.navigate),
+                    ),
                 ],
               ),
               if (allowMultipleHouses) ...[
@@ -221,6 +229,8 @@ class _HouseCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _houseSection(),
+          // A member with "ID only" access sees no photos.
+          if (house.showsEntrance) ...[
           const Divider(height: 1, color: GeoColors.stone),
           if (!hasGatePhoto)
             Padding(
@@ -252,6 +262,7 @@ class _HouseCard extends StatelessWidget {
               ),
             ),
           ),
+          ],
         ],
       ),
     );

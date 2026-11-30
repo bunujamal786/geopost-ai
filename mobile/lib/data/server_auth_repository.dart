@@ -17,6 +17,7 @@ class ServerAuthRepository implements AuthRepository {
   ServerAuthRepository({
     required this._api,
     this.onSignedIn,
+    this.afterSignIn,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
@@ -29,6 +30,10 @@ class ServerAuthRepository implements AuthRepository {
 
   /// Called after every sign-in with the account's name from `GET /me`.
   final void Function(String displayName)? onSignedIn;
+
+  /// Awaited at the end of every sign-in with the role (A2: a resident's
+  /// house is loaded before the app moves on). Must not throw.
+  final Future<void> Function(String role)? afterSignIn;
 
   String? _pendingMobile; // 10 digits, only until the code is checked
   AuthPurpose _purpose = AuthPurpose.login;
@@ -236,6 +241,7 @@ class ServerAuthRepository implements AuthRepository {
       // Signed in; the name stays as it was. A 401 already cleared the token.
       if (!_api.token.isSet) throw const AuthException(AuthCopy.signInAgain);
     }
+    await afterSignIn?.call(role);
   }
 
   void _dropFlow() {

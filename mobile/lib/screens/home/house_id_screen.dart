@@ -12,6 +12,7 @@ import '../../theme/geopost_text.dart';
 import '../../theme/geopost_tokens.dart';
 import '../../widgets/geopost_widgets.dart';
 import 'home_widgets.dart';
+import 'house_load_view.dart';
 
 /// Digital House ID card (docs/design/screens/Main.dc.html).
 ///
@@ -84,15 +85,16 @@ class HouseIdScreen extends StatelessWidget {
                 },
               ),
             ],
-            ListTile(
-              minTileHeight: 56,
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: Text('Photo and landmarks', style: GeoText.button),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                context.go(AppRoutes.photo);
-              },
-            ),
+            if (repo.house.showsEntrance)
+              ListTile(
+                minTileHeight: 56,
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: Text('Photo and landmarks', style: GeoText.button),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  context.go(AppRoutes.photo);
+                },
+              ),
             ListTile(
               minTileHeight: 56,
               leading: const Icon(Icons.report_outlined),
@@ -120,6 +122,11 @@ class HouseIdScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Server mode (A2): loading / Try again until the house is here.
+    return HouseLoadGate(repo: repo, builder: _houseId);
+  }
+
+  Widget _houseId(BuildContext context) {
     return ListenableBuilder(
       listenable: repo,
       builder: (context, _) {
@@ -154,12 +161,14 @@ class HouseIdScreen extends StatelessWidget {
                     icon: Icons.ios_share,
                     onPressed: () => context.go(AppRoutes.share),
                   ),
-                  const SizedBox(height: 12),
-                  OutlinePillButton(
-                    label: 'Navigate',
-                    icon: Icons.navigation_outlined,
-                    onPressed: () => context.go(AppRoutes.navigate),
-                  ),
+                  if (house.showsEntrance) ...[
+                    const SizedBox(height: 12),
+                    OutlinePillButton(
+                      label: 'Navigate',
+                      icon: Icons.navigation_outlined,
+                      onPressed: () => context.go(AppRoutes.navigate),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -231,6 +240,8 @@ class _IdCard extends StatelessWidget {
           const SizedBox(height: 22),
           const DashedDivider(),
           const SizedBox(height: 22),
+          // Members get no QR token from the server (owner view only).
+          if (house.qrToken.isNotEmpty)
           Center(
             child: Builder(
               builder: (context) {

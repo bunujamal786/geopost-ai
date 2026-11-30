@@ -38,6 +38,7 @@ import '../screens/register/reg_pin_screen.dart';
 import '../screens/register/reg_review_screen.dart';
 import '../screens/start/consent_screen.dart';
 import '../screens/start/home_new_screen.dart';
+import 'server_mode.dart';
 import 'session.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/home/house_id_screen.dart';
@@ -106,15 +107,18 @@ GoRouter createRouter({
   String googleMapsKey = GoogleMapsConfig.apiKey,
   MapProvider? mapProvider,
   Uri? apiBaseUri,
+  ServerRepositories? server,
 }) {
   // App-wide map provider, decided once for this session (Google when a key
   // is configured, OSM otherwise; OSM for the rest of the session if Google
   // rejects the key).
   final maps = mapProvider ?? MapProvider(googleKey: googleMapsKey);
   final appSession = session ?? AppSession();
-  final authRepository =
-      auth ?? authRepositoryFor(appSession, baseUri: apiBaseUri ?? ApiConfig.baseUri);
-  final houseRepository = house ?? DemoHouseRepository();
+  // [server] (A2): the server's repositories; the rest stays demo.
+  final authRepository = auth ??
+      server?.auth ??
+      authRepositoryFor(appSession, baseUri: apiBaseUri ?? ApiConfig.baseUri);
+  final houseRepository = house ?? server?.houses ?? DemoHouseRepository();
   // A session that is already registered shows the design's demo household;
   // a house registered in this session starts with "Only you so far".
   final householdRepository =

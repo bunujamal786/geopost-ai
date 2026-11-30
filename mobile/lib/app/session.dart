@@ -121,6 +121,15 @@ class AppSession extends ChangeNotifier {
     routeRefresh.value++;
   }
 
+  /// Server mode (A2): the server says this account has no house (any
+  /// more), so the register flow opens.
+  void markNotRegistered() {
+    if (!_registered) return;
+    _registered = false;
+    notifyListeners();
+    routeRefresh.value++;
+  }
+
   void setLanguage(AppLanguage language) {
     if (language == _language) return;
     _language = language;
