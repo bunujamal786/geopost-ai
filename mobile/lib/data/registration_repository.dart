@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../api/api_client.dart';
 import '../location/location_capture.dart';
+import 'auth_repository.dart';
 import 'house_repository.dart';
 
 /// Address parts looked up from a map position. Any part may be empty when
@@ -97,6 +99,55 @@ abstract class RegistrationRepository extends ChangeNotifier {
   /// Saves the edited draft to the registered house. The House ID and QR
   /// token stay the same; the status goes back to pending verification.
   Future<HouseSummary> saveHouseEdit();
+}
+
+/// A registration or house edit the server refused (A2). [message] is the
+/// app's own text; [fields] are the refused parts (never their values).
+class RegistrationException implements Exception {
+  const RegistrationException(this.message, {this.fields = const {}});
+
+  factory RegistrationException.from(ApiException e) => switch (e.code) {
+    'invalid_request' => RegistrationException(
+      checkFields(e.fields),
+      fields: e.fields.toSet(),
+    ),
+    'too_many_houses' => const RegistrationException(tooManyHouses),
+    'owner_only' => const RegistrationException(ownerOnly),
+    'network' => const RegistrationException(AuthCopy.network),
+    'not_signed_in' => const RegistrationException(AuthCopy.signInAgain),
+    _ => const RegistrationException(AuthCopy.somethingWrong),
+  };
+
+  static const tooManyHouses = 'You can register up to 5 houses.';
+  static const ownerOnly = 'Only the house owner can change this.';
+
+  /// What the resident sees for each refused field.
+  static const fieldNames = {
+    'house_name': 'house name',
+    'road': 'road',
+    'area': 'area / locality',
+    'pin_code': 'PIN code',
+    'entrance': 'entrance pin',
+    'entrance_note': 'entrance note',
+    'landmarks': 'landmark',
+    'inside_reading': 'inside reading',
+    'entrance_reading': 'entrance GPS reading',
+  };
+
+  /// "Please check: PIN code." (the value is never repeated).
+  static String checkFields(List<String> fields) {
+    final names = [
+      for (final f in fields)
+        if (fieldNames[f] != null) fieldNames[f]!,
+    ];
+    return names.isEmpty ? 'Please check your details.' : 'Please check: ${names.join(', ')}.';
+  }
+
+  final String message;
+  final Set<String> fields;
+
+  @override
+  String toString() => message;
 }
 
 /// PIN code rule: 6 digits, first digit 1-9 (India Post).

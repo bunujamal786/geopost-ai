@@ -31,6 +31,9 @@ class _RegReviewScreenState extends State<RegReviewScreen> {
   bool _agreed = false;
   bool _busy = false;
 
+  /// Server mode (A2): the parts the server refused (marked rows).
+  Set<String> _refused = const {};
+
   Future<void> _create() async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -38,6 +41,13 @@ class _RegReviewScreenState extends State<RegReviewScreen> {
       await widget.registration.submit();
       widget.session.markRegistered();
       if (mounted) context.go(AppRoutes.regDone);
+    } on RegistrationException catch (e) {
+      if (mounted) {
+        setState(() => _refused = e.fields);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(e.message)));
+      }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -60,18 +70,19 @@ class _RegReviewScreenState extends State<RegReviewScreen> {
         final rows = [
           _Row('House', d.houseName.isEmpty ? 'Not added' : d.houseName,
               d.addressLine.isEmpty ? 'Road, area and PIN not added' : d.addressLine,
-              'Edit house details', AppRoutes.regAddress),
+              'Edit house details', AppRoutes.regAddress,
+              const {'house_name', 'road', 'area', 'pin_code'}),
           _Row('Landmark', d.landmark.isEmpty ? 'None' : d.landmark, '',
-              'Edit landmark', AppRoutes.regAddress),
+              'Edit landmark', AppRoutes.regAddress, const {'landmarks'}),
           _Row('Inside reading', accuracyShort(d.insideReading),
               d.insideReading == null ? 'Optional' : 'Phone GPS reading, taken today',
-              'Edit GPS readings', AppRoutes.regGps),
+              'Edit GPS readings', AppRoutes.regGps, const {'inside_reading'}),
           _Row('Entrance GPS reading', accuracyShort(d.entranceReading),
               d.entranceReading == null ? 'Not taken' : 'Phone GPS reading, taken today',
-              'Edit GPS readings', AppRoutes.regGps),
+              'Edit GPS readings', AppRoutes.regGps, const {'entrance_reading'}),
           _Row('Entrance pin', d.hasEntrance ? 'Placed by you' : 'Not placed',
               'Resident-confirmed, not independently verified',
-              'Edit entrance pin', AppRoutes.regPin),
+              'Edit entrance pin', AppRoutes.regPin, const {'entrance'}),
         ];
         return ScreenScaffold(
           onBack: () =>
@@ -101,7 +112,11 @@ class _RegReviewScreenState extends State<RegReviewScreen> {
                   children: [
                     for (var i = 0; i < rows.length; i++) ...[
                       if (i > 0) const Divider(color: Color(0xFFEEE9DF)),
-                      _ReviewRow(row: rows[i], onEdit: () => _edit(rows[i].path)),
+                      _ReviewRow(
+                        row: rows[i],
+                        refused: rows[i].fields.any(_refused.contains),
+                        onEdit: () => _edit(rows[i].path),
+                      ),
                     ],
                   ],
                 ),
@@ -129,19 +144,25 @@ class _RegReviewScreenState extends State<RegReviewScreen> {
 }
 
 class _Row {
-  const _Row(this.label, this.value, this.note, this.editLabel, this.path);
+  const _Row(this.label, this.value, this.note, this.editLabel, this.path, [this.fields = const {}]);
 
   final String label;
   final String value;
   final String note;
   final String editLabel;
   final String path;
+
+  /// Server field names shown in this row (A2 error marking).
+  final Set<String> fields;
 }
 
 class _ReviewRow extends StatelessWidget {
-  const _ReviewRow({required this.row, required this.onEdit});
+  const _ReviewRow({required this.row, required this.onEdit, this.refused = false});
 
   final _Row row;
+
+  /// The server refused a part of this row: the label turns red with a mark.
+  final bool refused;
   final VoidCallback onEdit;
 
   @override
@@ -155,7 +176,23 @@ class _ReviewRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(row.label.toUpperCase(), style: GeoText.eyebrow.copyWith(fontSize: 10.5)),
+                  Row(
+                    children: [
+                      if (refused) ...[
+                        const Icon(Icons.error_outline, size: 14, color: GeoColors.coral),
+                        const SizedBox(width: 4),
+                      ],
+                      Flexible(
+                        child: Text(
+                          row.label.toUpperCase(),
+                          style: GeoText.eyebrow.copyWith(
+                            fontSize: 10.5,
+                            color: refused ? GeoColors.coral : null,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 3),
                   Text(row.value, style: GeoText.label.copyWith(fontSize: 15)),
                   if (row.note.isNotEmpty) ...[

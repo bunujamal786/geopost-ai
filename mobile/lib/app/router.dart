@@ -130,8 +130,9 @@ GoRouter createRouter({
   final photoCamera = camera ?? const ImagePickerCapture();
   final sessionPhotos = photos ?? SessionPhotos(); // in memory, this session only
   final adminRepository = admin ?? DemoAdminRepository();
-  final registrationRepository =
-      registration ?? DemoRegistrationRepository(houses: houseRepository);
+  final registrationRepository = registration ??
+      server?.registration ??
+      DemoRegistrationRepository(houses: houseRepository);
   final location = locationService ?? LocationCaptureService.device();
   // One shared Nominatim client so search and road lookups together stay
   // within 1 request per second.

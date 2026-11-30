@@ -5,6 +5,7 @@ import '../api/house_api.dart';
 import '../data/house_repository.dart';
 import '../data/server_auth_repository.dart';
 import '../data/server_house_repository.dart';
+import '../data/server_registration_repository.dart';
 import 'session.dart';
 
 /// Everything that talks to the server in server mode (`API_BASE_URL` set).
@@ -21,6 +22,7 @@ class ServerRepositories {
   ServerRepositories(this.session, {required Uri baseUri, http.Client? client})
     : api = ApiClient(baseUri: baseUri, client: client) {
     houses = ServerHouseRepository(api: HouseApi(api));
+    registration = ServerRegistrationRepository(api: HouseApi(api), houses: houses, session: session);
     auth = ServerAuthRepository(
       api: api,
       onSignedIn: session.setUserName,
@@ -34,6 +36,7 @@ class ServerRepositories {
   final ApiClient api;
   late final ServerAuthRepository auth;
   late final ServerHouseRepository houses;
+  late final ServerRegistrationRepository registration;
 
   Future<void> _afterSignIn(String role) async {
     if (role != ServerAuthRepository.residentRole) return;
@@ -57,6 +60,7 @@ class ServerRepositories {
   /// Log out (set as [AppSession.onSignOut]).
   Future<void> signOut() async {
     houses.clear();
+    registration.reset(); // the draft address and pin, too
     await auth.signOut();
   }
 }

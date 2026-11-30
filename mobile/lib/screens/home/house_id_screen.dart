@@ -49,11 +49,16 @@ class HouseIdScreen extends StatelessWidget {
       registration.reset(); // cancelled: nothing changes
       return;
     }
-    await registration.saveHouseEdit();
+    String message = editSaved;
+    try {
+      await registration.saveHouseEdit();
+    } on RegistrationException catch (e) {
+      message = e.message; // server mode (A2): nothing changed on the server
+    }
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text(editSaved)));
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _moreOptions(BuildContext context, String id) {

@@ -27,7 +27,7 @@ class ApiToken {
 /// - `http_<status>`: an error without a code.
 /// Never holds a URL, a body, a token, a password or a phone number.
 class ApiException implements Exception {
-  const ApiException(this.code, {this.status, this.retryAfter});
+  const ApiException(this.code, {this.status, this.retryAfter, this.fields = const []});
 
   final String code;
 
@@ -36,6 +36,10 @@ class ApiException implements Exception {
 
   /// Seconds to wait (429 `too_many_tries`), if the server said so.
   final int? retryAfter;
+
+  /// `invalid_request`: the names of the refused fields (B3 style
+  /// `"fields": ["pin_code"]`), short codes only. Never the values.
+  final List<String> fields;
 
   bool get isNetwork => code == 'network';
 
@@ -112,6 +116,7 @@ class ApiClient {
       code is String && _shortCode.hasMatch(code) ? code : 'http_$status',
       status: status,
       retryAfter: _retryAfter(decoded, response),
+      fields: _fields(decoded),
     );
     if (status == 401 && error.code == 'not_signed_in') token.clear();
     _log(error.code, status);
@@ -128,6 +133,15 @@ class ApiClient {
     } on FormatException {
       return null;
     }
+  }
+
+  static List<String> _fields(Map<String, dynamic>? body) {
+    final raw = body?['fields'];
+    if (raw is! List) return const [];
+    return List.unmodifiable([
+      for (final f in raw)
+        if (f is String && _shortCode.hasMatch(f)) f,
+    ]);
   }
 
   static int? _retryAfter(Map<String, dynamic>? body, http.Response response) {

@@ -164,6 +164,15 @@ class HouseApi {
     ];
   }
 
-  Future<ServerHouse> get(String id) async =>
-      ServerHouse.fromJson(await api.get('/houses/${Uri.encodeComponent(id)}'));
+  Future<ServerHouse> get(String id) async => ServerHouse.fromJson(await api.get(_path(id)));
+
+  /// `POST /houses` (201: the owner view).
+  Future<ServerHouse> register(Map<String, Object?> body) async =>
+      ServerHouse.fromJson(await api.post('/houses', body));
+
+  /// `PATCH /houses/{id}`: any change -> pending; House ID and QR stay.
+  Future<ServerHouse> edit(String id, Map<String, Object?> body) async =>
+      ServerHouse.fromJson(await api.send('PATCH', _path(id), body: body));
+
+  static String _path(String id, [String rest = '']) => '/houses/${Uri.encodeComponent(id)}$rest';
 }
