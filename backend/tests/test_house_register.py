@@ -326,7 +326,7 @@ def test_verify_house_refused_outside_dev(api, monkeypatch, capsys):
     monkeypatch.setenv("APP_ENV", "production")
     from app import config
     config.get_settings.cache_clear()
-    monkeypatch.setattr(manage, "get_engine", lambda: pytest.fail("touched the database"))
+    monkeypatch.setattr(manage, "transaction", lambda: pytest.fail("touched the database"))
     assert manage.main(["verify-house", "--code", "GP-AAA-AAA-AAA", "--status", "verified"]) == 1
     assert "Refused" in capsys.readouterr().err
     config.get_settings.cache_clear()

@@ -8,6 +8,11 @@ Run from backend/:
     python -m app.manage add-admin --phone +91XXXXXXXXXX --name "..."
     python -m app.manage verify-house --code GP-XXX-XXX-XXX --status verified|needs_retake|pending
     python -m app.manage clean-photos [--dry-run]
+    python -m app.manage add-parcel --house GP-XXX-XXX-XXX --partner-phone +91XXXXXXXXXX --recipient "..." [--date YYYY-MM-DD]
+    python -m app.manage reassign-parcel --parcel <id> --partner-phone +91XXXXXXXXXX [--date YYYY-MM-DD]
+    python -m app.manage list-parcels [--date YYYY-MM-DD]
+
+Parcel dates default to today in Asia/Kolkata (B4; the hub's stand-in until B5).
 
 Same safety checks as the seed: APP_ENV=dev and a database on this computer.
 Output shows the last 4 digits only. Every change writes an access_log row
@@ -20,6 +25,7 @@ import argparse
 import datetime as dt
 import re
 import sys
+import uuid
 
 from sqlalchemy import Connection, text
 from sqlalchemy.engine import make_url
@@ -27,7 +33,8 @@ from sqlalchemy.engine import make_url
 from app.auth import audit, users
 from app.auth.common import masked, utc_now, valid_phone
 from app.config import get_settings
-from app.db import get_engine
+from app.db import transaction
+from app.delivery.days import delivery_today
 from app.houses import photo_store
 
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
@@ -184,6 +191,115 @@ def clean_photos(conn: Connection, now: dt.datetime, dry_run: bool) -> str:
             f"Rows without a file: {len(missing)} ({verb}).")
 
 
+# --- parcels (B4): the hub's stand-in until the admin website (B5) -------------------
+
+def _approved_partner(conn: Connection, phone: str):
+    """The approved delivery partner with this number, with their partner row id."""
+    user = _partner(conn, phone)  # refuses a non-partner number
+    if user.status != "active" or user.partner_status != "approved":
+        raise ManageError(f"Refused: {masked(phone)} is blocked, parcels cannot be given to them.")
+    partner_id = conn.execute(
+        text("SELECT id FROM delivery_partners WHERE user_id = :u"), {"u": user.id}
+    ).scalar_one()
+    return user, partner_id
+
+
+def _date(value: str | None, now: dt.datetime) -> dt.date:
+    if value is None:
+        return delivery_today(now)
+    try:
+        return dt.date.fromisoformat(value)
+    except ValueError:
+        raise ManageError("Refused: --date looks like 2026-11-30.") from None
+
+
+def _house_id(conn: Connection, code: str) -> tuple[str, str]:
+    code = (code or "").strip().upper()
+    if not HOUSE_CODE_RE.fullmatch(code):
+        raise ManageError("Refused: a House ID looks like GP-XXX-XXX-XXX.")
+    house_id = conn.execute(text("SELECT id FROM houses WHERE house_code = :c"), {"c": code}).scalar_one_or_none()
+    if house_id is None:
+        raise ManageError("Refused: no house has that House ID.")
+    return house_id, code
+
+
+def add_parcel(conn: Connection, code: str, partner_phone: str, recipient: str,
+               date: str | None, now: dt.datetime) -> str:
+    house_id, code = _house_id(conn, code)
+    recipient = _clean_name(recipient)
+    user, partner_id = _approved_partner(conn, partner_phone)
+    day = _date(date, now)
+    parcel_id = conn.execute(
+        text(
+            "INSERT INTO parcels (house_id, assigned_partner_id, delivery_date, recipient_name) "
+            "VALUES (:h, :p, :d, :n) RETURNING id"
+        ),
+        {"h": house_id, "p": partner_id, "d": day, "n": recipient},
+    ).scalar_one()
+    audit.log(conn, "parcel_assigned", now, None, None,
+              {"partner_user_id": str(user.id), "delivery_date": day.isoformat()},
+              house_id=house_id, parcel_id=parcel_id)
+    return f"Parcel {parcel_id} for {code} assigned to {masked(partner_phone)} on {day.isoformat()}."
+
+
+def reassign_parcel(conn: Connection, parcel: str, partner_phone: str, date: str | None,
+                    now: dt.datetime) -> str:
+    """Give an open parcel, or one with a problem, to a partner (again): it is open
+    again, with no problem reason and no saved match. An earlier proof photo goes."""
+    try:
+        parcel_id = str(uuid.UUID(parcel))
+    except (ValueError, TypeError):
+        raise ManageError("Refused: no parcel has that id.") from None
+    row = conn.execute(
+        text("SELECT house_id, status::text AS status, access_ends_at FROM parcels WHERE id = :p FOR UPDATE"),
+        {"p": parcel_id},
+    ).one_or_none()
+    if row is None:
+        raise ManageError("Refused: no parcel has that id.")
+    is_open = row.status == "assigned" and row.access_ends_at is None
+    if not (is_open or row.status == "problem"):
+        raise ManageError(f"Refused: the parcel is {row.status} and closed; only an open parcel "
+                          "or one with a problem can be reassigned.")
+    user, partner_id = _approved_partner(conn, partner_phone)
+    day = _date(date, now)
+    conn.execute(
+        text(
+            "UPDATE parcels SET assigned_partner_id = :pt, delivery_date = :d, status = 'assigned', "
+            "access_ends_at = NULL, problem_reason = NULL, label_checked_at = NULL, "
+            "handed_to = NULL, completed_at = NULL WHERE id = :p"
+        ),
+        {"pt": partner_id, "d": day, "p": parcel_id},
+    )
+    proofs = conn.execute(
+        text("DELETE FROM parcel_photos WHERE parcel_id = :p RETURNING file_name"), {"p": parcel_id}
+    ).scalars().all()
+    photo_store.remove_after_commit(conn, proofs)
+    audit.log(conn, "parcel_reassigned", now, None, None,
+              {"partner_user_id": str(user.id), "delivery_date": day.isoformat(), "from_status": row.status},
+              house_id=row.house_id, parcel_id=parcel_id)
+    return f"Parcel {parcel_id} assigned to {masked(partner_phone)} on {day.isoformat()} (open again)."
+
+
+def list_parcels(conn: Connection, date: str | None, now: dt.datetime) -> str:
+    """One line per parcel of that day: no addresses, no points, last 4 digits only."""
+    day = _date(date, now)
+    rows = conn.execute(
+        text(
+            "SELECT p.id, h.house_code, p.recipient_name, right(u.phone_e164, 4) AS last4, "
+            "  p.status::text AS status, p.access_ends_at "
+            "FROM parcels p JOIN houses h ON h.id = p.house_id "
+            "JOIN delivery_partners d ON d.id = p.assigned_partner_id JOIN users u ON u.id = d.user_id "
+            "WHERE p.delivery_date = :d ORDER BY h.house_code, p.created_at"
+        ),
+        {"d": day},
+    ).all()
+    lines = [f"Parcels on {day.isoformat()}: {len(rows)}"]
+    for r in rows:
+        status = r.status if r.status != "assigned" or r.access_ends_at is None else "assigned (ended)"
+        lines.append(f"  {r.id}  {r.house_code}  {r.recipient_name}  partner ****{r.last4}  {status}")
+    return "\n".join(lines)
+
+
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m app.manage", description="GEOPOST server console")
     sub = p.add_subparsers(dest="command", required=True)
@@ -201,6 +317,17 @@ def _parser() -> argparse.ArgumentParser:
     vh.add_argument("--status", required=True, choices=HOUSE_STATUSES)
     cp = sub.add_parser("clean-photos", help="remove photo files without rows and rows without files")
     cp.add_argument("--dry-run", action="store_true", help="only count, change nothing")
+    ap = sub.add_parser("add-parcel", help="assign a new parcel to an approved partner")
+    ap.add_argument("--house", required=True)
+    ap.add_argument("--partner-phone", required=True)
+    ap.add_argument("--recipient", required=True)
+    ap.add_argument("--date", help="YYYY-MM-DD, default today in Asia/Kolkata")
+    rp = sub.add_parser("reassign-parcel", help="give an open or problem parcel to a partner again")
+    rp.add_argument("--parcel", required=True)
+    rp.add_argument("--partner-phone", required=True)
+    rp.add_argument("--date", help="YYYY-MM-DD, default today in Asia/Kolkata")
+    lp = sub.add_parser("list-parcels", help="list the parcels of a day")
+    lp.add_argument("--date", help="YYYY-MM-DD, default today in Asia/Kolkata")
     return p
 
 
@@ -216,6 +343,12 @@ def run(conn: Connection, argv: list[str], now: dt.datetime) -> str:
         return clean_photos(conn, now, args.dry_run)
     if args.command == "verify-house":
         return verify_house(conn, args.code, args.status, now)
+    if args.command == "add-parcel":
+        return add_parcel(conn, args.house, args.partner_phone, args.recipient, args.date, now)
+    if args.command == "reassign-parcel":
+        return reassign_parcel(conn, args.parcel, args.partner_phone, args.date, now)
+    if args.command == "list-parcels":
+        return list_parcels(conn, args.date, now)
     return add_admin(conn, args.phone, args.name, now)
 
 
@@ -224,7 +357,7 @@ def main(argv: list[str] | None = None) -> int:
     _parser().parse_args(argv)  # usage errors before any check or database work
     try:
         check_allowed()
-        with get_engine().begin() as conn:
+        with transaction() as conn:  # photo files go only after the commit
             print(run(conn, argv, utc_now()))
     except ManageError as exc:
         print(exc, file=sys.stderr)

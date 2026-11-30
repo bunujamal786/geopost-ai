@@ -2,6 +2,7 @@
 
 import logging
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from functools import lru_cache
 
 from sqlalchemy import Connection, Engine, create_engine
@@ -39,6 +40,14 @@ def get_db() -> Iterator[Connection]:
     Work registered with after_commit / after_rollback (photo files) runs
     once the transaction has really committed or rolled back.
     """
+    with transaction() as conn:
+        yield conn
+
+
+@contextmanager
+def transaction() -> Iterator[Connection]:
+    """One connection and transaction with after_commit / after_rollback hooks
+    (used by get_db and by the server console)."""
     hooks: dict[str, list[Callable[[], None]]] = {"commit": [], "rollback": []}
     try:
         with get_engine().begin() as conn:

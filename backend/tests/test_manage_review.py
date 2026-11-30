@@ -121,7 +121,7 @@ def test_manage_refuses_invalid_numbers(api, bad):
 def test_manage_refuses_outside_dev(api, monkeypatch, capsys):
     monkeypatch.setenv("APP_ENV", "production")
     config.get_settings.cache_clear()
-    monkeypatch.setattr(manage, "get_engine", lambda: pytest.fail("touched the database"))
+    monkeypatch.setattr(manage, "transaction", lambda: pytest.fail("touched the database"))
     assert manage.main(["add-admin", "--phone", phone(1), "--name", "Demo"]) == 1
     assert "Refused" in capsys.readouterr().err
 
