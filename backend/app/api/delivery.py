@@ -12,14 +12,15 @@ import logging
 import math
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, Response
-from sqlalchemy import text
+from fastapi import APIRouter, Body, Request, Response
+from sqlalchemy import Connection, text
+from starlette.concurrency import run_in_threadpool
 
 from app.api.houses import PHOTO_HEADERS, PHOTO_KINDS
 from app.auth import audit
-from app.auth.common import error
+from app.auth.common import Utf8JSONResponse, error
 from app.delivery.days import delivery_today
-from app.delivery.deps import Db, Now, OpenParcel, Partner
+from app.delivery.deps import Db, Now, OpenParcel, ParcelCtx, Partner
 from app.houses import photo_store
 from app.houses.rules import ABSENT, Check, Invalid, point_wkt
 
@@ -165,3 +166,66 @@ def get_house_photo(kind: str, ctx: OpenParcel, conn: Db, now: Now):
     audit.log(conn, "photo_viewed", now, ctx.user.id, "delivery_partner", {"kind": kind},
               house_id=ctx.parcel.house_id, parcel_id=ctx.parcel.id)
     return Response(content=data, media_type=row.content_type, headers=PHOTO_HEADERS)
+
+
+# --- navigation, call request, saved match (item 7) -----------------------------------
+
+def _house_flags(conn: Connection, ctx: ParcelCtx):
+    return conn.execute(
+        text("SELECT delivery_consent, calls_allowed FROM houses WHERE id = :h"), {"h": ctx.parcel.house_id}
+    ).one()
+
+
+@router.post("/parcels/{parcel_id}/navigation", status_code=204)
+def start_navigation(ctx: OpenParcel, conn: Db, now: Now):
+    """The maps hand-off ("Start navigation"): only with the resident's delivery consent."""
+    if not _house_flags(conn, ctx).delivery_consent:
+        return error(403, "no_consent")
+    audit.log(conn, "navigation_started", now, ctx.user.id, "delivery_partner",
+              house_id=ctx.parcel.house_id, parcel_id=ctx.parcel.id)
+    return Response(status_code=204)
+
+
+CALL_LIMIT, CALL_WINDOW = 3, dt.timedelta(minutes=10)
+NOT_CONNECTED = {"connected": False, "reason": "calls_not_set_up"}
+
+
+@router.post("/parcels/{parcel_id}/call")
+def request_call(ctx: OpenParcel, conn: Db, now: Now):
+    """A masked call request. There is no calling provider yet: logged, not connected.
+    At most 3 requests per parcel in 10 minutes (counted from access_log)."""
+    if not _house_flags(conn, ctx).calls_allowed:
+        return error(403, "calls_not_allowed")
+    conn.execute(text("SELECT 1 FROM parcels WHERE id = :p FOR UPDATE"), {"p": ctx.parcel.id})  # one at a time
+    recent = conn.execute(
+        text("SELECT at FROM access_log WHERE parcel_id = :p AND action = 'call_requested' AND at > :since "
+             "ORDER BY at"), {"p": ctx.parcel.id, "since": now - CALL_WINDOW},
+    ).scalars().all()
+    if len(recent) >= CALL_LIMIT:
+        wait = recent[-CALL_LIMIT] + CALL_WINDOW - now
+        return error(429, "too_many_tries", retry_after=max(1, math.ceil(wait.total_seconds())))
+    audit.log(conn, "call_requested", now, ctx.user.id, "delivery_partner",
+              house_id=ctx.parcel.house_id, parcel_id=ctx.parcel.id)
+    return Utf8JSONResponse(status_code=202, content=NOT_CONNECTED)
+
+
+EMPTY_BODIES = (b"", b"{}")
+MAX_EMPTY_BODY = 64  # read at most this much: a label's text is never held, parsed or stored
+
+
+@router.post("/parcels/{parcel_id}/label-checked", status_code=204)
+async def label_checked(request: Request, ctx: OpenParcel, conn: Db, now: Now):
+    """r6 "Save match": only the time is stored, once. The body must be empty;
+    anything sent (label text) is refused and neither logged nor stored."""
+    try:
+        raw = await photo_store.read_capped(request.stream(), MAX_EMPTY_BODY)
+    except photo_store.TooLarge:
+        raw = None
+    if raw is None or raw.strip() not in EMPTY_BODIES:
+        return error(422, "invalid_request")
+    await run_in_threadpool(
+        conn.execute,
+        text("UPDATE parcels SET label_checked_at = :now WHERE id = :p AND label_checked_at IS NULL"),
+        {"now": now, "p": ctx.parcel.id},
+    )
+    return Response(status_code=204)
