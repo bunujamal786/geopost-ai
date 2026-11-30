@@ -14,7 +14,7 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 ENV_FILE = BACKEND_DIR / ".env"
 
 # Backend build label, shown by /api/v1/health. The app's label is separate.
-BUILD_LABEL = "full-structure · 2026-11-27 · B2"
+BUILD_LABEL = "full-structure · 2026-11-29 · B3"
 
 
 class Settings(BaseSettings):

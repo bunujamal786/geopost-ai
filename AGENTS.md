@@ -1,6 +1,6 @@
 # GEOPOST AI — Project Memory
 
-Last checked: 2026-11-25
+Last checked: 2026-11-29
 
 ## Purpose and confirmed product decisions
 
@@ -279,6 +279,22 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - **NOT TESTED:** real SMS (none chosen); the app talking to the server (the app is unchanged); phone access, HTTPS, the Pi; load or concurrency (two requests at the same moment); the reviewer flow on a real store review; Argon2 timing on the Pi.
 - **Next:** B3 (the resident's own house data API, photo storage; make household `phone_last4` match the +999 seed numbers). Must not start until the owner approves.
 
+## Backend B3 — the resident's own house data on the server (2026-11-29, branch `full-structure`, local commits, not pushed)
+
+- **Task:** `docs/tasks/B3_RESIDENT_HOUSE_DATA.md` (owner approved 2026-11-29: "backend. now"). No change to the Flutter app (app label stays r9); delivery partners get nothing new (B4); still 127.0.0.1 only; no new packages, no new `.env` line. How to use: `backend/README.md` "House data (B3)".
+- **Commits:** item 1 `e219e2d` (task file, owner's r9 S23 results, `.gitignore backend/storage/`), item 2 `698c46b` (migration 0004 + seed fix), item 3 `fbdc09d` (access rule + read API), item 4 `23184a5` (register, edit, verify-house), item 5 `6d9b84d` (landmarks, choices), item 6 `1093b17` (household members), item 7 `205b559` (photos), item 8 `00d4c01` (delete house, account deletion, clean-photos), item 9 (label, docs: this commit).
+- **Migration 0004:** houses get the inside and entrance GPS readings (point + accuracy 0-1000 m + time, each all-or-nothing), `entrance_source` (`resident_confirmed` default / `gps_reading`), CHECKs for the app's text rules (name 60, road 80, area 80, PIN first digit 1-9, note 200, max 6 landmarks of 40, member name 1-60); `photo_kind` + `house_photos` (UUID file names, JPEG/PNG, 1..5 MB, sha256, UNIQUE (house_id, kind), cascade). Main `geopost` DB is at 0004. Seed: linked household rows hold the last 4 digits of their user's +999 number; unlinked rows match no seed user; every seeded house has an owner row.
+- **Access** (`app/houses/access.py`, the one place): owner / `id_and_entrance` (an old `full` row counts as this) / `id_only` / None. Only linked rows (`user_id` set) give access. Order in `app/houses/deps.py`, before any body is read: signed in (401) -> resident (403 `wrong_role`) -> can see the house (else 404 `not_found`, never 403) -> owner for changes (403 `owner_only`).
+- **API** (`app/api/houses.py`, `/api/v1/houses`): `GET` list (no points) and detail (fields by access; entrance 5 decimals; GPS reading points never returned); `POST` register (pending, House ID from `secrets` without 0/O/1/I retried on a clash, QR token, owner row, 6th house 409); `PATCH` details/entrance (any change -> pending, House ID and QR never change, a pin without a source is `resident_confirmed`); `PUT .../landmarks`, `PUT .../choices` (`*_changed_at` only on a real change); members `GET/POST/PATCH/DELETE` (only last 4 digits stored, `full` -> `invalid_access`, owner row fixed -> `owner_row`, max 10); photos `PUT/GET/DELETE .../photos/{gate|house}`; `DELETE /houses/{id}` with the password. 422 answers name fields, never values.
+- **Photos:** raw body (no multipart), Content-Length over 5 MB -> 413 at once, streamed bodies read only up to the cap; magic bytes must match the type; `app/houses/photo_clean.py` (standard library) drops JPEG APP1-APP15, COM and trailers, keeps only PNG IHDR/PLTE/IDAT/IEND/tRNS/gAMA/cHRM/sRGB (CRCs checked); anything else 415. Files in `PHOTO_DIR` (default `backend/storage/photos`, git-ignored), UUID names, temp file + fsync + rename; `get_db` now runs after-commit / after-rollback hooks so a replaced or deleted file goes only after the commit and a failed upload leaves no file. `DELETE /me` removes the photo files of the deleted houses after the commit.
+- **Console:** `python -m app.manage verify-house --code ... --status verified|needs_retake|pending`, `python -m app.manage clean-photos [--dry-run]` (files without a row older than 10 minutes, old temp files, rows without a file; counts only).
+- **access_log (B3):** house_registered, house_details_changed (field names), entrance_moved, house_verification_changed (actor NULL), landmarks_changed (count), delivery_consent_changed / calls_allowed_changed (value), member_added / member_changed / member_removed (member id, field names), photo_added / photo_removed (kind), house_deleted (no link), photos_cleaned (counts). Never points, phone digits, names or free text.
+- **Decisions made in B3 (owner may change):** extra codes `unknown_field` (in `fields`), `choices` (empty choices body), `owner_row` also for the owner's number; `entrance_source` and readings are accepted only together with a new `entrance` in PATCH; a reading sent as `null` clears it; landmarks and choices do not reset verification; members of `id_only` see member names and relationships only; `photos_cleaned` log row; clean-photos skips files younger than 10 minutes.
+- **Results:** `backend/tool/check.sh` PASS, **661 tests** (242 before B3), 1 warning (Starlette suggests `httpx2`; not approved, not installed). `mobile/tool/check.sh` PASS, 511 tests, only the 2 pre-existing infos. Health: `{"status":"ok","database":"ok","postgis_version":"3.7.0","build":"full-structure · 2026-11-29 · B3"}`. Dev walkthrough on the main DB (fake +999 numbers, points near 0°, 0°): sign-up, register (201), read as owner, read and edit as another resident (404), add member (only `0095` stored), gate photo with fake GPS EXIF uploaded and read back clean (sips reads it, 6x4), verify-house, clean-photos dry run, delete with a wrong password (400) and the right one (204, no file and no row left); the README's B3 curl block run as written; server logs held no coordinates, phone numbers or passwords.
+- **NOT TESTED:** the app talking to these endpoints (the app is unchanged); real phone photos (big camera JPEGs, progressive JPEGs, 16-bit PNGs) through the cleaner (only hand-built test images and one sips JPEG); photo storage on the Pi and backups; two requests at the same moment (e.g. two uploads of the same kind, the 5-house limit under a race); HTTPS and phone access; linking invited members to accounts (not in B3).
+- **Owner to check:** the server drops ALL JPEG APP1 data, including the small orientation-only EXIF the app keeps (r5). A photo taken sideways may then show rotated on other screens; if so, either allow an orientation-only APP1 on the server or have the app rotate the pixels before upload.
+- **Next:** B4 delivery data (assigned parcels only, access ends on complete, every view logged, partners see gate/house photos of assigned houses). Must not start until the owner approves.
+
 ## Round r9 — offline messages after the first S23 test (2026-11-27, branch `full-structure`, local commits, not pushed)
 
 - **Task:** `docs/tasks/R9_OFFLINE_MESSAGES.md`. Owner's S23 test of r8: 58 of 68 checks PASS; two bugs, both "no feedback offline". Frontend only, no new packages, backend untouched.
@@ -295,14 +311,14 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 | 2 | Separate Google Maps screen and overlays | Completed and reviewed as the original design; live Google rendering remains unverified; active picker later migrated to OSM |
 | 3 | Integrate map picker into citizen registration | Originally integrated with Google Maps; registration now opens the OSM picker after the no-key migration |
 | 4 | GPS accuracy, inside/outside-house capture, and entrance verification | Client implementation and automated tests complete; real-device field validation pending |
-| 5 | PostgreSQL/PostGIS schema and Digital House ID | B1 built 2026-11-27 (local Docker DB, tables, migration, fake seed, health API); B2 built 2026-11-27 (login, roles, approved partners, rate limits, account deletion); B3–B5 pending |
+| 5 | PostgreSQL/PostGIS schema and Digital House ID | B1 built 2026-11-27 (local Docker DB, tables, migration, fake seed, health API); B2 built 2026-11-27 (login, roles, approved partners, rate limits, account deletion); B3 built 2026-11-29 (resident house data, household, photos); B4–B5 pending |
 | 6 | Secure backend, authentication, authorization, and privacy | Pending |
 | 7 | Delivery-personnel app and authorized navigation | UI built with demo data (Part D): matcher, consent-gated maps hand-off, access log; camera/OCR placeholders; backend pending; NOT TESTED on a phone |
 | 8 | Admin dashboard and management | Demo screens in the app under `/admin` (Part E); separate web build, reviewer sign-in and API pending |
 | 9 | Real-world testing and pilot-area validation | Pending |
 | 10 | Pilot deployment and production readiness | Pending |
 
-Stages 1–3 are complete. Stage 4's client implementation and automated tests are complete, but physical GPS behavior has not been field-validated. Stage 5 started with owner approval (backend plan approved 2026-11-23): B1 and B2 are built; each later round (B3 onward) waits for the owner's approval.
+Stages 1–3 are complete. Stage 4's client implementation and automated tests are complete, but physical GPS behavior has not been field-validated. Stage 5 started with owner approval (backend plan approved 2026-11-23): B1, B2 and B3 are built; each later round (B4 onward) waits for the owner's approval.
 
 ## Progress
 
@@ -316,7 +332,7 @@ Stages 1–3 are complete. Stage 4's client implementation and automated tests a
 
 ### Current status
 
-- **Latest state:** see the "Backend B1" section above (and later sections) and `docs/HANDOFF.md` ("State"). The app is at round r9 (511 tests).
+- **Latest state:** see the "Backend B1" section above (and later sections, latest backend: "Backend B3") and `docs/HANDOFF.md` ("State"). The app is at round r9 (511 tests); the backend is at B3 (661 tests).
 - **S23 test 27 Nov 2026 (owner, build r8):** 58 of 68 checks PASS; two offline bugs (no suggestions hint, no map tiles message), fixed in round r9 (`docs/tasks/R9_OFFLINE_MESSAGES.md`, see the r9 section above), tested on the S23 2026-11-29: all 4 r9 checks PASS; see HANDOFF "S23 test results 27 Nov 2026" and "S23 checks for r9".
 - Stages 1–3 and the Stage 4 client implementation/tests are complete. The active OSM picker now opens and its tap/drag/confirm flow was verified on `emulator-5554`; physical indoor/outdoor GPS field validation remains pending.
 - Latest `flutter test` passed all 20 tests. `flutter build apk --debug` succeeded and `flutter run -d emulator-5554 --no-pub` installed and launched the app. `flutter analyze` reports only two pre-existing informational findings (`unnecessary_underscores` in `main.dart` and `main_backup.dart`), with no errors or warnings.

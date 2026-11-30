@@ -1,4 +1,4 @@
-# GEOPOST AI backend (B1 + B2: local server on the Mac, with login)
+# GEOPOST AI backend (B1 + B2 + B3: local server on the Mac, with login and house data)
 
 A FastAPI app and a PostgreSQL 17 + PostGIS database in Docker. Everything
 runs on this computer only (127.0.0.1). The Flutter app does not use it yet.
@@ -60,7 +60,7 @@ cd backend
 ```
 Open http://127.0.0.1:8000/api/v1/health. You should see:
 ```json
-{"status":"ok","database":"ok","postgis_version":"3.7.0","build":"full-structure · 2026-11-27 · B2"}
+{"status":"ok","database":"ok","postgis_version":"3.7.0","build":"full-structure · 2026-11-29 · B3"}
 ```
 If the database is stopped it answers `"database":"error"` (HTTP 503).
 Stop the server with Ctrl+C.
@@ -130,6 +130,88 @@ refuses to start if a value is missing, the code is not 6 digits, or the number
 belongs to a delivery partner or admin. Switch it off after the review
 (`REVIEW_LOGIN_ENABLED=false`).
 
+## House data (B3)
+A signed-in resident can register a house, read and edit it, manage the
+household, set the two choices (delivery-partner access, calls) and store a
+gate photo and a house photo. One resident can NEVER see another resident's
+house: it always answers `{"error":"not_found"}` (HTTP 404), as if it did not
+exist. Delivery partners and admins get `{"error":"wrong_role"}` here (their
+house access comes with B4 / B5). The app is not switched to the server yet.
+
+Who sees what:
+
+| | Owner | Member `id_and_entrance` | Member `id_only` |
+|---|---|---|---|
+| House ID, name, address | yes | yes | yes |
+| Entrance pin, note, landmarks, photos | yes | yes | no |
+| Choices, QR token, entrance source | yes | no | no |
+| Change anything | yes | no (`owner_only`) | no (`owner_only`) |
+
+A member sees a house only when their household row is linked to their
+account (linking an invited number to an account comes later). GPS readings
+are stored but never returned (they are for the pilot team's checks).
+
+Use fake values only: numbers like `+99900000099` and points in the sea near
+0°, 0° (never a real house). Log in first (section "Log in (B2)") and keep the token:
+```sh
+B=http://127.0.0.1:8000/api/v1
+J='Content-Type: application/json'
+T=PASTE-TOKEN
+A="Authorization: Bearer $T"
+
+# 1. Register a house (answer 201: the owner view with id, house_code, qr_token).
+#    inside_reading / entrance_reading are optional GPS readings (all four
+#    values or none); entrance is the pin the resident placed.
+curl -s -H "$J" -H "$A" -d '{"house_name":"Demo Villa","road":"Demo Road","area":"Demo Area",
+  "pin_code":"676121","entrance":{"lat":-0.00321,"lon":0.00654},
+  "inside_reading":{"lat":-0.00325,"lon":0.00650,"accuracy_m":9,"captured_at":"2026-11-29T18:00:00Z"},
+  "entrance_note":"Fake note.","landmarks":["Blue gate"],
+  "delivery_consent":true,"calls_allowed":false}' $B/houses
+H=PASTE-HOUSE-ID
+
+# 2. Read it (and the list of my houses: no points in the list).
+curl -s -H "$A" $B/houses/$H
+curl -s -H "$A" $B/houses
+
+# 3. Edit details or move the pin (any change -> "pending"; House ID and QR stay).
+curl -s -X PATCH -H "$J" -H "$A" -d '{"entrance_note":"Green gate."}' $B/houses/$H
+
+# 4. Landmarks (replaces the list) and the two choices.
+curl -s -X PUT -H "$J" -H "$A" -d '{"landmarks":["Blue gate","Tea shop"]}' $B/houses/$H/landmarks
+curl -s -X PUT -H "$J" -H "$A" -d '{"calls_allowed":true}' $B/houses/$H/choices
+
+# 5. Add a household member. The mobile is optional; only its last 4 digits are kept.
+curl -s -H "$J" -H "$A" -d '{"name":"Demo Spouse","relationship":"spouse",
+  "access":"id_and_entrance","mobile":"+99900000095"}' $B/houses/$H/members
+curl -s -H "$A" $B/houses/$H/members
+
+# 6. Upload a gate photo (the raw file, JPEG or PNG, at most 5 MB). The server
+#    removes EXIF / GPS / text data again. Read it back with GET.
+curl -s -X PUT -H "$A" -H "Content-Type: image/jpeg" --data-binary @gate.jpg $B/houses/$H/photos/gate
+curl -s -H "$A" -o gate_back.jpg $B/houses/$H/photos/gate
+
+# 7. Delete the house (needs your password; members, photos and parcels go too).
+curl -s -X DELETE -H "$J" -H "$A" -d '{"password":"rose2cottage"}' $B/houses/$H
+```
+Other calls: `PATCH` / `DELETE /houses/{id}/members/{member_id}`,
+`DELETE /houses/{id}/photos/gate` (or `house`). Errors are short codes, for
+example `{"error":"invalid_request","fields":["pin_code"]}` (the value you
+sent is never repeated), `too_many_houses` (max 5), `too_many_members` (max 10
+with the owner), `invalid_access` (`full` cannot be given), `owner_row`,
+`unsupported_photo` (HTTP 415), `photo_too_large` (HTTP 413).
+
+### Verification and photo clean-up (server console)
+Until the admin website (B5), the pilot team sets a house's status here:
+```sh
+cd backend
+.venv/bin/python -m app.manage verify-house --code GP-XXX-XXX-XXX --status verified   # or needs_retake, pending
+.venv/bin/python -m app.manage clean-photos --dry-run   # only counts
+.venv/bin/python -m app.manage clean-photos             # removes photo files without a row, and rows without a file
+```
+Photos are stored in `backend/storage/photos/` (git-ignored, never committed),
+named by random IDs only. Another folder can be set with `PHOTO_DIR` (not
+needed). `backend/storage/` is not backed up yet: that comes with the Pi move.
+
 ## 7. Checks (before every commit)
 ```sh
 backend/tool/check.sh     # ruff + pytest; needs the database running
@@ -146,7 +228,8 @@ The container restarts by itself when Docker Desktop starts, until you stop it.
 
 ## Where the data lives
 In the Docker volume `geopost_pgdata` (inside Docker Desktop), not in this
-folder and not in Git. `docker volume ls` shows it.
+folder and not in Git. `docker volume ls` shows it. Resident photos (B3) are
+files in `backend/storage/photos/` (git-ignored).
 
 ## Wipe the dev database (start from empty)
 This deletes ALL data in both databases (`geopost` and `geopost_test`):
@@ -154,11 +237,15 @@ This deletes ALL data in both databases (`geopost` and `geopost_test`):
 docker compose -f backend/compose.yaml down -v   # -v removes the geopost_pgdata volume
 docker compose -f backend/compose.yaml up -d --build
 cd backend && .venv/bin/alembic upgrade head && .venv/bin/python -m app.seed
+.venv/bin/python -m app.manage clean-photos   # the old photo files have no rows any more
 ```
 
 ## Rules
-- No coordinates or full phone numbers in API responses or logs (last 4
-  digits only). `access_log` is append-only and rejects coordinate/phone keys.
+- No coordinates or full phone numbers in logs, URLs or error text, and no full
+  phone numbers in answers (last 4 digits only). The entrance pin is returned
+  only in JSON to the owner and `id_and_entrance` members. `access_log` is
+  append-only and rejects coordinate/phone keys.
+- Photos: metadata removed on the server too; files named by random IDs only.
 - `/api/v1/health` never shows URLs, hosts, user names or passwords.
 - Only the approved Python packages (see `docs/tasks/B1_BACKEND_FOUNDATION.md`).
 - The old `backend/main.py`, `backend/requirements.txt` and `backend/venv/`
