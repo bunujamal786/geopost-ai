@@ -77,11 +77,30 @@ class _OtpScreenState extends State<OtpScreen> {
     });
   }
 
-  void _resend() {
+  Future<void> _resend() async {
+    if (widget.auth.isDemo) {
+      _snack('Demo: no code was sent.');
+      setState(_startCountdown);
+      return;
+    }
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.auth.resendOtp(); // server mode (A1)
+      if (!mounted) return;
+      _snack(AuthCopy.codeResent);
+      setState(_startCountdown);
+    } on AuthException catch (error) {
+      if (mounted) _snack(error.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _snack(String text) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('Demo: no code was sent.')));
-    setState(_startCountdown);
+      ..showSnackBar(SnackBar(content: Text(text)));
   }
 
   void _back() {

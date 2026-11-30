@@ -1,8 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart' as geolocator;
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
 
+import '../api/api_client.dart';
+import '../api/api_config.dart';
 import '../data/auth_repository.dart';
+import '../data/server_auth_repository.dart';
 import '../data/admin_repository.dart';
 import '../data/delivery_repository.dart';
 import '../screens/admin/admin_screens.dart';
@@ -58,7 +62,23 @@ bool _isTabRoute(String path) {
       under(AppRoutes.settings);
 }
 
+/// Sign-in for this app instance (A1): the server's (B2) when [baseUri] is
+/// set (`--dart-define=API_BASE_URL=...`), the demo otherwise. In server mode
+/// the account's name from the server becomes the Profile name, and Log out
+/// also ends the session on the server. Every other repository stays demo
+/// until A2 / A3.
+AuthRepository authRepositoryFor(AppSession session, {Uri? baseUri, http.Client? client}) {
+  if (baseUri == null) return DemoAuthRepository();
+  final auth = ServerAuthRepository(
+    api: ApiClient(baseUri: baseUri, client: client),
+    onSignedIn: session.setUserName,
+  );
+  session.onSignOut = auth.signOut;
+  return auth;
+}
+
 /// Builds the app router. Create one per app instance (see GeoPostApp).
+/// [apiBaseUri] (tests) overrides `API_BASE_URL`; both null = demo sign-in.
 ///
 /// FLOW.md: before the house is registered there is no tab bar (HomeNew,
 /// `/start`); tab routes redirect there. After registering, `/start`
@@ -85,13 +105,15 @@ GoRouter createRouter({
   Future<void> Function()? openAppSettings,
   String googleMapsKey = GoogleMapsConfig.apiKey,
   MapProvider? mapProvider,
+  Uri? apiBaseUri,
 }) {
   // App-wide map provider, decided once for this session (Google when a key
   // is configured, OSM otherwise; OSM for the rest of the session if Google
   // rejects the key).
   final maps = mapProvider ?? MapProvider(googleKey: googleMapsKey);
   final appSession = session ?? AppSession();
-  final authRepository = auth ?? DemoAuthRepository();
+  final authRepository =
+      auth ?? authRepositoryFor(appSession, baseUri: apiBaseUri ?? ApiConfig.baseUri);
   final houseRepository = house ?? DemoHouseRepository();
   // A session that is already registered shows the design's demo household;
   // a house registered in this session starts with "Only you so far".

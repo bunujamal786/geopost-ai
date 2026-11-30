@@ -1,5 +1,7 @@
 import 'dart:ui' show Locale, PlatformDispatcher;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import 'session_store.dart';
@@ -125,7 +127,12 @@ class AppSession extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Server mode (A1): also ends the session on the server. Set by the router.
+  Future<void> Function()? onSignOut;
+
   void signOut() {
+    final serverSignOut = onSignOut;
+    if (serverSignOut != null) unawaited(serverSignOut());
     _consentGiven = false;
     _callsAllowed = false;
     _registered = false;

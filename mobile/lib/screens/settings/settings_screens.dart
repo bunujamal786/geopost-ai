@@ -173,6 +173,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 16),
               const BuildLabel(),
+              const ServerModeNote(),
               const SizedBox(height: 8),
             ],
           ),

@@ -135,7 +135,11 @@ class _LoginScreenState extends State<LoginScreen> {
     final passwordOk = _passwordField.validate();
     if (!mobileOk || !passwordOk) return;
     _run(() async {
-      await widget.auth.signInWithPassword(mobile: _mobile.text, password: _password.text);
+      await widget.auth.signInWithPassword(
+        mobile: _mobile.text,
+        password: _password.text,
+        partner: widget.partner,
+      );
       _password.clear(); // nothing kept on screen either
       if (mounted) goAfterSignIn(context, widget.session, partner: widget.partner);
     });
@@ -145,7 +149,7 @@ class _LoginScreenState extends State<LoginScreen> {
     // Only the mobile number is needed to send a code.
     if (!_mobileField.validate()) return;
     _run(() async {
-      await widget.auth.requestOtp(_mobile.text);
+      await widget.auth.requestOtp(_mobile.text, partner: widget.partner);
       if (mounted) context.push(AppRoutes.otpFor(AuthPurpose.login, partner: widget.partner));
     });
   }
@@ -405,7 +409,7 @@ class _SendCodeScreenState extends State<SendCodeScreen> {
     if (_busy || !_field.validate()) return;
     setState(() => _busy = true);
     try {
-      await widget.auth.requestOtp(_mobile.text);
+      await widget.auth.requestOtp(_mobile.text, purpose: widget.purpose, partner: widget.partner);
       if (mounted) context.push(AppRoutes.otpFor(widget.purpose, partner: widget.partner));
     } on AuthException catch (e) {
       if (mounted) {
