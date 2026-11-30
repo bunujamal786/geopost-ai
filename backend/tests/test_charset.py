@@ -5,10 +5,10 @@ from tests.authdata import make_user, phone
 UTF8_JSON = "application/json; charset=utf-8"
 
 
-def test_health_says_utf8_and_label_is_b3(api):
+def test_health_says_utf8_and_label_is_b4(api):
     r = api.get("/health")
     assert r.headers["content-type"] == UTF8_JSON
-    assert r.json()["build"] == "full-structure · 2026-11-29 · B3"
+    assert r.json()["build"] == "full-structure · 2026-11-30 · B4"
     assert "·".encode() in r.content  # real UTF-8 bytes
 
 

@@ -1,4 +1,4 @@
-# GEOPOST AI backend (B1 + B2 + B3: local server on the Mac, with login and house data)
+# GEOPOST AI backend (B1-B4: local server on the Mac, with login, house data and delivery data)
 
 A FastAPI app and a PostgreSQL 17 + PostGIS database in Docker. Everything
 runs on this computer only (127.0.0.1). The Flutter app does not use it yet.
@@ -60,7 +60,7 @@ cd backend
 ```
 Open http://127.0.0.1:8000/api/v1/health. You should see:
 ```json
-{"status":"ok","database":"ok","postgis_version":"3.7.0","build":"full-structure · 2026-11-29 · B3"}
+{"status":"ok","database":"ok","postgis_version":"3.7.0","build":"full-structure · 2026-11-30 · B4"}
 ```
 If the database is stopped it answers `"database":"error"` (HTTP 503).
 Stop the server with Ctrl+C.
@@ -212,6 +212,84 @@ Photos are stored in `backend/storage/photos/` (git-ignored, never committed),
 named by random IDs only. Another folder can be set with `PHOTO_DIR` (not
 needed). `backend/storage/` is not backed up yet: that comes with the Pi move.
 
+## Delivery data (B4)
+An approved delivery partner sees ONLY the parcels assigned to them for today
+(the date in India, Asia/Kolkata). For an open parcel they can open the
+delivery house (entrance, note, landmarks, gate and house photos), start
+navigation (only if the resident gave delivery consent), ask for a call (only
+if the resident allows calls; there is no calling provider yet, so it answers
+`{"connected":false,"reason":"calls_not_set_up"}`), upload the proof photo and
+complete the parcel, or report a problem. Completing or reporting a problem
+ENDS the partner's access: after that every call for that parcel answers
+`{"error":"access_ended"}` (HTTP 410). A parcel that is not theirs today
+answers `{"error":"not_found"}` (HTTP 404). Every look at an entrance or a
+photo is written to `access_log`, and the house owner can read it.
+
+Until the admin website (B5), the hub gives out parcels here (date = today in
+India unless `--date` is given; numbers show as the last 4 digits only):
+```sh
+cd backend
+.venv/bin/python -m app.manage add-parcel --house GP-7K4-92M-Q31 --partner-phone +99900000011 --recipient "Demo Person"
+.venv/bin/python -m app.manage list-parcels                 # or --date 2026-11-30
+.venv/bin/python -m app.manage reassign-parcel --parcel PASTE-PARCEL-ID --partner-phone +99900000012
+```
+`reassign-parcel` works only for an open parcel or one with a problem; it opens
+it again (and removes an old proof photo).
+
+The seed partners (`+99900000011`, `+99900000012`) have no password: log in with
+a code. The code appears in the SERVER window (`DEV OTP for ****0011 (login)`):
+```sh
+B=http://127.0.0.1:8000/api/v1
+J='Content-Type: application/json'
+curl -s -H "$J" -d '{"phone":"+99900000011","purpose":"login"}' $B/auth/otp/request
+curl -s -H "$J" -d '{"phone":"+99900000011","purpose":"login","code":"PASTE-CODE"}' $B/auth/otp/verify
+P="Authorization: Bearer PASTE-TOKEN"
+
+# 1. Today's list. "from" is my position (fake, near 0°, 0°); it is sent in the
+#    body (never in a URL), used for the distance only and never stored. The
+#    answer has no coordinates: open parcels come first, nearest first, with
+#    distance_m rounded to 50 m; done ones follow.
+curl -s -H "$J" -H "$P" -d '{"from":{"lat":-0.0025,"lon":0.0035}}' $B/delivery/today
+X=PASTE-PARCEL-ID
+
+# 2. Open the delivery house (logged as entrance_viewed) and its photos.
+curl -s -H "$P" $B/delivery/parcels/$X
+curl -s -H "$P" -o gate_seen.jpg $B/delivery/parcels/$X/photos/gate
+
+# 3. Start navigation (204, or {"error":"no_consent"}), ask for a call (202),
+#    mark the label as checked (only the time is kept; send NO text).
+curl -s -X POST -H "$P" $B/delivery/parcels/$X/navigation
+curl -s -X POST -H "$P" $B/delivery/parcels/$X/call
+curl -s -X POST -H "$P" $B/delivery/parcels/$X/label-checked
+
+# 4. Proof photo (raw JPEG or PNG, max 5 MB; metadata removed on the server,
+#    a JPEG keeps only its "which way up" value), then complete.
+#    Without a proof photo: {"error":"proof_photo_needed"} (HTTP 409).
+curl -s -X PUT -H "$P" -H "Content-Type: image/jpeg" --data-binary @proof.jpg $B/delivery/parcels/$X/proof
+curl -s -H "$J" -H "$P" -d '{"handed_to":"family_member"}' $B/delivery/parcels/$X/complete
+#    handed_to: resident, family_member, neighbour or left_at_gate.
+#    Or report a problem instead (no free text):
+#    -d '{"reason":"gate_locked"}' .../problem   (wrong_pin, nobody_answered,
+#    gate_locked, address_mismatch, other)
+
+# 5. Now access has ended:
+curl -s -H "$P" $B/delivery/parcels/$X          # {"error":"access_ended"}
+curl -s -H "$P" "$B/delivery/history?days=7"    # names and times only
+```
+The resident (house owner) sees who used their house data, newest first, and
+the proof photo of a delivery (kept 30 days). Log in as the resident (for the
+seed: `+99900000021` owns Rose Cottage; log in with a code as above):
+```sh
+R="Authorization: Bearer PASTE-RESIDENT-TOKEN"
+curl -s -H "$R" "$B/houses/PASTE-HOUSE-ID/activity?days=30"
+#  [{"kind":"entrance_viewed","at":"...","who":"Demo · Mongam Demo Hub","details":{},"parcel_id":"..."}, ...]
+curl -s -H "$R" -o proof_seen.jpg $B/houses/PASTE-HOUSE-ID/parcels/PASTE-PARCEL-ID/proof
+```
+"who" is the partner's first name and hub (never a phone number), "You" for the
+owner's own changes, and "Pilot team" for the server console. Members get
+`owner_only`. `clean-photos` (see House data) also removes proof photos 30 days
+after the delivery.
+
 ## 7. Checks (before every commit)
 ```sh
 backend/tool/check.sh     # ruff + pytest; needs the database running
@@ -229,7 +307,7 @@ The container restarts by itself when Docker Desktop starts, until you stop it.
 ## Where the data lives
 In the Docker volume `geopost_pgdata` (inside Docker Desktop), not in this
 folder and not in Git. `docker volume ls` shows it. Resident photos (B3) are
-files in `backend/storage/photos/` (git-ignored).
+files in `backend/storage/photos/` (git-ignored), and so are delivery proof photos (B4).
 
 ## Wipe the dev database (start from empty)
 This deletes ALL data in both databases (`geopost` and `geopost_test`):
@@ -245,7 +323,11 @@ cd backend && .venv/bin/alembic upgrade head && .venv/bin/python -m app.seed
   phone numbers in answers (last 4 digits only). The entrance pin is returned
   only in JSON to the owner and `id_and_entrance` members. `access_log` is
   append-only and rejects coordinate/phone keys.
-- Photos: metadata removed on the server too; files named by random IDs only.
+- Photos: metadata removed on the server too (a JPEG keeps only its Orientation
+  value); files named by random IDs only.
+- Delivery partners: only today's assigned parcels; access ends on complete or
+  problem; every entrance or photo view is in `access_log`; the partner's
+  position is never stored.
 - `/api/v1/health` never shows URLs, hosts, user names or passwords.
 - Only the approved Python packages (see `docs/tasks/B1_BACKEND_FOUNDATION.md`).
 - The old `backend/main.py`, `backend/requirements.txt` and `backend/venv/`

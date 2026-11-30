@@ -62,7 +62,7 @@ def create_app() -> FastAPI:
     get_settings()  # fail at start-up, clearly, if settings are missing or invalid
     app = FastAPI(
         title="GEOPOST AI backend",
-        version="B3",
+        version="B4",
         lifespan=_lifespan,
         default_response_class=Utf8JSONResponse,
     )
