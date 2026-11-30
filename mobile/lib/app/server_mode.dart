@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../api/api_client.dart';
@@ -18,6 +19,12 @@ import 'session.dart';
 ///   that finds no house opens the register flow).
 /// - Log out first drops every house value from memory, then ends the
 ///   session on the server.
+/// - The two choices (A2 item 5): when the house loads, the app takes
+///   delivery consent and Allow calls from the server (so a resident who
+///   already consented is not asked again). Any later change on the phone
+///   (Settings switches, agreeing on Consent) is sent with
+///   `PUT /houses/{id}/choices`; if that fails the old value comes back and
+///   [choiceError] holds the text to show (no silent mismatch).
 class ServerRepositories {
   ServerRepositories(this.session, {required Uri baseUri, http.Client? client})
     : api = ApiClient(baseUri: baseUri, client: client) {
@@ -29,6 +36,7 @@ class ServerRepositories {
       afterSignIn: _afterSignIn,
     );
     houses.addListener(_followHouse);
+    session.addListener(_followChoices);
     session.onSignOut = signOut;
   }
 
@@ -37,6 +45,14 @@ class ServerRepositories {
   late final ServerAuthRepository auth;
   late final ServerHouseRepository houses;
   late final ServerRegistrationRepository registration;
+
+  /// A failed choice save (Settings shows it once, then clears it).
+  final choiceError = ValueNotifier<String?>(null);
+
+  /// The choices as last agreed with the server (null: no house loaded).
+  ({bool consent, bool calls})? _known;
+  bool _applying = false; // the app itself is setting the session values
+  bool _saving = false;
 
   Future<void> _afterSignIn(String role) async {
     if (role != ServerAuthRepository.residentRole) return;
@@ -49,12 +65,69 @@ class ServerRepositories {
   void _followHouse() {
     switch (houses.loadState) {
       case HouseLoad.ready:
+        _takeChoices();
         if (!session.registered) session.markRegistered();
       case HouseLoad.none:
+        _known = null;
         session.markNotRegistered();
       case HouseLoad.loading || HouseLoad.failed:
         break;
     }
+  }
+
+  /// The server's choices (owner view) become the phone's. A member gets
+  /// none from the server: the phone's values are kept as they are.
+  void _takeChoices() {
+    final house = houses.current!;
+    final consent = house.deliveryConsent;
+    final calls = house.callsAllowed;
+    if (consent == null || calls == null) {
+      _known ??= (consent: session.consentGiven, calls: session.callsAllowed);
+      return;
+    }
+    _known = (consent: consent, calls: calls);
+    _apply(_known!);
+  }
+
+  void _apply(({bool consent, bool calls}) values) {
+    _applying = true;
+    try {
+      if (values.consent != session.consentGiven) {
+        values.consent ? session.giveConsent() : session.withdrawConsent();
+      }
+      session.setCallsAllowed(values.calls);
+    } finally {
+      _applying = false;
+    }
+  }
+
+  void _followChoices() {
+    if (_applying || _saving) return;
+    final known = _known;
+    if (known == null || houses.loadState != HouseLoad.ready) return;
+    final consent = session.consentGiven;
+    final calls = session.callsAllowed;
+    if (consent == known.consent && calls == known.calls) return;
+    _saveChoices(known, consent: consent, calls: calls);
+  }
+
+  Future<void> _saveChoices(({bool consent, bool calls}) old, {required bool consent, required bool calls}) async {
+    _saving = true;
+    try {
+      await houses.saveChoices(
+        deliveryConsent: consent == old.consent ? null : consent,
+        callsAllowed: calls == old.calls ? null : calls,
+      );
+      if (_known == null) return; // logged out meanwhile
+      _known = (consent: consent, calls: calls);
+    } on HouseUnavailableException catch (e) {
+      if (_known == null) return;
+      _apply(old); // the screen shows the old value again
+      choiceError.value = e.message;
+    } finally {
+      _saving = false;
+    }
+    _followChoices(); // a change made while saving
   }
 
   /// Log out (set as [AppSession.onSignOut]).

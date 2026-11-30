@@ -27,9 +27,14 @@ class SettingsScreen extends StatefulWidget {
     required this.languagePath,
     required this.profilePath,
     required this.passwordPath,
+    this.choiceError,
   });
 
   final AppSession session;
+
+  /// Server mode (A2): a failed save of a choice (the switch already shows
+  /// the old value again); shown once as a short message.
+  final ValueNotifier<String?>? choiceError;
 
   /// Language route for this context (`/settings/language` or `/account/language`).
   final String languagePath;
@@ -48,6 +53,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _alerts = true;
 
   AppSession get _s => widget.session;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.choiceError?.addListener(_showChoiceError);
+  }
+
+  @override
+  void dispose() {
+    widget.choiceError?.removeListener(_showChoiceError);
+    super.dispose();
+  }
+
+  void _showChoiceError() {
+    final text = widget.choiceError?.value;
+    if (text == null || !mounted) return;
+    widget.choiceError!.value = null;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
 
   Future<void> _toggleDeliveryAccess(bool on) async {
     if (on) {

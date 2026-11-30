@@ -261,6 +261,7 @@ GoRouter createRouter({
           languagePath: AppRoutes.accountLanguage,
           profilePath: AppRoutes.accountProfile,
           passwordPath: AppRoutes.accountPassword,
+          choiceError: server?.choiceError,
         ),
         routes: [
           GoRoute(
@@ -474,6 +475,7 @@ GoRouter createRouter({
                 languagePath: AppRoutes.settingsLanguage,
                 profilePath: AppRoutes.settingsProfile,
                 passwordPath: AppRoutes.settingsPassword,
+                choiceError: server?.choiceError,
               ),
               routes: [
                 GoRoute(

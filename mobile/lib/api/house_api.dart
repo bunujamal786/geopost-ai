@@ -174,5 +174,16 @@ class HouseApi {
   Future<ServerHouse> edit(String id, Map<String, Object?> body) async =>
       ServerHouse.fromJson(await api.send('PATCH', _path(id), body: body));
 
+  /// `PUT /houses/{id}/landmarks` (replaces the list).
+  Future<ServerHouse> setLandmarks(String id, List<String> landmarks) async =>
+      ServerHouse.fromJson(await api.send('PUT', _path(id, '/landmarks'), body: {'landmarks': landmarks}));
+
+  /// `PUT /houses/{id}/choices`: only the given choices are sent.
+  Future<ServerHouse> setChoices(String id, {bool? deliveryConsent, bool? callsAllowed}) async =>
+      ServerHouse.fromJson(await api.send('PUT', _path(id, '/choices'), body: {
+        'delivery_consent': ?deliveryConsent,
+        'calls_allowed': ?callsAllowed,
+      }));
+
   static String _path(String id, [String rest = '']) => '/houses/${Uri.encodeComponent(id)}$rest';
 }

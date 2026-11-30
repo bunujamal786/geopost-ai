@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../api/house_api.dart';
 import 'auth_repository.dart';
 import 'house_repository.dart';
+import 'registration_repository.dart';
 
 /// The resident's house from the real server (A2, backend B3).
 ///
@@ -119,11 +120,51 @@ class ServerHouseRepository extends HouseRepository {
   @override
   List<String> get landmarks => List.unmodifiable(_current?.landmarks ?? const <String>[]);
 
+  /// `PUT /houses/{id}/landmarks`. On failure the old list stays and
+  /// [HouseUnavailableException] carries the app's text.
   @override
   Future<void> saveLandmarks(List<String> landmarks) async {
-    // A2 item 5 sends these to the server.
-    throw const HouseUnavailableException(AuthCopy.somethingWrong);
+    final current = _current;
+    if (current == null) throw const HouseUnavailableException(AuthCopy.somethingWrong);
+    try {
+      setHouse(await api.setLandmarks(current.id, List.of(landmarks)));
+    } on ApiException catch (e) {
+      throw HouseUnavailableException(
+        e.code == 'invalid_request' ? landmarkText(landmarks) : _text(e),
+      );
+    }
   }
+
+  /// The server refused the list: the same text the app's [LandmarkRules]
+  /// would show.
+  static String landmarkText(List<String> landmarks) {
+    final seen = <String>[];
+    for (final l in landmarks) {
+      final error = LandmarkRules.validate(l, seen);
+      if (error != null) return error;
+      seen.add(l.trim());
+    }
+    return RegistrationException.checkFields(const ['landmarks']);
+  }
+
+  /// `PUT /houses/{id}/choices` (owner only). Throws
+  /// [HouseUnavailableException] with the app's text; nothing changes then.
+  Future<void> saveChoices({bool? deliveryConsent, bool? callsAllowed}) async {
+    final current = _current;
+    if (current == null) throw const HouseUnavailableException(AuthCopy.somethingWrong);
+    try {
+      setHouse(await api.setChoices(current.id, deliveryConsent: deliveryConsent, callsAllowed: callsAllowed));
+    } on ApiException catch (e) {
+      throw HouseUnavailableException(_text(e));
+    }
+  }
+
+  static String _text(ApiException e) => switch (e.code) {
+    'owner_only' => RegistrationException.ownerOnly,
+    'network' => AuthCopy.network,
+    'not_signed_in' => AuthCopy.signInAgain,
+    _ => AuthCopy.somethingWrong,
+  };
 
   @override
   List<HouseNotification> get notifications => const [];

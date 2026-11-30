@@ -134,6 +134,15 @@ class _PhotoScreenState extends State<PhotoScreen> {
             : 'Landmarks saved.',
       );
       _close();
+    } on HouseUnavailableException catch (e) {
+      // Server mode (A2): not saved; the saved list shows again.
+      if (!mounted) return;
+      setState(() {
+        _landmarks
+          ..clear()
+          ..addAll(widget.repo.landmarks);
+      });
+      _message(e.message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
