@@ -8,17 +8,22 @@ calculation and is never stored or logged. No coordinates in the Today list.
 """
 
 import datetime as dt
+import logging
 import math
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body
+from fastapi import APIRouter, Body, Response
 from sqlalchemy import text
 
+from app.api.houses import PHOTO_HEADERS, PHOTO_KINDS
 from app.auth import audit
 from app.auth.common import error
 from app.delivery.days import delivery_today
-from app.delivery.deps import Db, Now, Partner
+from app.delivery.deps import Db, Now, OpenParcel, Partner
+from app.houses import photo_store
 from app.houses.rules import ABSENT, Check, Invalid, point_wkt
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/delivery", tags=["delivery"])
 
@@ -97,3 +102,66 @@ def history(partner: Partner, conn: Db, now: Now, days: str = "7"):
          "handed_to": r.handed_to, "problem_reason": r.problem_reason, "at": r.at.isoformat()}
         for r in rows
     ]}
+
+
+# --- the delivery house (item 6) ------------------------------------------------------
+
+_PARCEL_SQL = text(
+    "SELECT p.recipient_name, p.status::text AS status, h.house_code, h.house_name, h.road, h.area, "
+    "  h.pin_code, round(ST_Y(h.entrance_point::geometry)::numeric, 5) AS lat, "
+    "  round(ST_X(h.entrance_point::geometry)::numeric, 5) AS lon, h.entrance_note, h.landmarks, "
+    "  h.delivery_consent, h.calls_allowed, "
+    "  (SELECT u.display_name FROM users u WHERE u.id = h.owner_user_id) AS owner_name, "
+    "  EXISTS (SELECT 1 FROM house_photos f WHERE f.house_id = h.id AND f.kind = 'gate') AS gate_photo, "
+    "  EXISTS (SELECT 1 FROM house_photos f WHERE f.house_id = h.id AND f.kind = 'house') AS house_photo "
+    "FROM parcels p JOIN houses h ON h.id = p.house_id WHERE p.id = :p"
+)
+
+
+def first_name(name: str | None) -> str | None:
+    parts = (name or "").split()
+    return parts[0] if parts else None
+
+
+@router.get("/parcels/{parcel_id}")
+def get_parcel(ctx: OpenParcel, conn: Db, now: Now):
+    """The delivery house of my open parcel. The entrance is shown even without
+    delivery consent (the in-app map); consent only allows the maps hand-off.
+    GPS readings are never returned. Every view is logged."""
+    r = conn.execute(_PARCEL_SQL, {"p": ctx.parcel.id}).one()
+    audit.log(conn, "entrance_viewed", now, ctx.user.id, "delivery_partner",
+              house_id=ctx.parcel.house_id, parcel_id=ctx.parcel.id)
+    return {
+        "parcel_id": str(ctx.parcel.id),
+        "status": r.status,
+        "recipient_name": r.recipient_name,
+        "house_code": r.house_code,
+        "house_name": r.house_name,
+        "address": {"road": r.road, "area": r.area, "pin": r.pin_code},
+        "entrance": {"lat": float(r.lat), "lon": float(r.lon)},
+        "entrance_note": r.entrance_note,
+        "landmarks": list(r.landmarks),
+        "photos": {"gate": r.gate_photo, "house": r.house_photo},
+        "navigation_allowed": r.delivery_consent,
+        "calls_allowed": r.calls_allowed,
+        "resident_first_name": first_name(r.owner_name),
+    }
+
+
+@router.get("/parcels/{parcel_id}/photos/{kind}")
+def get_house_photo(kind: str, ctx: OpenParcel, conn: Db, now: Now):
+    """The gate or house photo of my open parcel's house. Every view is logged."""
+    if kind not in PHOTO_KINDS:
+        return error(404, "not_found")
+    row = conn.execute(
+        text("SELECT file_name, content_type FROM house_photos WHERE house_id = :h "
+             "AND kind = CAST(:k AS photo_kind)"), {"h": ctx.parcel.house_id, "k": kind},
+    ).one_or_none()
+    data = photo_store.read(row.file_name) if row else None
+    if data is None:
+        if row:
+            logger.warning("photo file missing (run clean-photos)")
+        return error(404, "not_found")
+    audit.log(conn, "photo_viewed", now, ctx.user.id, "delivery_partner", {"kind": kind},
+              house_id=ctx.parcel.house_id, parcel_id=ctx.parcel.id)
+    return Response(content=data, media_type=row.content_type, headers=PHOTO_HEADERS)
