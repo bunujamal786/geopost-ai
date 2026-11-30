@@ -21,7 +21,7 @@ abstract final class ApiConfig {
     final uri = parseApiBaseUrl(raw);
     assert(
       raw.trim().isEmpty || uri != null,
-      'API_BASE_URL must look like http://192.168.1.12:8000 '
+      'API_BASE_URL must look like http://<mac-ip>:8000 '
       '(no path, query or user name).',
     );
     return uri;

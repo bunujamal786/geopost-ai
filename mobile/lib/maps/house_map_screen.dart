@@ -1,10 +1,7 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import '../location/location_capture.dart';
@@ -169,7 +166,6 @@ class _HouseMapScreenState extends State<HouseMapScreen> {
   bool _searching = false;
   String? _searchError;
   Timer? _searchDebounce;
-  int _searchRequestId = 0;
   int? _selectedPilotPointIndex;
   double _zoomLevel = 17;
   LocationReading? _entranceGpsReading;
@@ -191,12 +187,8 @@ class _HouseMapScreenState extends State<HouseMapScreen> {
     super.dispose();
   }
 
-  String get _apiBaseUrl =>
-      Platform.isAndroid ? 'http://10.0.2.2:8000' : 'http://127.0.0.1:8000';
-
   void _onSearchChanged(String value) {
     _searchDebounce?.cancel();
-    _searchRequestId++;
     setState(() {
       _searchError = null;
       _searchResults = [];
@@ -208,59 +200,16 @@ class _HouseMapScreenState extends State<HouseMapScreen> {
     _searchDebounce = Timer(const Duration(milliseconds: 550), _searchAddress);
   }
 
+  /// Legacy screen (no live route). Its old search called
+  /// `/api/v1/geocoding/search` on an emulator address; the backend has no
+  /// such route, so it never worked. Switched off in A2 (no network call).
+  /// The live entrance pin uses Photon + Nominatim instead.
   Future<void> _searchAddress() async {
-    final query = _searchController.text.trim();
-    if (query.length < 3) {
-      setState(() {
-        _searchError = 'Enter at least 3 characters.';
-        _searchResults = [];
-      });
-      return;
-    }
-
-    final requestId = ++_searchRequestId;
     setState(() {
-      _searching = true;
-      _searchError = null;
+      _searching = false;
+      _searchResults = [];
+      _searchError = 'Address search is not available on this screen.';
     });
-
-    try {
-      final uri = Uri.parse('$_apiBaseUrl/api/v1/geocoding/search')
-          .replace(queryParameters: {'q': query, 'limit': '5'});
-      final response = await http
-          .get(uri, headers: {'Accept': 'application/json'})
-          .timeout(const Duration(seconds: 20));
-      if (response.statusCode != 200) {
-        throw Exception('Backend returned HTTP ${response.statusCode}.');
-      }
-      final decoded = jsonDecode(response.body);
-      final rawResults = decoded is Map<String, dynamic>
-          ? decoded['results']
-          : null;
-      if (rawResults is! List) {
-        throw const FormatException('Unexpected geocoding response.');
-      }
-      if (!mounted || requestId != _searchRequestId) return;
-      setState(() {
-        _searchResults = rawResults
-            .whereType<Map>()
-            .map((item) => Map<String, dynamic>.from(item))
-            .toList();
-        if (_searchResults.isEmpty) {
-          _searchError = 'No matching places found. Try a nearby landmark.';
-        }
-      });
-    } catch (error) {
-      if (!mounted || requestId != _searchRequestId) return;
-      setState(() {
-        _searchError = 'Address search failed: $error';
-        _searchResults = [];
-      });
-    } finally {
-      if (mounted && requestId == _searchRequestId) {
-        setState(() => _searching = false);
-      }
-    }
   }
 
   void _selectSearchResult(Map<String, dynamic> result) {
@@ -581,7 +530,6 @@ class _HouseMapScreenState extends State<HouseMapScreen> {
                             onPressed: () {
                               _searchController.clear();
                               _searchDebounce?.cancel();
-                              _searchRequestId++;
                               setState(() {
                                 _searchResults = [];
                                 _searchError = null;
