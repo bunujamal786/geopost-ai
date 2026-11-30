@@ -16,6 +16,7 @@ from tests.photodata import (
     JPEG,
     PNG,
     TEXT,
+    exif_tags,
     jpeg_with_metadata,
     png_with_metadata,
 )
@@ -55,12 +56,15 @@ def test_photos_go_to_the_temporary_folder(api):
 def test_jpeg_upload_removes_gps_exif_and_reads_back_clean(api, w):
     r = upload(api, w.token_b, w.house_b, jpeg_with_metadata())
     assert r.status_code == 200, r.text
-    clean = photo_clean.clean_jpeg(JPEG)
+    # the fixture's EXIF holds Orientation 6: only that survives (B4 item 2, owner choice A)
+    clean = b"\xff\xd8" + photo_clean.orientation_app1(6) + photo_clean.clean_jpeg(JPEG)[2:]
     assert r.json() == {"kind": "gate", "content_type": "image/jpeg", "bytes": len(clean)}
     got = download(api, w.token_b, w.house_b)
     assert got.status_code == 200 and got.content == clean
-    for bit in (b"11.1474", b"Exif", b"\x88\x25", b"xmpmeta", b"SEFT"):
+    for bit in (b"11.1474", b"\x88\x25", b"xmpmeta", b"SEFT"):
         assert bit not in got.content
+    (exif,) = exif_tags(got.content)
+    assert list(exif["tags"]) == [0x0112]
     assert got.headers["content-type"] == "image/jpeg"
     assert got.headers["cache-control"] == "private, no-store"
     (name,) = files()
