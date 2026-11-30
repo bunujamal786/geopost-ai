@@ -439,12 +439,10 @@ def _store_photo(conn: Connection, ctx, kind: str, content_type: str, data: byte
     return {"kind": kind, "content_type": content_type, "bytes": len(data)}
 
 
-@router.put("/{house_id}/photos/{kind}")
-async def put_photo(kind: str, request: Request, ctx: OwnerOnly, conn: Db, now: Now):
-    """Body = the raw JPEG or PNG bytes (no multipart), at most 5 MB.
-    Metadata is removed again on the server before anything is stored."""
-    if kind not in PHOTO_KINDS:
-        return error(404, "not_found")
+async def read_clean_photo(request: Request) -> tuple[str, bytes] | Response:
+    """The raw JPEG/PNG request body (no multipart), at most 5 MB, cleaned of
+    metadata (B3; JPEG keeps only its Orientation, B4). Returns (content type,
+    cleaned bytes) or the error answer. Shared by house and proof photos."""
     content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if content_type not in PHOTO_TYPES:
         return error(415, "unsupported_photo")
@@ -459,6 +457,19 @@ async def put_photo(kind: str, request: Request, ctx: OwnerOnly, conn: Db, now: 
         cleaned = await run_in_threadpool(photo_clean.clean, content_type, data)
     except photo_clean.UnsupportedPhoto:
         return error(415, "unsupported_photo")
+    return content_type, cleaned
+
+
+@router.put("/{house_id}/photos/{kind}")
+async def put_photo(kind: str, request: Request, ctx: OwnerOnly, conn: Db, now: Now):
+    """Body = the raw JPEG or PNG bytes (no multipart), at most 5 MB.
+    Metadata is removed again on the server before anything is stored."""
+    if kind not in PHOTO_KINDS:
+        return error(404, "not_found")
+    photo = await read_clean_photo(request)
+    if isinstance(photo, Response):
+        return photo
+    content_type, cleaned = photo
     return await run_in_threadpool(_store_photo, conn, ctx, kind, content_type, cleaned, now)
 
 
@@ -511,10 +522,32 @@ def delete_house(ctx: OwnerOnly, body: JsonBody, conn: Db, now: Now):
     if not passwords.verify_password(ctx.user.password_hash, password):
         return error(400, "wrong_current_password")
     photo_files = conn.execute(
-        text("SELECT file_name FROM house_photos WHERE house_id = :h"), {"h": ctx.id}
+        text("SELECT file_name FROM house_photos WHERE house_id = :h UNION ALL "
+             "SELECT f.file_name FROM parcel_photos f JOIN parcels p ON p.id = f.parcel_id "
+             "WHERE p.house_id = :h"), {"h": ctx.id}  # proof photos (B4) go by cascade too
     ).scalars().all()
     conn.execute(text("DELETE FROM houses WHERE id = :h"), {"h": ctx.id})
     # Logged after the delete, so the row keeps no link to the deleted house (as in B2).
     audit.log(conn, "house_deleted", now, ctx.user.id, ctx.user.role)
     photo_store.remove_after_commit(conn, photo_files)
     return Response(status_code=204)
+
+
+# --- the owner's view of a proof photo (B4 item 8) ------------------------------------
+
+@router.get("/{house_id}/parcels/{parcel_id}/proof")
+def get_proof(parcel_id: str, ctx: OwnerOnly, conn: Db, now: Now):
+    """The delivery proof photo of a parcel to this house, for the owner only,
+    until it expires (30 days after completion)."""
+    pid = parse_id(parcel_id)
+    row = None if pid is None else conn.execute(
+        text("SELECT f.file_name, f.content_type FROM parcel_photos f JOIN parcels p ON p.id = f.parcel_id "
+             "WHERE p.id = :p AND p.house_id = :h AND (f.delete_after IS NULL OR f.delete_after > :now)"),
+        {"p": pid, "h": ctx.id, "now": now},
+    ).one_or_none()
+    data = photo_store.read(row.file_name) if row else None
+    if data is None:
+        if row:
+            logger.warning("photo file missing (run clean-photos)")
+        return error(404, "not_found")
+    return Response(content=data, media_type=row.content_type, headers=PHOTO_HEADERS)

@@ -8,6 +8,7 @@ calculation and is never stored or logged. No coordinates in the Today list.
 """
 
 import datetime as dt
+import hashlib
 import logging
 import math
 from typing import Annotated, Any
@@ -16,9 +17,10 @@ from fastapi import APIRouter, Body, Request, Response
 from sqlalchemy import Connection, text
 from starlette.concurrency import run_in_threadpool
 
-from app.api.houses import PHOTO_HEADERS, PHOTO_KINDS
+from app.api.houses import PHOTO_HEADERS, PHOTO_KINDS, JsonBody, read_clean_photo
 from app.auth import audit
 from app.auth.common import Utf8JSONResponse, error
+from app.db import after_commit, after_rollback
 from app.delivery.days import delivery_today
 from app.delivery.deps import Db, Now, OpenParcel, ParcelCtx, Partner
 from app.houses import photo_store
@@ -229,3 +231,132 @@ async def label_checked(request: Request, ctx: OpenParcel, conn: Db, now: Now):
         {"now": now, "p": ctx.parcel.id},
     )
     return Response(status_code=204)
+
+
+# --- proof photo, complete, problem (item 8) ------------------------------------------
+
+HANDED_TO = ("resident", "family_member", "neighbour", "left_at_gate")
+PROBLEM_REASONS = ("wrong_pin", "nobody_answered", "gate_locked", "address_mismatch", "other")
+PROOF_KEPT = dt.timedelta(days=30)
+
+
+def _lock_open(conn: Connection, parcel_id) -> bool:
+    """Lock the parcel row and check it is still open (two requests at once:
+    only the first one completes it)."""
+    return conn.execute(
+        text("SELECT 1 FROM parcels WHERE id = :p AND status = 'assigned' AND access_ends_at IS NULL "
+             "FOR UPDATE"), {"p": parcel_id},
+    ).first() is not None
+
+
+def _store_proof(conn: Connection, ctx: ParcelCtx, content_type: str, data: bytes, now: dt.datetime):
+    """New file first, then the row (replacing an earlier proof); no file stays
+    behind if the row is not committed; the replaced file goes after the commit."""
+    name = photo_store.write(data)
+    after_rollback(conn, lambda: photo_store.remove(name))
+    try:
+        if not _lock_open(conn, ctx.parcel.id):
+            photo_store.remove(name)
+            return error(410, "access_ended")
+        old = conn.execute(
+            text("SELECT file_name FROM parcel_photos WHERE parcel_id = :p"), {"p": ctx.parcel.id}
+        ).scalar_one_or_none()
+        params = {"p": ctx.parcel.id, "f": name, "c": content_type, "b": len(data),
+                  "s": hashlib.sha256(data).hexdigest(), "u": ctx.user.id, "now": now}
+        if old is None:
+            conn.execute(text(
+                "INSERT INTO parcel_photos (parcel_id, file_name, content_type, bytes, sha256, uploaded_by, "
+                "created_at) VALUES (:p, :f, :c, :b, :s, :u, :now)"), params)
+        else:
+            conn.execute(text(
+                "UPDATE parcel_photos SET file_name = :f, content_type = :c, bytes = :b, sha256 = :s, "
+                "uploaded_by = :u, created_at = :now, delete_after = NULL WHERE parcel_id = :p"), params)
+            after_commit(conn, lambda: photo_store.remove(old))
+        audit.log(conn, "proof_photo_added", now, ctx.user.id, "delivery_partner",
+                  house_id=ctx.parcel.house_id, parcel_id=ctx.parcel.id)
+    except BaseException:
+        photo_store.remove(name)
+        raise
+    return {"content_type": content_type, "bytes": len(data)}
+
+
+@router.put("/parcels/{parcel_id}/proof")
+async def put_proof(request: Request, ctx: OpenParcel, conn: Db, now: Now):
+    """The proof photo: raw JPEG/PNG body, at most 5 MB, cleaned like house
+    photos (JPEG keeps only its Orientation). Replaces an earlier one."""
+    photo = await read_clean_photo(request)
+    if isinstance(photo, Response):
+        return photo
+    content_type, cleaned = photo
+    return await run_in_threadpool(_store_proof, conn, ctx, content_type, cleaned, now)
+
+
+@router.get("/parcels/{parcel_id}/proof")
+def get_my_proof(ctx: OpenParcel, conn: Db):
+    """My own proof photo, until I complete the parcel (then 410)."""
+    row = conn.execute(
+        text("SELECT file_name, content_type FROM parcel_photos WHERE parcel_id = :p AND uploaded_by = :u"),
+        {"p": ctx.parcel.id, "u": ctx.user.id},
+    ).one_or_none()
+    data = photo_store.read(row.file_name) if row else None
+    if data is None:
+        return error(404, "not_found")
+    return Response(content=data, media_type=row.content_type, headers=PHOTO_HEADERS)
+
+
+def _one_choice(body: dict, key: str, options):
+    c = Check(body, {key})
+    value = c.choice(key, options)
+    if value is ABSENT:
+        c.fail(key)
+    c.done()
+    return value
+
+
+@router.post("/parcels/{parcel_id}/complete")
+def complete(ctx: OpenParcel, body: JsonBody, conn: Db, now: Now):
+    """Delivered. Needs the proof photo. Ends my access to the house at once;
+    the proof photo is kept 30 days."""
+    try:
+        handed_to = _one_choice(body, "handed_to", HANDED_TO)
+    except Invalid as exc:
+        return exc.response()
+    if not _lock_open(conn, ctx.parcel.id):
+        return error(410, "access_ended")
+    if conn.execute(text("SELECT 1 FROM parcel_photos WHERE parcel_id = :p"), {"p": ctx.parcel.id}).first() is None:
+        return error(409, "proof_photo_needed")
+    conn.execute(
+        text("UPDATE parcels SET status = 'delivered', handed_to = CAST(:ht AS parcel_handed_to), "
+             "completed_at = :now, access_ends_at = :now WHERE id = :p"),
+        {"ht": handed_to, "now": now, "p": ctx.parcel.id},
+    )
+    conn.execute(text("UPDATE parcel_photos SET delete_after = :d WHERE parcel_id = :p"),
+                 {"d": now + PROOF_KEPT, "p": ctx.parcel.id})
+    audit.log(conn, "parcel_delivered", now, ctx.user.id, "delivery_partner", {"handed_to": handed_to},
+              house_id=ctx.parcel.house_id, parcel_id=ctx.parcel.id)
+    return {"parcel_id": str(ctx.parcel.id), "status": "delivered", "handed_to": handed_to,
+            "completed_at": now.isoformat()}
+
+
+@router.post("/parcels/{parcel_id}/problem")
+def report_problem(ctx: OpenParcel, body: JsonBody, conn: Db, now: Now):
+    """A problem (no free text). Ends my access at once; a proof photo already
+    uploaded is deleted. The house's verification does not change by itself."""
+    try:
+        reason = _one_choice(body, "reason", PROBLEM_REASONS)
+    except Invalid as exc:
+        return exc.response()
+    if not _lock_open(conn, ctx.parcel.id):
+        return error(410, "access_ended")
+    conn.execute(
+        text("UPDATE parcels SET status = 'problem', problem_reason = CAST(:r AS problem_reason), "
+             "access_ends_at = :now WHERE id = :p"),
+        {"r": reason, "now": now, "p": ctx.parcel.id},
+    )
+    proofs = conn.execute(
+        text("DELETE FROM parcel_photos WHERE parcel_id = :p RETURNING file_name"), {"p": ctx.parcel.id}
+    ).scalars().all()
+    photo_store.remove_after_commit(conn, proofs)
+    audit.log(conn, "parcel_problem", now, ctx.user.id, "delivery_partner", {"reason": reason},
+              house_id=ctx.parcel.house_id, parcel_id=ctx.parcel.id)
+    return {"parcel_id": str(ctx.parcel.id), "status": "problem", "problem_reason": reason}

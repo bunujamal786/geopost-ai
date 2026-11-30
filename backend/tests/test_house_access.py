@@ -40,6 +40,7 @@ def fill(path: str, house_id, member_id=None) -> str:
         path.replace("{house_id}", str(house_id))
         .replace("{kind}", "gate")
         .replace("{member_id}", str(member_id or uuid.uuid4()))
+        .replace("{parcel_id}", str(uuid.uuid4()))
     )
 
 

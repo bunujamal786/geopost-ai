@@ -169,26 +169,39 @@ FRESH = dt.timedelta(minutes=10)  # an upload may be between writing its file an
 
 
 def clean_photos(conn: Connection, now: dt.datetime, dry_run: bool) -> str:
-    """Remove photo files without a house_photos row (older than 10 minutes, plus
-    old temp files) and rows whose file is missing. Prints counts only."""
-    rows = dict(conn.execute(text("SELECT file_name, id FROM house_photos")).all())
+    """Remove photo files without a row (older than 10 minutes, plus old temp
+    files), rows whose file is missing, and proof photos past delete_after
+    (B4: 30 days after the delivery; row and file). Prints counts only."""
+    house_rows = dict(conn.execute(text("SELECT file_name, id FROM house_photos")).all())
+    proof_rows = dict(conn.execute(text("SELECT file_name, id FROM parcel_photos")).all())
+    expired = dict(conn.execute(
+        text("SELECT file_name, id FROM parcel_photos WHERE delete_after <= :now"), {"now": now}
+    ).all())
     folder = photo_store.photo_dir()
     on_disk = photo_store.stored_names()
-    orphans = [folder / n for n in sorted(on_disk - set(rows))
+    known = set(house_rows) | set(proof_rows)
+    orphans = [folder / n for n in sorted(on_disk - known)
                if (folder / n).stat().st_mtime < (now - FRESH).timestamp()]
     orphans += photo_store.stale_temp_files(now - FRESH)
-    missing = [rows[n] for n in rows if n not in on_disk]
+    missing_house = [house_rows[n] for n in house_rows if n not in on_disk]
+    missing_proof = [proof_rows[n] for n in proof_rows if n not in on_disk and n not in expired]
+    missing = len(missing_house) + len(missing_proof)
     if not dry_run:
         for path in orphans:
             path.unlink(missing_ok=True)
-        if missing:
-            conn.execute(text("DELETE FROM house_photos WHERE id = ANY(:ids)"), {"ids": missing})
-        if orphans or missing:
+        if missing_house:
+            conn.execute(text("DELETE FROM house_photos WHERE id = ANY(:ids)"), {"ids": missing_house})
+        if missing_proof or expired:
+            conn.execute(text("DELETE FROM parcel_photos WHERE id = ANY(:ids)"),
+                         {"ids": missing_proof + list(expired.values())})
+            photo_store.remove_after_commit(conn, list(expired))
+        if orphans or missing or expired:
             audit.log(conn, "photos_cleaned", now, None, None,
-                      {"files_removed": len(orphans), "rows_removed": len(missing)})
+                      {"files_removed": len(orphans), "rows_removed": missing, "proofs_expired": len(expired)})
     verb = "would remove" if dry_run else "removed"
     return (f"Photo files without a row: {len(orphans)} ({verb}). "
-            f"Rows without a file: {len(missing)} ({verb}).")
+            f"Rows without a file: {missing} ({verb}). "
+            f"Expired proof photos: {len(expired)} ({verb}).")
 
 
 # --- parcels (B4): the hub's stand-in until the admin website (B5) -------------------
@@ -315,7 +328,8 @@ def _parser() -> argparse.ArgumentParser:
     vh = sub.add_parser("verify-house", help="set a house's verification status")
     vh.add_argument("--code", required=True)
     vh.add_argument("--status", required=True, choices=HOUSE_STATUSES)
-    cp = sub.add_parser("clean-photos", help="remove photo files without rows and rows without files")
+    cp = sub.add_parser("clean-photos", help="remove photo files without rows, rows without files "
+                        "and expired proof photos")
     cp.add_argument("--dry-run", action="store_true", help="only count, change nothing")
     ap = sub.add_parser("add-parcel", help="assign a new parcel to an approved partner")
     ap.add_argument("--house", required=True)

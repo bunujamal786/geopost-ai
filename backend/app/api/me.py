@@ -52,7 +52,9 @@ def delete_me(
         # files are removed after the transaction commits (B3).
         photo_files = conn.execute(
             text("SELECT p.file_name FROM house_photos p JOIN houses h ON h.id = p.house_id "
-                 "WHERE h.owner_user_id = :u"), u,
+                 "WHERE h.owner_user_id = :u UNION ALL "
+                 "SELECT f.file_name FROM parcel_photos f JOIN parcels pc ON pc.id = f.parcel_id "
+                 "JOIN houses h ON h.id = pc.house_id WHERE h.owner_user_id = :u"), u,  # + proof photos (B4)
         ).scalars().all()
         conn.execute(text("DELETE FROM houses WHERE owner_user_id = :u"), u)
         photo_store.remove_after_commit(conn, photo_files)

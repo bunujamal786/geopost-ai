@@ -160,21 +160,24 @@ def mess(api, world):
 def test_clean_photos_dry_run_deletes_nothing(api, mess):
     before_files, before_rows = files(), api.scalar("SELECT count(*) FROM house_photos")
     out = run_manage(api, "clean-photos", "--dry-run")
-    assert out == "Photo files without a row: 2 (would remove). Rows without a file: 1 (would remove)."
+    assert out == ("Photo files without a row: 2 (would remove). Rows without a file: 1 (would remove). "
+                   "Expired proof photos: 0 (would remove).")
     assert files() == before_files and api.scalar("SELECT count(*) FROM house_photos") == before_rows
 
 
 def test_clean_photos_removes_orphans_and_lost_rows(api, mess):
     out = run_manage(api, "clean-photos")
-    assert out == "Photo files without a row: 2 (removed). Rows without a file: 1 (removed)."
+    assert out == ("Photo files without a row: 2 (removed). Rows without a file: 1 (removed). "
+                   "Expired proof photos: 0 (removed).")
     assert not mess["old_orphan"].exists() and not mess["old_temp"].exists()
     assert mess["fresh_orphan"].exists()  # may belong to an upload that is still running
     assert api.scalar("SELECT count(*) FROM house_photos WHERE file_name = :f", f=mess["lost"]) == 0
     rows = set(api.sql("SELECT file_name FROM house_photos").scalars())
     assert rows == set(files()) - {mess["fresh_orphan"].name}
     details = api.scalar("SELECT details FROM access_log WHERE action = 'photos_cleaned' ORDER BY id DESC LIMIT 1")
-    assert details == {"files_removed": 2, "rows_removed": 1}
-    assert run_manage(api, "clean-photos") == "Photo files without a row: 0 (removed). Rows without a file: 0 (removed)."
+    assert details == {"files_removed": 2, "rows_removed": 1, "proofs_expired": 0}
+    assert run_manage(api, "clean-photos") == ("Photo files without a row: 0 (removed). "
+                                               "Rows without a file: 0 (removed). Expired proof photos: 0 (removed).")
 
 
 def test_clean_photos_output_has_counts_only(api, mess):
