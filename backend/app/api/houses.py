@@ -551,3 +551,56 @@ def get_proof(parcel_id: str, ctx: OwnerOnly, conn: Db, now: Now):
             logger.warning("photo file missing (run clean-photos)")
         return error(404, "not_found")
     return Response(content=data, media_type=row.content_type, headers=PHOTO_HEADERS)
+
+
+# --- the resident's access activity (B4 item 9) ----------------------------------------
+
+PARTNER_ACTIVITY = ("entrance_viewed", "photo_viewed", "navigation_started", "call_requested",
+                    "parcel_delivered", "parcel_problem")
+HOUSE_ACTIVITY = ("house_registered", "house_details_changed", "entrance_moved", "landmarks_changed",
+                  "delivery_consent_changed", "calls_allowed_changed", "member_added", "member_changed",
+                  "member_removed", "photo_added", "photo_removed", "house_verification_changed")
+SAFE_DETAILS = ("kind", "handed_to", "reason", "value", "status", "count")  # never points, numbers, names
+MAX_ACTIVITY = 500
+
+_ACTIVITY_SQL = text(
+    "SELECT l.action, l.at, l.actor_user_id, l.actor_role::text AS actor_role, l.parcel_id, l.details, "
+    "  u.display_name, dp.hub_name "
+    "FROM access_log l LEFT JOIN users u ON u.id = l.actor_user_id "
+    "LEFT JOIN delivery_partners dp ON dp.user_id = l.actor_user_id "
+    "WHERE l.house_id = :h AND l.at >= :since AND l.action = ANY(:actions) "
+    "ORDER BY l.at DESC, l.id DESC LIMIT :n"
+)
+
+
+def _who(row, me) -> str:
+    """"<first name> · <hub>" for a partner, "You", or "Pilot team". Never a phone number."""
+    if row.actor_role == "delivery_partner":
+        first = (row.display_name or "").split()
+        if row.actor_user_id is None or not first:
+            return "Delivery partner"  # the partner's account was deleted
+        return f"{first[0]} · {row.hub_name}" if row.hub_name else first[0]
+    if row.actor_user_id is not None and row.actor_user_id == me:
+        return "You"
+    if row.actor_role == "resident":
+        return "Resident"
+    return "Pilot team"  # the server console (actor NULL) or an admin
+
+
+@router.get("/{house_id}/activity")
+def house_activity(ctx: OwnerOnly, conn: Db, now: Now, days: str = "30"):
+    """Who looked at or used this house's data in the last 1-90 days, newest first."""
+    if not (days.isdigit() and 1 <= int(days) <= 90):
+        return error(422, "invalid_request", fields=["days"])
+    rows = conn.execute(_ACTIVITY_SQL, {
+        "h": ctx.id, "since": now - dt.timedelta(days=int(days)),
+        "actions": list(PARTNER_ACTIVITY + HOUSE_ACTIVITY), "n": MAX_ACTIVITY,
+    }).all()
+    items = []
+    for r in rows:
+        item = {"kind": r.action, "at": r.at.isoformat(), "who": _who(r, ctx.user.id),
+                "details": {k: r.details[k] for k in SAFE_DETAILS if k in (r.details or {})}}
+        if r.parcel_id is not None and r.action in PARTNER_ACTIVITY:
+            item["parcel_id"] = str(r.parcel_id)  # e.g. to open the proof photo of a delivery
+        items.append(item)
+    return {"activity": items}
