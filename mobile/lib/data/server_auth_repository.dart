@@ -18,6 +18,7 @@ class ServerAuthRepository implements AuthRepository {
     required this._api,
     this.onSignedIn,
     this.afterSignIn,
+    this.onPhoneLast4,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
@@ -34,6 +35,10 @@ class ServerAuthRepository implements AuthRepository {
   /// Awaited at the end of every sign-in with the role (A2: a resident's
   /// house is loaded before the app moves on). Must not throw.
   final Future<void> Function(String role)? afterSignIn;
+
+  /// Called after every sign-in with the account's last 4 digits from
+  /// `GET /me` (A2: Settings shows "+91 •••••• 1234"; never the full number).
+  final void Function(String last4)? onPhoneLast4;
 
   String? _pendingMobile; // 10 digits, only until the code is checked
   AuthPurpose _purpose = AuthPurpose.login;
@@ -237,6 +242,8 @@ class ServerAuthRepository implements AuthRepository {
       if (me['role'] == role && name is String && name.trim().isNotEmpty) {
         onSignedIn?.call(name.trim());
       }
+      final last4 = me['phone_last4'];
+      if (me['role'] == role && last4 is String) onPhoneLast4?.call(last4);
     } on ApiException {
       // Signed in; the name stays as it was. A 401 already cleared the token.
       if (!_api.token.isSet) throw const AuthException(AuthCopy.signInAgain);

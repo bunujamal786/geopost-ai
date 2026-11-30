@@ -8,11 +8,13 @@ import 'package:geopost_ai/api/api_config.dart';
 import 'package:geopost_ai/app/build_info.dart';
 import 'package:geopost_ai/app/router.dart';
 import 'package:geopost_ai/app/routes.dart';
+import 'package:geopost_ai/app/server_mode.dart';
 import 'package:geopost_ai/app/session.dart';
 import 'package:geopost_ai/app/session_store.dart';
 import 'package:geopost_ai/data/auth_repository.dart';
 import 'package:geopost_ai/data/demo_data.dart';
 import 'package:geopost_ai/data/server_auth_repository.dart';
+import 'package:geopost_ai/data/server_house_repository.dart';
 import 'package:geopost_ai/theme/geopost_theme.dart';
 import 'package:http/http.dart' as http;
 
@@ -163,6 +165,50 @@ void main() {
       await tester.enterText(_mobile, '9876543210');
       await _tap(tester, find.widgetWithText(FilledButton, 'Send code'));
       expect(server.last('/auth/otp/request').body, {'phone': '+919876543210', 'purpose': 'setup'});
+    });
+  });
+
+  group('A2 wiring', () {
+    testWidgets('createRouter with a base address: house, household, registration and photos use the server', (tester) async {
+      final server = FakeServer();
+      server.on('/houses', (200, {'houses': <Object>[]}));
+      final session = AppSession(store: MemorySessionStore());
+      final srv = ServerRepositories(session, baseUri: base, client: server.client);
+      await _open(tester, AppRoutes.login, session, apiBaseUri: base);
+      // Without an injected `server`, the router builds its own: the demo
+      // notice is gone and Log out is hooked to the server.
+      expect(find.text(DemoCopy.signInNotice), findsNothing);
+      expect(session.onSignOut, isNotNull);
+      expect(srv.houses, isA<ServerHouseRepository>());
+      expect(srv.household.isDemo, isFalse);
+      expect(srv.registration.isDemo, isFalse);
+    });
+
+    test('Settings number from GET /me: last 4 only', () async {
+      final server = FakeServer();
+      server.on('/houses', (200, {'houses': <Object>[]}));
+      final session = AppSession(store: MemorySessionStore());
+      final srv = ServerRepositories(session, baseUri: base, client: server.client);
+      expect(session.maskedMobile, '+91 98•••• 4521', reason: 'demo default before sign-in');
+      await srv.auth.signInWithPassword(mobile: '9876543210', password: 'Secret-pass1');
+      expect(session.maskedMobile, '+91 •••••• 3210');
+      expect(session.maskedMobile, isNot(contains('98765')));
+    });
+
+    testWidgets('Settings in server mode shows the /me number', (tester) async {
+      final server = FakeServer();
+      server.on('/houses', (200, {'houses': <Object>[]}));
+      final session = AppSession(store: MemorySessionStore());
+      final srv = ServerRepositories(session, baseUri: base, client: server.client);
+      await tester.runAsync(() => srv.auth.signInWithPassword(mobile: '9876543210', password: 'Secret-pass1'));
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+      final router = createRouter(initialLocation: AppRoutes.account, session: session, server: srv, openUrl: (_) async => false);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(theme: GeoTheme.light(), routerConfig: router));
+      await tester.pumpAndSettle();
+      expect(find.text('+91 •••••• 3210 · Owner'), findsOneWidget);
     });
   });
 

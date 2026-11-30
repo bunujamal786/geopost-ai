@@ -28,7 +28,7 @@ class AppSession extends ChangeNotifier {
     this._callsAllowed = false,
     this.store,
     this._userName = 'Rashid Ali',
-    this.maskedMobile = '+91 98•••• 4521',
+    this._maskedMobile = '+91 98•••• 4521',
   });
 
   /// A session that has already consented and registered (tests, demos of
@@ -54,8 +54,19 @@ class AppSession extends ChangeNotifier {
       .map((p) => p[0].toUpperCase())
       .join();
 
-  /// Only the masked mobile is ever held ("+91 98•••• 4521"). Not editable.
-  final String maskedMobile;
+  /// Only the masked mobile is ever held ("+91 98•••• 4521"). Not editable
+  /// by the person; server mode (A2) sets it from `GET /me` (last 4 only).
+  String get maskedMobile => _maskedMobile;
+  String _maskedMobile;
+
+  /// Server mode: "+91 •••••• 3210" from the account's last 4 digits.
+  void setPhoneLast4(String last4) {
+    if (!RegExp(r'^\d{4}$').hasMatch(last4)) return;
+    final masked = '+91 •••••• $last4';
+    if (masked == _maskedMobile) return;
+    _maskedMobile = masked;
+    notifyListeners();
+  }
 
   void setUserName(String name) {
     final n = name.trim();

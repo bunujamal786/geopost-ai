@@ -1,4 +1,4 @@
-# GEOPOST AI: handoff note (updated 2026-11-30, A1 PASS on the S23, app round A2 started: resident house data on the server)
+# GEOPOST AI: handoff note (updated 2026-11-30, A1 PASS on the S23, app round A2 built: resident house data on the server)
 
 Read this first in a new chat, then docs/design/FLOW.md and AGENTS.md.
 
@@ -43,9 +43,9 @@ Main aim: a delivery partner finds the house quickly. The resident only (1) mark
 - Known gaps: label reading (Scan, demo until after backend B4), QR scanning, live distance on Last 50 metres, real masked calls (demo only), offline detection and admin login are demo stand-ins or not built; the camera is real since r4 (photos stay in memory for the session only, metadata removed since r5); delivery photos come from the resident only on the same phone (demo link; the backend links them later); Malayalam only on Welcome (draft, needs native review); resident-delivery consent link needs the backend; Navigate shows no distance (no current position on that screen).
 - `house_map_screen.dart` is not reachable from any live route (legacy).
 - Delivery partners sign in from Welcome ("Delivery partner? Sign in here") -> Log in (partner: password, or OTP instead, or Forgot password; first time: "Set your password") -> DeliveryList, skipping Consent and HomeNew. The mode is remembered on the phone (shared_preferences, one flag) until Log out, which returns to Welcome.
-- Build label (bottom of Welcome and Settings): `full-structure · 2026-11-30 · A1` (` · server` added in server mode).
+- Build label (bottom of Welcome and Settings): `full-structure · 2026-11-30 · A2` (` · server` added in server mode).
 - **Round A1 (2026-11-30, local, not pushed; task docs/tasks/A1_APP_LOGIN_ON_SERVER.md):** the app's sign-in can use the real server. Demo mode stays the default (no `API_BASE_URL` = exactly r9). With `--dart-define=API_BASE_URL=http://<mac-ip>:8000`: sign-up, log-in (password or OTP), forgot/change password, partner first-time set-up and log-out use B2; house, household and delivery screens stay demo (A2/A3). Session token in memory only (log in again after closing the app). Backend `tool/run_lan.sh` runs the dev server on the Mac's home Wi-Fi address (dev only, never 0.0.0.0). Android http:// allowed only in debug and profile builds. `mobile/tool/check.sh` 592 PASS, `backend/tool/check.sh` 1055 PASS. **S23: PASS 8/8 (owner, 2026-11-30)** (see "S23 checks for A1"). Details: AGENTS.md "Round A1".
-- **Round A2 started (2026-11-30; task docs/tasks/A2_RESIDENT_HOUSE_ON_SERVER.md):** the resident's house data (B3 + the activity list from B4 item 9) moves to the server in server mode. Delivery partner screens stay demo until A3.
+- **Round A2 (2026-11-30, local, not pushed; task docs/tasks/A2_RESIDENT_HOUSE_ON_SERVER.md):** in server mode the resident's house data uses the server: after log-in the app reads the houses (none -> register flow; else Home with the most recent house; server down -> "Can't reach the server…" + Try again), registration (POST, three location values separate), edits (PATCH, pending again, House ID kept), landmarks, the two choices (taken from the server on load; a failed save puts the old value back), household members (last 4 digits only), access activity (30 days), gate/house photos (upload, download into memory, remove). Everything is memory only and cleared on Log out. Settings shows the account's last 4 digits from the server. Not on the server yet: notifications, share links, delivery links, Report wrong location. Old emulator calls removed (item 2). Delivery partner screens stay demo until A3. `mobile/tool/check.sh` 663 PASS (analyze: no issues), `backend/tool/check.sh` 1055 PASS. S23: NOT TESTED yet (see "S23 checks for A2"). Details: AGENTS.md "Round A2".
 - r9 (S23 offline bugs; task docs/tasks/R9_OFFLINE_MESSAGES.md; frontend only, no new packages):
   - Suggestions offline: "Press Search to look it up" now shows 4 s after a suggestion request starts without a reply (at most 4.5 s after the last keystroke), and also at once when the request fails at once. Likely cause: offline the request can hang (no DNS) instead of failing; the hint then waited for the 500 ms pause + 1 s spacing + 8 s timeout (up to 9.5 s). The other suspects (keyboard, later keystroke, empty list area) were checked by tests and were fine.
   - Map tiles offline: new shared `OsmTileWatch` (`lib/maps/osm_tiles.dart`) on the entrance pin, Navigate and Delivery house. Cause: flutter_map's tile requests had no time limit (no DNS: no error ever arrives), and some network errors ("connection closed") became blank tiles without an error. Now the message shows on any tile failure, or after 5 s with no tile loaded (also when no tile ever loaded), and hides again when a tile loads; a hanging request is stopped after 20 s. On the entrance pin the message sits at the top of the bottom panel (under the search bar while typing): over the short map area it covered the pin and blocked the drag.
@@ -99,6 +99,21 @@ Owner, Samsung S23 Ultra, build `full-structure · 2026-11-25 · r8`: **58 of 68
 - NOT TESTED / skipped: road chip, About your house required fields, map pre-fill, HEIC, Scan toggles, "Delivery completed" text, the 15 GPS tests.
 - FAIL (two bugs, both "no feedback when the phone is offline"; task `docs/tasks/R9_OFFLINE_MESSAGES.md`): (1) airplane mode, a new word typed on the entrance pin: nothing under the search box after 10 s (expected "Press Search to look it up"); (2) network off: maps blank and no "Map tiles could not load" message (entrance pin, Navigate, Delivery house).
 
+## S23 checks for A2
+Not run yet (owner). Build `full-structure · 2026-11-30 · A2 · server`. Commands: on the Mac `backend/tool/run_lan.sh`; app `cd mobile && flutter run --profile -d <S23-ID> --dart-define=API_BASE_URL=http://<mac-ip>:8000`.
+1. `backend/tool/run_lan.sh` running (only one server: `lsof -nP -iTCP:8000 -sTCP:LISTEN` shows one line); app with `--dart-define`; label ends `A2 · server`.
+2. Log in with the A1 test account (no house yet): the register flow opens. Register a house (GPS, entrance pin, details, review): a real House ID `GP-…` appears, status pending.
+3. Close the app fully, open it, log in: Home shows the **same** house and House ID (it came from the server, not the phone).
+4. On the Mac: `.venv/bin/python -m app.manage verify-house --code GP-… --status verified`; log out + in: the house shows Verified.
+5. Edit house details and move the entrance pin: status goes back to pending; House ID stays.
+6. Landmarks: add 2, remove 1, log out + in: the list is kept. Settings > Allow calls on/off: kept after log out + in.
+7. Household: add a member with a number (only last 4 shown) and one without; edit; remove. Access activity shows the events.
+8. Gate photo: take one; log out + in: it is still there (from the server). Remove it (House ID > More options > Edit house details > Remove): Home shows "Add gate photo".
+9. Log out: nothing of the house is visible; log in as a **different** new account: it sees no house of the first account (register flow opens).
+10. Server off: Home shows "Can't reach the server…" with Try again; no freeze.
+11. Demo build (no `--dart-define`) still works exactly as A1 demo.
+Note: a resident whose house has delivery consent on the server is no longer asked on Consent after log-in (the server already has it).
+
 ## S23 checks for A1
 Result (owner, 2026-11-30): **PASS 8/8.** Mac 192.168.1.12, S23 R5CW238YGVZ. Test 4c: the lock after 5 wrong tries is 15 minutes. Flutter's "VM Service" retry messages in profile mode are harmless.
 Build `full-structure · 2026-11-30 · A1 · server`. Commands: on the Mac `backend/tool/run_lan.sh`; for the app `cd mobile && flutter run --profile -d <S23-ID> --dart-define=API_BASE_URL=http://<mac-ip>:8000` (run_lan.sh prints the exact line).
@@ -144,6 +159,7 @@ Result (owner, 2026-11-29, S23 Ultra, build r9): checks 1-4 all **PASS**. Satell
 3. Rerun the 15 GPS tests on the S23 and record real numbers and dates.
 4. Backend B3 DONE 2026-11-29 and Backend B4 DONE 2026-11-30 (tasks `docs/tasks/B3_RESIDENT_HOUSE_DATA.md`, `docs/tasks/B4_DELIVERY_DATA.md`; see "Owner to do" 8-10). Next (owner decides the order, then approves): B5 admin website (parcel assignment, partner approval, verify-house, problem queue; replaces `app.manage`) or switching the app to the server; real SMS and masked calls (owner chooses the providers and cost).
 5. **Owner chose app-on-server before B5 (2026-11-30).** Round A1 (task `docs/tasks/A1_APP_LOGIN_ON_SERVER.md`) BUILT and **S23 PASS 8/8** 2026-11-30: phone reaches the Mac's server on home Wi-Fi; sign-up, log-in, OTP, forgot/change password, partner set-up and log-out use the server (B2); house and delivery screens stay demo. Now: A2 (task `docs/tasks/A2_RESIDENT_HOUSE_ON_SERVER.md`, resident house data on the server: B3 + B4 item 9). Then:
+   - A2 BUILT 2026-11-30; owner runs "S23 checks for A2" next.
    - **A3: delivery on the server** (B4; also fixes A1's "partner mode after reopening").
    - **R10 (owner idea 2026-11-30): real label scan + name match.** Scan reads the label (ML Kit English first, Tesseract later for Malayalam; the package needs owner approval), matches the parcel on today's list, shows the name and the "Call resident" button. The number on the label is used only to match: never shown, never dialled; calls only if the resident allowed them, through a masked number (provider and cost: owner decision).
    - B5 admin website after that.

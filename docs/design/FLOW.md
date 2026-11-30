@@ -14,6 +14,7 @@ Source of truth for screen order. Screen files are in `screens/`, laid out in `c
   - FORGOT PASSWORD: "Forgot password?" -> "Reset password" (mobile + "Send code") -> Otp -> "Set a new password" (New + Confirm) -> "Password changed" -> Home, logged in.
   - Password rules (live checklist under the field, icon + word): at least 8 characters, at least one letter, at least one number. The button stays disabled until the rules pass and both passwords match ("Passwords don't match").
   - Server mode (A1, 2026-11-30): when the app is built with `API_BASE_URL`, sign-up, log-in, OTP, forgot/change password, partner set-up and log-out use the server (B2); without it everything stays demo. Flow and texts unchanged.
+  - Server mode (A2, 2026-11-30): with `API_BASE_URL` the resident's house data (house, registration, edits, landmarks, choices, household, access activity, gate/house photos) uses the server; after log-in the app opens Home with the most recent house, or the register flow if there is none. Delivery partner screens stay demo until A3.
   - Passwords are never logged, never in a route or URL, never written to shared_preferences or files, never shown in error text. Only the purpose word (`?for=login|signup|reset|setup`) goes in the Otp route. The server will keep only a hash (backend B2).
   - Autofill: Log in uses the password hint, new passwords the newPassword hint, the name the name hint. The app never asks Android to save (every AutofillGroup closes with "cancel").
 - Consent comes after OTP and before the first Home.

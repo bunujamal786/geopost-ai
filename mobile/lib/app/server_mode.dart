@@ -37,6 +37,7 @@ class ServerRepositories {
     auth = ServerAuthRepository(
       api: api,
       onSignedIn: session.setUserName,
+      onPhoneLast4: session.setPhoneLast4,
       afterSignIn: _afterSignIn,
     );
     photoSync = ServerPhotoSync(houses: houses, photos: photos);

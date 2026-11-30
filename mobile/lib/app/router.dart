@@ -116,14 +116,18 @@ GoRouter createRouter({
   final maps = mapProvider ?? MapProvider(googleKey: googleMapsKey);
   final appSession = session ?? AppSession();
   // [server] (A2): the server's repositories; the rest stays demo.
-  final authRepository = auth ??
-      server?.auth ??
-      authRepositoryFor(appSession, baseUri: apiBaseUri ?? ApiConfig.baseUri);
-  final houseRepository = house ?? server?.houses ?? DemoHouseRepository();
+  // Server mode (A2): `API_BASE_URL` (or [apiBaseUri] in tests) set ->
+  // sign-in, house, registration, household and photos use the server;
+  // delivery and admin stay demo (A3 / B5).
+  final serverBase = apiBaseUri ?? ApiConfig.baseUri;
+  final serverRepos = server ??
+      (auth == null && serverBase != null ? ServerRepositories(appSession, baseUri: serverBase) : null);
+  final authRepository = auth ?? serverRepos?.auth ?? DemoAuthRepository();
+  final houseRepository = house ?? serverRepos?.houses ?? DemoHouseRepository();
   // A session that is already registered shows the design's demo household;
   // a house registered in this session starts with "Only you so far".
   final householdRepository = household ??
-      server?.household ??
+      serverRepos?.household ??
       DemoHouseholdRepository(fullDemo: appSession.registered);
   final deliveryRepository = delivery ?? DemoDeliveryRepository();
   final urlOpener = openUrl ?? defaultUrlOpener;
@@ -131,10 +135,10 @@ GoRouter createRouter({
   final callService = calls ?? DemoCallService(household: householdRepository);
   final photoCamera = camera ?? const ImagePickerCapture();
   // In memory, this session only (server mode: also kept on the server).
-  final sessionPhotos = photos ?? server?.photos ?? SessionPhotos();
+  final sessionPhotos = photos ?? serverRepos?.photos ?? SessionPhotos();
   final adminRepository = admin ?? DemoAdminRepository();
   final registrationRepository = registration ??
-      server?.registration ??
+      serverRepos?.registration ??
       DemoRegistrationRepository(houses: houseRepository);
   final location = locationService ?? LocationCaptureService.device();
   // One shared Nominatim client so search and road lookups together stay
@@ -264,7 +268,7 @@ GoRouter createRouter({
           languagePath: AppRoutes.accountLanguage,
           profilePath: AppRoutes.accountProfile,
           passwordPath: AppRoutes.accountPassword,
-          choiceError: server?.choiceError,
+          choiceError: serverRepos?.choiceError,
         ),
         routes: [
           GoRoute(
@@ -332,7 +336,7 @@ GoRouter createRouter({
             path: 'details',
             name: 'RegAddress',
             builder: (context, state) => NoticeListener(
-              notice: server?.photoSync.error,
+              notice: serverRepos?.photoSync.error,
               child: RegAddressScreen(
                 registration: registrationRepository,
                 reverse: reverseGeocoder,
@@ -412,7 +416,7 @@ GoRouter createRouter({
                   path: 'photo',
                   name: 'Photo',
                   builder: (context, state) => NoticeListener(
-                    notice: server?.photoSync.error,
+                    notice: serverRepos?.photoSync.error,
                     child: PhotoScreen(
                       repo: houseRepository,
                       camera: photoCamera,
@@ -484,7 +488,7 @@ GoRouter createRouter({
                 languagePath: AppRoutes.settingsLanguage,
                 profilePath: AppRoutes.settingsProfile,
                 passwordPath: AppRoutes.settingsPassword,
-                choiceError: server?.choiceError,
+                choiceError: serverRepos?.choiceError,
               ),
               routes: [
                 GoRoute(

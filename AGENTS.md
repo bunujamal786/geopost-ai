@@ -331,6 +331,25 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - **Results:** `mobile/tool/check.sh` 592 PASS; `backend/tool/check.sh` 1055 PASS. Live on the Mac: `run_lan.sh` served health on `http://192.168.1.12:8000`; `--host 0.0.0.0` refused.
 - **NOT TESTED:** everything on the S23 (HANDOFF "S23 checks for A1"); the app against the real running server (only MockClient tests); the macOS firewall prompt; real SMS. Known limits: after closing the app a partner's phone still opens Today (demo flag) without a server session; Settings still shows the demo masked number.
 - Build label `full-structure · 2026-11-30 · A1` (` · server` in server mode).
+- **S23: PASS 8/8 (owner, 2026-11-30).**
+
+## Round A2 — the resident's house data on the server (2026-11-30, branch `full-structure`, local commits, not pushed)
+
+- **Task:** `docs/tasks/A2_RESIDENT_HOUSE_ON_SERVER.md` (after A1 S23 PASS 8/8). No new packages. No backend change.
+- **Demo stays the default:** without `API_BASE_URL` the app is exactly A1 demo (all earlier tests unchanged). With it, `createRouter` builds `ServerRepositories` (`lib/app/server_mode.dart`, one `ApiClient` = one in-memory token): sign-in (A1), house, registration, household, activity and photos use the server; delivery and admin stay demo (A3 / B5).
+- **House (B3):** `lib/api/house_api.dart`, `lib/data/server_house_repository.dart`. After a resident signs in the house list is read before the app moves on: none -> register flow; one or more -> the most recently created; server down -> Home with "Can't reach the server…" + Try again (never the register flow). Status verified -> Verified, pending / needs_retake -> Pending (no new text). Owner / id_and_entrance / id_only views (id_only: no pin, photos, Navigate or QR). Memory only, nothing cached, all cleared on Log out.
+- **Register / edit:** `lib/data/server_registration_repository.dart`: POST /houses with the three location values separate (pin = `entrance`, no `entrance_source`; GPS readings only when the app has them, all four values; readings over 1000 m are not sent); PATCH for edits (pending again, House ID and QR kept). Refused fields are named on Review ("Please check: PIN code.", red row), never their values.
+- **Landmarks and choices:** PUT landmarks / choices. The house's delivery_consent and calls_allowed become the phone's on load (so a resident who consented on the server is not asked on Consent again); later changes are sent; a failed save puts the old value back with a short text.
+- **Household and activity:** `lib/data/server_household_repository.dart`: members (mobile as `+91…` in the body only; only last 4 come back), owner row name only, `full` never sent; activity `?days=30` (owner only) mapped to Access activity texts. logNavigationStarted / logCallRequested do nothing (the server logs them from the partner side).
+- **Photos:** `lib/app/server_photos.dart`: Take / Upload -> PUT raw JPEG/PNG; a photo taken before the House ID is sent right after registering; Remove (About your house / Edit house details) -> DELETE; GET into memory on load. Errors -> short text, old photo back.
+- **Item 2 clean-up:** removed `lib/main_backup.dart`, `lib/data/geocoding_backend.dart`, the unused second `HouseMapScreen` and the emulator `apiBaseUrl` in `main.dart`; the legacy `maps/house_map_screen.dart` search (dead `/api/v1/geocoding/search` route) is switched off. `flutter analyze` now has no issues; `mobile/tool/check.sh` allows none.
+- **Not on the server yet (no fake success):** notifications (empty list), share links ("No link was created. Secure sharing is not on the server yet."), active delivery links + Revoke all (none), Report wrong location ("Not sent. Reports to the pilot team are not on the server yet."), member linking (a member sees a house only after linking, later), house picker for 2-5 houses, Profile name on the account (only the household owner row changes).
+- **Texts added:** see the item commits; main ones: "Please check: <fields>." / "You can register up to 5 houses." / "Only the house owner can change this." / "A household can have up to 10 people, you included." / "The owner's row can't be removed or given another role." / "This photo is too large (over 5 MB). Choose a smaller one." / "Sent to the test server with your house." / "Try again" / Settings line "House data uses the test server. Delivery data is still demo." / activity titles (House registered, Entrance pin moved, Landmarks changed, Calls turned on/off, Member removed, Gate photo added/removed, House ID verified, …).
+- **Settings:** the masked number comes from `GET /me` (last 4 only, "+91 •••••• 1234"; A1 limit fixed).
+- **Commits:** `3d69a89` task + HANDOFF, `99017d3` emulator clean-up, `8871e51` read house, `8f4f31d` register/edit, `5cac67f` landmarks + choices, `58be79c` household + activity, `6ff1b00` photos, item 8 wiring + label + docs.
+- **Results:** `mobile/tool/check.sh` 663 PASS (analyze: no issues); `backend/tool/check.sh` 1055 PASS.
+- **NOT TESTED:** everything on the S23 (HANDOFF "S23 checks for A2"); the app against the real running server (MockClient tests only); photo uploads of real 3-5 MB camera files over Wi-Fi (30 s limit).
+- Build label `full-structure · 2026-11-30 · A2` (` · server` in server mode).
 
 ## Development roadmap (Stages 1–10)
 
@@ -361,10 +380,10 @@ Stages 1–3 are complete. Stage 4's client implementation and automated tests a
 
 ### Current status
 
-- **Latest state:** see the "Backend B1" section above (and later sections, latest backend: "Backend B4") and `docs/HANDOFF.md` ("State"). The app is at round A1 (592 tests; sign-in can use the server, see "Round A1"); the backend is at B4 + A1 run_lan (1055 tests).
+- **Latest state:** see the "Backend B1" section above (and later sections, latest backend: "Backend B4") and `docs/HANDOFF.md` ("State"). The app is at round A2 (663 tests; sign-in and the resident's house data can use the server, see "Round A1" and "Round A2"); the backend is at B4 + A1 run_lan (1055 tests).
 - **S23 test 27 Nov 2026 (owner, build r8):** 58 of 68 checks PASS; two offline bugs (no suggestions hint, no map tiles message), fixed in round r9 (`docs/tasks/R9_OFFLINE_MESSAGES.md`, see the r9 section above), tested on the S23 2026-11-29: all 4 r9 checks PASS; see HANDOFF "S23 test results 27 Nov 2026" and "S23 checks for r9".
 - Stages 1–3 and the Stage 4 client implementation/tests are complete. The active OSM picker now opens and its tap/drag/confirm flow was verified on `emulator-5554`; physical indoor/outdoor GPS field validation remains pending.
-- Latest `flutter test` passed all 20 tests. `flutter build apk --debug` succeeded and `flutter run -d emulator-5554 --no-pub` installed and launched the app. `flutter analyze` reports only two pre-existing informational findings (`unnecessary_underscores` in `main.dart` and `main_backup.dart`), with no errors or warnings.
+- Latest `flutter test` passed all 20 tests. `flutter build apk --debug` succeeded and `flutter run -d emulator-5554 --no-pub` installed and launched the app. `flutter analyze` reports no issues since A2 item 2 (the two old `unnecessary_underscores` infos went with the removed legacy code; `main_backup.dart` was removed).
 - The no-key OSM migration means no Google Maps key is needed for the active map. `google_maps_flutter` is still retained as a dependency and Android plugin registration; no `GoogleMap` widget is instantiated by app/test source.
 - `NSLocationWhenInUseUsageDescription` has been added to iOS `Info.plist`; native iOS build/device permission behavior is not verified.
 - The larger startup roadmap (market, legal, business, pilot validation, production backend/database, and enterprise products) is not yet complete.
@@ -382,7 +401,7 @@ Stages 1–3 are complete. Stage 4's client implementation and automated tests a
 - Real-device inside/outside GPS and permission field testing for Stage 4.
 - No Android Gradle project change was needed for the diagnosed permission issue. If a future build runs in a restricted environment, ensure the Flutter pub cache and required Flutter/Kotlin tool caches are accessible; keep analytics suppressed when telemetry-file access is restricted. Do not change the wrapper/AGP/JDK configuration without new evidence, review, and backups.
 - Owner: delete the old Google API key in Google Cloud > Credentials (it was exposed in a browser tab). Google stays switched off (no key, no billing). If Google is ever turned on: one key with Maps SDK for Android, Places API (New) and Geocoding API, a budget alert, the key only in `mobile/.env`, and a legal review of Google's terms first. Any paid provider still needs explicit approval.
-- Keep `flutter_map`, `latlong2`, Sentinel image assets, and `main_backup.dart` intact until a later approved cleanup after a successful replacement build.
+- Keep `flutter_map`, `latlong2` and Sentinel image assets intact until a later approved cleanup (`main_backup.dart` was removed in A2 item 2, as the A2 task asked).
 - Continue the broader market, legal, business, pilot, production backend/database, and enterprise roadmap only as separately scoped work.
 
 ### Next recommended action
