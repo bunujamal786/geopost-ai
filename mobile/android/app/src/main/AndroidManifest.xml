@@ -11,8 +11,10 @@
     <application
         android:label="GEOPOST AI"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher"
-        android:usesCleartextTraffic="true">
+        android:icon="@mipmap/ic_launcher">
+        <!-- No plain http:// in release builds (A1). Debug and profile builds
+             allow it in src/debug and src/profile, for the dev server on home
+             Wi-Fi (http://<mac-ip>:8000). -->
 
         <activity
             android:name=".MainActivity"

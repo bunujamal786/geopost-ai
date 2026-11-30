@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- A1: plain http:// only in debug and profile builds, for the dev server
+         on home Wi-Fi (http://<mac-ip>:8000). Release builds: HTTPS only. -->
+    <application android:usesCleartextTraffic="true" />
 </manifest>
