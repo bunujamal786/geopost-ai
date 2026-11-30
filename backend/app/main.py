@@ -2,6 +2,7 @@
 
 Run from backend/:
     uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+Phone on home Wi-Fi (dev only): tool/run_lan.sh
 """
 
 from contextlib import asynccontextmanager
@@ -15,6 +16,7 @@ from app.auth import users
 from app.auth.common import AuthError, Utf8JSONResponse, error
 from app.config import get_settings
 from app.db import get_engine
+from app.lan import bind_host, check_bind_host
 
 
 async def _invalid_request(request: Request, exc: RequestValidationError):
@@ -59,7 +61,8 @@ async def _lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    get_settings()  # fail at start-up, clearly, if settings are missing or invalid
+    settings = get_settings()  # fail at start-up, clearly, if settings are missing or invalid
+    check_bind_host(bind_host(), settings.app_env)  # home Wi-Fi only in dev (A1)
     app = FastAPI(
         title="GEOPOST AI backend",
         version="B4",

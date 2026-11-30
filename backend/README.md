@@ -65,6 +65,31 @@ Open http://127.0.0.1:8000/api/v1/health. You should see:
 If the database is stopped it answers `"database":"error"` (HTTP 503).
 Stop the server with Ctrl+C.
 
+## Phone access on home Wi-Fi (dev)
+Use this only on your own, trusted home Wi-Fi. HTTPS, the Pi and Cloudflare Tunnel
+come later.
+1. Put the Mac and the phone on the same Wi-Fi.
+2. Start the server for the phone (instead of step 6):
+   ```sh
+   backend/tool/run_lan.sh
+   ```
+   It finds the Mac's Wi-Fi address (for example 192.168.1.12), refuses to start if
+   there is none or if it is not a private home address (192.168.x.x, 10.x.x.x,
+   172.16-31.x.x), and prints the line for the app:
+   `--dart-define=API_BASE_URL=http://192.168.1.12:8000`.
+   It always runs with `APP_ENV=dev`. The database stays on 127.0.0.1.
+3. If macOS asks "Do you want the application Python to accept incoming network
+   connections?", click Allow.
+4. On the phone's browser open `http://<mac-ip>:8000/api/v1/health`: it shows the same
+   answer as above.
+5. Sign-in codes appear in this server window as `DEV OTP for ****NNNN (...)`.
+
+Safety: the server refuses to start on a Wi-Fi address unless `APP_ENV=dev`, and never
+starts on 0.0.0.0 or a public address (it reads the `--host` value, or the address
+`run_lan.sh` passes in `GEOPOST_BIND_HOST`). While it listens on the Wi-Fi address it
+does not answer on 127.0.0.1. The per-address limit for code requests counts each
+phone's own Wi-Fi address.
+
 ## Log in (B2)
 The server can create accounts and log people in. There is NO real SMS yet:
 in dev (`APP_ENV=dev`) the one-time code is written in the server window.
