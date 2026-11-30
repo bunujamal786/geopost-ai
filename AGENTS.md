@@ -319,6 +319,19 @@ Source: `docs/design/BUILD_PROMPT.md` (8 build steps; stop and report after each
 - **Results:** `mobile/tool/check.sh` 511 tests PASS (488 + 5 suggestion + 18 tile tests); `backend/tool/check.sh` 242 PASS. **S23 (owner, 2026-11-29): all 4 "S23 checks for r9" PASS.** The legacy `house_map_screen.dart` (not reachable) was not changed.
 - Build label `full-structure · 2026-11-27 · r9`.
 
+## Round A1 — the app's sign-in on the server (2026-11-30, branch `full-structure`, local commits, not pushed)
+
+- **Task:** `docs/tasks/A1_APP_LOGIN_ON_SERVER.md` (owner chose app-on-server before B5, 2026-11-30). No new packages.
+- **Demo stays the default:** without `API_BASE_URL` at build time the app is exactly r9 (all 511 earlier tests unchanged). Server mode: `flutter run --profile --dart-define=API_BASE_URL=http://<mac-ip>:8000`.
+- **Backend:** `backend/tool/run_lan.sh` (Mac's Wi-Fi address from en0/en1, private addresses only, APP_ENV=dev, prints the dart-define line); `app/lan.py` start-up guard in `create_app`: a Wi-Fi address only with APP_ENV=dev, never 0.0.0.0 or a public address (host from `GEOPOST_BIND_HOST` or `--host`). The per-IP code limit counts each phone's address. README "Phone access on home Wi-Fi (dev)".
+- **App:** `lib/api/api_config.dart` (base address; a path, query or credentials are refused -> demo), `lib/api/api_client.dart` (package:http, JSON UTF-8, 10 s timeout, in-memory Bearer token, `ApiException(code, status, retryAfter)`, network -> `network`, 401 `not_signed_in` clears the token, only short server codes kept, logs only the code), `lib/data/server_auth_repository.dart` (B2: otp request/verify, signup, login, reset, partner setup, change, logout, `GET /me`; `+91` in the body only; tickets in memory, sent at most once, dropped after 10 min; role check signs the wrong role out with the normal failed text). `AuthRepository` got optional `purpose`/`partner` on `requestOtp`, `partner` on `signInWithPassword`, and `resendOtp` (demo: no-op). `authRepositoryFor` in the router picks it; the server name becomes the Profile name; `AppSession.onSignOut` ends the server session on Log out. Label ` · server` and a grey Settings line in server mode only.
+- **Texts added (AuthCopy):** "Can't reach the server. Check your connection and try again." / "That code is wrong or has expired." / "This number already has an account. Log in instead." / "Codes can't be sent right now. Try again later." / "Please log in again." / "Something went wrong. Try again." / "We sent a new code." / "Too many tries. Try again in N minutes." (or seconds / later) / Settings: "Sign-in uses the test server. House and delivery data are still demo."
+- **Android:** `usesCleartextTraffic` only in src/debug and src/profile; merged release manifest has none. `flutter build apk --release` and `--profile` succeed. Legacy unreachable http:// calls to 10.0.2.2 / 127.0.0.1 remain in `main.dart`, `house_map_screen.dart`, `geocoding_backend.dart` (move to ApiConfig in A2).
+- **Commits:** `24f4839` task + HANDOFF, `040c34e` run_lan + guard, `27cd3c5` API client, `d298ccb` ServerAuthRepository, `12ce938` wiring, `b01499d` Android cleartext, item 7 label + docs.
+- **Results:** `mobile/tool/check.sh` 592 PASS; `backend/tool/check.sh` 1055 PASS. Live on the Mac: `run_lan.sh` served health on `http://192.168.1.12:8000`; `--host 0.0.0.0` refused.
+- **NOT TESTED:** everything on the S23 (HANDOFF "S23 checks for A1"); the app against the real running server (only MockClient tests); the macOS firewall prompt; real SMS. Known limits: after closing the app a partner's phone still opens Today (demo flag) without a server session; Settings still shows the demo masked number.
+- Build label `full-structure · 2026-11-30 · A1` (` · server` in server mode).
+
 ## Development roadmap (Stages 1–10)
 
 | Stage | Scope | Status |
@@ -348,7 +361,7 @@ Stages 1–3 are complete. Stage 4's client implementation and automated tests a
 
 ### Current status
 
-- **Latest state:** see the "Backend B1" section above (and later sections, latest backend: "Backend B4") and `docs/HANDOFF.md` ("State"). The app is at round r9 (511 tests); the backend is at B4 (1001 tests).
+- **Latest state:** see the "Backend B1" section above (and later sections, latest backend: "Backend B4") and `docs/HANDOFF.md` ("State"). The app is at round A1 (592 tests; sign-in can use the server, see "Round A1"); the backend is at B4 + A1 run_lan (1055 tests).
 - **S23 test 27 Nov 2026 (owner, build r8):** 58 of 68 checks PASS; two offline bugs (no suggestions hint, no map tiles message), fixed in round r9 (`docs/tasks/R9_OFFLINE_MESSAGES.md`, see the r9 section above), tested on the S23 2026-11-29: all 4 r9 checks PASS; see HANDOFF "S23 test results 27 Nov 2026" and "S23 checks for r9".
 - Stages 1–3 and the Stage 4 client implementation/tests are complete. The active OSM picker now opens and its tap/drag/confirm flow was verified on `emulator-5554`; physical indoor/outdoor GPS field validation remains pending.
 - Latest `flutter test` passed all 20 tests. `flutter build apk --debug` succeeded and `flutter run -d emulator-5554 --no-pub` installed and launched the app. `flutter analyze` reports only two pre-existing informational findings (`unnecessary_underscores` in `main.dart` and `main_backup.dart`), with no errors or warnings.

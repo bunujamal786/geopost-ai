@@ -6,7 +6,7 @@ import '../theme/geopost_text.dart';
 /// Shown in small grey text at the bottom of Welcome and Settings so the
 /// owner can tell which build is on the phone. Update it every round
 /// (r2, r3, ...) and state it in the report.
-const appBuildLabel = 'full-structure · 2026-11-27 · r9';
+const appBuildLabel = 'full-structure · 2026-11-30 · A1';
 
 /// The label as shown: ` · server` is added when the app uses the test
 /// server (`API_BASE_URL` set, A1), so the tester can see which mode runs.
