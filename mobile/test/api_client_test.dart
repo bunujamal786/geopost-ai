@@ -135,6 +135,14 @@ void main() {
       );
     });
 
+    test('only short codes are kept; any other server text is dropped', () async {
+      final api = ApiClient(
+        baseUri: base,
+        client: MockClient((_) async => jsonResponse({'error': 'Bad +919876543210 PassWord99'}, 500)),
+      );
+      await expectLater(api.get('/me'), throwsA(isA<ApiException>().having((e) => e.code, 'code', 'http_500')));
+    });
+
     test('an error without a code, or an answer that is not JSON', () async {
       final api = ApiClient(baseUri: base, client: MockClient((_) async => http.Response('<html>', 502)));
       await expectLater(api.get('/me'), throwsA(isA<ApiException>().having((e) => e.code, 'code', 'http_502')));

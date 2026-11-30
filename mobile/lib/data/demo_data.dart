@@ -37,7 +37,11 @@ class DemoAuthRepository implements AuthRepository {
       _pendingMobile == null ? null : maskIndianMobile(_pendingMobile!);
 
   @override
-  Future<void> signInWithPassword({required String mobile, required String password}) async {
+  Future<void> signInWithPassword({
+    required String mobile,
+    required String password,
+    bool partner = false,
+  }) async {
     if (validateIndianMobile(mobile) != null || password.length < 8) {
       throw const AuthException(AuthCopy.wrongLogin);
     }
@@ -46,14 +50,14 @@ class DemoAuthRepository implements AuthRepository {
 
   @override
   Future<void> createAccount({required String name, required String password}) async {
-    if (name.trim().isEmpty) throw const AuthException('Enter your name.');
-    if (!PasswordRules.ok(password)) throw const AuthException('Choose a password that meets the rules.');
+    if (name.trim().isEmpty) throw const AuthException(AuthCopy.enterName);
+    if (!PasswordRules.ok(password)) throw const AuthException(AuthCopy.weakPassword);
     _signedIn = true; // demo: the password is checked and forgotten
   }
 
   @override
   Future<void> setNewPassword(String password) async {
-    if (!PasswordRules.ok(password)) throw const AuthException('Choose a password that meets the rules.');
+    if (!PasswordRules.ok(password)) throw const AuthException(AuthCopy.weakPassword);
     _signedIn = true; // demo: checked and forgotten
   }
 
@@ -61,19 +65,27 @@ class DemoAuthRepository implements AuthRepository {
   Future<void> changePassword({required String current, required String newPassword}) async {
     // Demo: any current password of 8+ characters is accepted; nothing kept.
     if (current.length < 8) throw const AuthException(AuthCopy.wrongCurrent);
-    if (!PasswordRules.ok(newPassword)) throw const AuthException('Choose a password that meets the rules.');
+    if (!PasswordRules.ok(newPassword)) throw const AuthException(AuthCopy.weakPassword);
   }
 
   @override
-  Future<void> requestOtp(String mobile) async {
+  Future<void> requestOtp(
+    String mobile, {
+    AuthPurpose purpose = AuthPurpose.login,
+    bool partner = false,
+  }) async {
     _checkMobile(mobile);
     _pendingMobile = normaliseMobile(mobile);
   }
 
+  /// Demo: nothing is sent (the OTP screen says so).
+  @override
+  Future<void> resendOtp() async {}
+
   @override
   Future<void> verifyOtp(String code) async {
     if (!RegExp(r'^\d{6}$').hasMatch(code)) {
-      throw const AuthException('Enter all 6 digits of the code.');
+      throw const AuthException(AuthCopy.enterCode);
     }
     _signedIn = true;
     _pendingMobile = null;

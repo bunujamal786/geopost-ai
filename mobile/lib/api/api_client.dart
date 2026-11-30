@@ -108,7 +108,8 @@ class ApiClient {
 
     final code = decoded?['error'];
     final error = ApiException(
-      code is String && code.isNotEmpty ? code : 'http_$status',
+      // Only B2-style short codes; any other text is never kept or logged.
+      code is String && _shortCode.hasMatch(code) ? code : 'http_$status',
       status: status,
       retryAfter: _retryAfter(decoded, response),
     );
@@ -116,6 +117,8 @@ class ApiClient {
     _log(error.code, status);
     throw error;
   }
+
+  static final _shortCode = RegExp(r'^[a-z0-9_]{1,64}$');
 
   static Map<String, dynamic>? _decode(http.Response response) {
     if (response.bodyBytes.isEmpty) return null;

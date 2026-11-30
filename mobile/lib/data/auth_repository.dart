@@ -1,5 +1,5 @@
 /// Sign-in boundary for the citizen app. The demo implementation lives in
-/// demo_data.dart; a real API client replaces it in Stage 6 (authentication).
+/// demo_data.dart; the server one (A1, B2 API) in server_auth_repository.dart.
 abstract interface class AuthRepository {
   /// True only for the demo implementation. Screens use it to show the
   /// "Demo sign-in" notice.
@@ -12,10 +12,25 @@ abstract interface class AuthRepository {
   /// Log in with mobile + password (r8). Throws [AuthException] with
   /// [AuthCopy.wrongLogin] on failure (never says which part was wrong).
   /// The password is never logged, stored or put in a route.
-  Future<void> signInWithPassword({required String mobile, required String password});
+  /// [partner]: the delivery-partner sign-in; the server account must then be
+  /// a delivery partner (and a resident's otherwise), or it fails the same way.
+  Future<void> signInWithPassword({
+    required String mobile,
+    required String password,
+    bool partner = false,
+  });
 
   /// Requests a one-time code for [mobile] (10 digits, no country code).
-  Future<void> requestOtp(String mobile);
+  /// [purpose] and [partner] are remembered for [verifyOtp] and the password
+  /// step that follows.
+  Future<void> requestOtp(
+    String mobile, {
+    AuthPurpose purpose = AuthPurpose.login,
+    bool partner = false,
+  });
+
+  /// Sends a new code to the pending number (OTP screen "Resend code").
+  Future<void> resendOtp();
 
   /// Verifies a 6-digit code for the pending number.
   Future<void> verifyOtp(String code);
@@ -77,6 +92,26 @@ abstract final class AuthCopy {
   static const enterPassword = 'Enter your password.';
   static const wrongCurrent = 'Your current password is not right.';
   static const enterCurrent = 'Enter your current password.';
+  static const weakPassword = 'Choose a password that meets the rules.';
+  static const enterName = 'Enter your name.';
+  static const enterCode = 'Enter all 6 digits of the code.';
+
+  // A1: server answers (shown instead of any server text).
+  static const network = "Can't reach the server. Check your connection and try again.";
+  static const wrongCode = 'That code is wrong or has expired.';
+  static const accountExists = 'This number already has an account. Log in instead.';
+  static const smsNotSetUp = "Codes can't be sent right now. Try again later.";
+  static const signInAgain = 'Please log in again.';
+  static const somethingWrong = 'Something went wrong. Try again.';
+  static const codeResent = 'We sent a new code.';
+
+  /// "Too many tries. Try again in 15 minutes." ([seconds] from the server).
+  static String tooManyTries(int? seconds) {
+    if (seconds == null || seconds <= 0) return 'Too many tries. Try again later.';
+    if (seconds < 60) return 'Too many tries. Try again in $seconds ${seconds == 1 ? 'second' : 'seconds'}.';
+    final minutes = (seconds / 60).ceil();
+    return 'Too many tries. Try again in $minutes ${minutes == 1 ? 'minute' : 'minutes'}.';
+  }
 }
 
 class AuthException implements Exception {
