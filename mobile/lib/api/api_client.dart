@@ -68,7 +68,9 @@ class ApiClient {
   final Duration timeout;
   final http.Client _client;
 
-  Future<Map<String, dynamic>> get(String path) => send('GET', path);
+  /// [query]: fixed, non-personal values only (e.g. `days=30`).
+  Future<Map<String, dynamic>> get(String path, {Map<String, String>? query}) =>
+      send('GET', path, query: query);
 
   Future<Map<String, dynamic>> post(String path, [Map<String, Object?>? body]) =>
       send('POST', path, body: body);
@@ -79,9 +81,11 @@ class ApiClient {
     String method,
     String path, {
     Map<String, Object?>? body,
+    Map<String, String>? query,
   }) async {
-    assert(path.startsWith('/') && !path.contains('?'), 'path only, no query');
-    final request = http.Request(method, baseUri.replace(path: '$apiPrefix$path'))
+    assert(path.startsWith('/') && !path.contains('?'), 'path only; a query goes in [query]');
+    final url = baseUri.replace(path: '$apiPrefix$path', queryParameters: query);
+    final request = http.Request(method, url)
       ..headers['Accept'] = 'application/json';
     final t = token.value;
     if (t != null) request.headers['Authorization'] = 'Bearer $t';

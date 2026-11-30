@@ -6,6 +6,7 @@ import '../api/house_api.dart';
 import '../data/house_repository.dart';
 import '../data/server_auth_repository.dart';
 import '../data/server_house_repository.dart';
+import '../data/server_household_repository.dart';
 import '../data/server_registration_repository.dart';
 import 'session.dart';
 
@@ -29,6 +30,7 @@ class ServerRepositories {
   ServerRepositories(this.session, {required Uri baseUri, http.Client? client})
     : api = ApiClient(baseUri: baseUri, client: client) {
     houses = ServerHouseRepository(api: HouseApi(api));
+    household = ServerHouseholdRepository(api: api);
     registration = ServerRegistrationRepository(api: HouseApi(api), houses: houses, session: session);
     auth = ServerAuthRepository(
       api: api,
@@ -45,6 +47,8 @@ class ServerRepositories {
   late final ServerAuthRepository auth;
   late final ServerHouseRepository houses;
   late final ServerRegistrationRepository registration;
+  late final ServerHouseholdRepository household;
+  String? _householdFor; // the house whose members are loaded
 
   /// A failed choice save (Settings shows it once, then clears it).
   final choiceError = ValueNotifier<String?>(null);
@@ -66,12 +70,29 @@ class ServerRepositories {
     switch (houses.loadState) {
       case HouseLoad.ready:
         _takeChoices();
+        _followHousehold();
         if (!session.registered) session.markRegistered();
       case HouseLoad.none:
         _known = null;
+        _householdFor = null;
+        household.clear();
         session.markNotRegistered();
-      case HouseLoad.loading || HouseLoad.failed:
+      case HouseLoad.loading:
+        _householdFor = null; // a full (re)load reads the members again
+      case HouseLoad.failed:
         break;
+    }
+  }
+
+  /// Members + activity for the loaded house; any later house change
+  /// (edit, landmarks, choices, photos) adds activity, so it is read again.
+  void _followHousehold() {
+    final house = houses.current!;
+    if (house.id != _householdFor) {
+      _householdFor = house.id;
+      household.load(house.id, owner: house.isOwner);
+    } else if (house.isOwner) {
+      household.refreshActivity();
     }
   }
 
@@ -133,6 +154,7 @@ class ServerRepositories {
   /// Log out (set as [AppSession.onSignOut]).
   Future<void> signOut() async {
     houses.clear();
+    household.clear();
     registration.reset(); // the draft address and pin, too
     await auth.signOut();
   }

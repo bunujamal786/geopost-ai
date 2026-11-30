@@ -121,8 +121,9 @@ GoRouter createRouter({
   final houseRepository = house ?? server?.houses ?? DemoHouseRepository();
   // A session that is already registered shows the design's demo household;
   // a house registered in this session starts with "Only you so far".
-  final householdRepository =
-      household ?? DemoHouseholdRepository(fullDemo: appSession.registered);
+  final householdRepository = household ??
+      server?.household ??
+      DemoHouseholdRepository(fullDemo: appSession.registered);
   final deliveryRepository = delivery ?? DemoDeliveryRepository();
   final urlOpener = openUrl ?? defaultUrlOpener;
   // Masked calls: demo until the server's masked-calling service exists.

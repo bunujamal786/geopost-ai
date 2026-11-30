@@ -226,7 +226,13 @@ class MemberScreen extends StatelessWidget {
       ),
     );
     if (ok != true || !context.mounted) return;
-    await household.remove(m.id);
+    try {
+      await household.remove(m.id);
+    } on HouseholdException catch (e) {
+      // Server mode (A2): not removed; the member stays on the list.
+      if (context.mounted) _snack(context, e.message);
+      return;
+    }
     if (context.mounted) context.go(AppRoutes.household);
   }
 
@@ -364,17 +370,26 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
     setState(() => _submitted = true);
     if (!_form.currentState!.validate() || _busy) return;
     setState(() => _busy = true);
-    final member = await widget.household.invite(
-      name: _name.text,
-      mobile: _mobile.text,
-      relation: _relation,
-      access: _access,
-    );
+    final HouseholdMember member;
+    try {
+      member = await widget.household.invite(
+        name: _name.text,
+        mobile: _mobile.text,
+        relation: _relation,
+        access: _access,
+      );
+    } on HouseholdException catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _snack(context, e.message);
+      return;
+    }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          member.maskedPhone.isEmpty
+          // Server mode: no invite SMS exists yet either, so no "invite sent".
+          member.maskedPhone.isEmpty || !widget.household.isDemo
               ? 'Member added: ${member.firstName}.'
               : 'Invite sent to ${member.firstName} (demo: no SMS was sent).',
         ),
@@ -527,13 +542,20 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
     setState(() => _submitted = true);
     if (!_form.currentState!.validate() || _busy) return;
     setState(() => _busy = true);
-    await widget.household.updateMember(
-      widget.memberId,
-      name: _name.text,
-      mobile: _mobile.text,
-      relation: _relation,
-      access: _access,
-    );
+    try {
+      await widget.household.updateMember(
+        widget.memberId,
+        name: _name.text,
+        mobile: _mobile.text,
+        relation: _relation,
+        access: _access,
+      );
+    } on HouseholdException catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _snack(context, e.message);
+      return;
+    }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Details saved.')));
     _back();
@@ -633,4 +655,11 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
       ),
     );
   }
+}
+
+/// Server mode (A2): a refused household change.
+void _snack(BuildContext context, String text) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
 }

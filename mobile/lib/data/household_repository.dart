@@ -1,5 +1,9 @@
 import 'package:flutter/foundation.dart';
 
+import '../api/api_client.dart';
+import 'auth_repository.dart';
+import 'registration_repository.dart';
+
 enum MemberStatus { active, invited }
 
 /// What a household member can see. Nobody but the owner can share the ID
@@ -161,4 +165,30 @@ abstract class HouseholdRepository extends ChangeNotifier {
   void logCallRequested({required String partner, required String time});
 
   Future<void> reportWrongLocation({required String reason, String note = ''});
+}
+
+/// A household change the server refused (A2). [message] is the app's text.
+class HouseholdException implements Exception {
+  const HouseholdException(this.message);
+
+  final String message;
+
+  static const tooManyMembers = 'A household can have up to 10 people, you included.';
+  static const ownerRow = "The owner's row can't be removed or given another role.";
+
+  /// Wrong-location reports are not on the server yet (A2 owner decision).
+  static const reportNotOnServer = 'Not sent. Reports to the pilot team are not on the server yet.';
+
+  factory HouseholdException.from(ApiException e) => HouseholdException(switch (e.code) {
+    'too_many_members' => tooManyMembers,
+    'owner_row' => ownerRow,
+    'owner_only' => RegistrationException.ownerOnly,
+    'invalid_request' => 'Please check the name and mobile number.',
+    'network' => AuthCopy.network,
+    'not_signed_in' => AuthCopy.signInAgain,
+    _ => AuthCopy.somethingWrong,
+  });
+
+  @override
+  String toString() => message;
 }

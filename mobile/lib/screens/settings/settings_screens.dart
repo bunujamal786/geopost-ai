@@ -345,7 +345,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (household != null) {
       for (final owner in household.members.where((m) => m.isOwner)) {
         // Empty mobile keeps the number; owner relation/access are ignored.
-        await household.updateMember(owner.id, name: name, mobile: '', relation: owner.relation, access: owner.access);
+        try {
+          await household.updateMember(owner.id, name: name, mobile: '', relation: owner.relation, access: owner.access);
+        } on HouseholdException catch (e) {
+          // Server mode (A2): the household row keeps the old name.
+          if (!mounted) return;
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(e.message)));
+          return;
+        }
       }
     }
     if (!mounted) return;
@@ -528,7 +537,16 @@ class _ReportWrongScreenState extends State<ReportWrongScreen> {
   }
 
   Future<void> _send() async {
-    await widget.household.reportWrongLocation(reason: _reason!, note: _note.text);
+    try {
+      await widget.household.reportWrongLocation(reason: _reason!, note: _note.text);
+    } on HouseholdException catch (e) {
+      // Server mode (A2): reports are not on the server yet; nothing sent.
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.message)));
+      return;
+    }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Report sent to the pilot team (demo: kept on this device).')),
