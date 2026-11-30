@@ -20,7 +20,7 @@ def _clear_caches() -> None:
 
 
 TEST_DB_NAME = "geopost_test"
-HEAD = "0004"  # latest Alembic revision
+HEAD = "0005"  # latest Alembic revision
 
 
 @pytest.fixture(scope="session")

@@ -32,7 +32,7 @@ def test_seed_twice_gives_no_duplicates(conn):
     first = seed.run(conn, today=today)
     assert first == {
         "users": 9, "houses": 6, "household_members": 9,
-        "delivery_partners": 2, "parcels": 6, "access_log": 0,
+        "delivery_partners": 2, "parcels": 7, "access_log": 0,
     }
     after_first = seed.counts(conn)
     second = seed.run(conn, today=today)
@@ -142,3 +142,99 @@ def test_seed_fixes_old_last4_and_adds_a_missing_owner_row(conn):
     seed.run(conn, today=today)
     test_linked_member_rows_hold_their_users_last4(conn)
     test_every_seeded_house_has_one_linked_owner_row(conn)
+
+
+# --- B4: today's parcels (Asia/Kolkata), distances, older seed rows -------------------
+
+TODAY = dt.date(2026, 11, 30)
+
+
+def _parcel_rows(conn):
+    return conn.execute(text(
+        "SELECT h.house_code, u.phone_e164 AS partner, p.delivery_date, p.status::text AS status, "
+        "  p.access_ends_at, p.handed_to::text AS handed_to, p.completed_at, "
+        "  h.delivery_consent, h.calls_allowed "
+        "FROM parcels p JOIN houses h ON h.id = p.house_id "
+        "JOIN delivery_partners d ON d.id = p.assigned_partner_id JOIN users u ON u.id = d.user_id"
+    )).mappings().all()
+
+
+def test_todays_parcels_cover_every_b4_case(conn):
+    seed.run(conn, today=TODAY)
+    rows = _parcel_rows(conn)
+    one, two = seed.PARTNERS[0]["phone"], seed.PARTNERS[1]["phone"]
+    today_one = [r for r in rows if r["partner"] == one and r["delivery_date"] == TODAY]
+    open_one = [r for r in today_one if r["status"] == "assigned"]
+    assert len(today_one) == 5 and len(open_one) == 4
+    assert all(r["access_ends_at"] is None for r in rows if r["status"] == "assigned")  # open = no end
+    assert any(not r["delivery_consent"] for r in open_one)  # a house without delivery consent
+    assert any(not r["calls_allowed"] for r in open_one if r["delivery_consent"])  # calls not allowed
+    (done,) = [r for r in today_one if r["status"] == "delivered"]
+    assert done["handed_to"] == "resident" and done["completed_at"] and done["access_ends_at"]
+    (other,) = [r for r in rows if r["partner"] == two]
+    assert other["delivery_date"] == TODAY and other["status"] == "assigned"
+    (old,) = [r for r in rows if r["delivery_date"] == TODAY - dt.timedelta(days=1)]
+    assert old["partner"] == one and old["status"] == "assigned" and old["access_ends_at"] is None
+
+
+def test_houses_are_200_m_to_3_km_apart(conn):
+    seed.run(conn, today=TODAY)
+    dmin, dmax = conn.execute(text(
+        "SELECT min(ST_Distance(a.entrance_point, b.entrance_point)), "
+        "  max(ST_Distance(a.entrance_point, b.entrance_point)) "
+        "FROM houses a JOIN houses b ON a.id < b.id"
+    )).one()
+    assert 200 <= dmin and dmax <= 3000, (dmin, dmax)
+
+
+def test_default_today_is_the_delivery_day_in_kolkata(conn, monkeypatch):
+    monkeypatch.setattr(seed, "delivery_today", lambda: dt.date(2026, 12, 25))
+    seed.run(conn)
+    dates = set(conn.execute(text("SELECT delivery_date FROM parcels")).scalars())
+    assert dates == {dt.date(2026, 12, 25), dt.date(2026, 12, 24)}
+
+
+def test_a_new_day_adds_that_days_parcels_only(conn):
+    seed.run(conn, today=TODAY)
+    added = seed.run(conn, today=TODAY + dt.timedelta(days=1))
+    # 6 new today; the "yesterday" parcel of the new day is the old day's open one
+    assert added["parcels"] == 6 and added["houses"] == 0
+
+
+def test_seed_corrects_older_parcels_and_points(conn):
+    seed.run(conn, today=TODAY)
+    # Older layout: open parcels ended the next day at 10:42 UTC; houses on the old points.
+    conn.execute(text(
+        "UPDATE parcels SET access_ends_at = ((delivery_date + 1) + time '10:42') AT TIME ZONE 'UTC' "
+        "WHERE status = 'assigned'"
+    ))
+    for i, h in enumerate(seed.HOUSES):
+        conn.execute(text("UPDATE houses SET entrance_point = ST_GeogFromText(:pt) WHERE house_code = :c"),
+                     {"pt": seed._old_point(i), "c": h[0]})
+    # One resident moved their pin by hand: the seed must leave it alone.
+    conn.execute(text(
+        "UPDATE houses SET entrance_point = ST_GeogFromText('SRID=4326;POINT(0.0500 -0.0500)') "
+        "WHERE house_code = :c"), {"c": seed.ROSE_COTTAGE})
+    before = seed.counts(conn)
+    seed.run(conn, today=TODAY)
+    assert seed.counts(conn) == before
+    assert conn.execute(text(
+        "SELECT count(*) FROM parcels WHERE status = 'assigned' AND access_ends_at IS NOT NULL"
+    )).scalar_one() == 0
+    moved = dict(conn.execute(text(
+        "SELECT house_code, round(ST_X(entrance_point::geometry)::numeric, 4)::text FROM houses"
+    )).all())
+    assert moved[seed.ROSE_COTTAGE] == "0.0500"
+    assert moved["GP-3QD-71N-K28"] == "0.0045"
+
+
+def test_seed_never_reopens_a_closed_parcel(conn):
+    seed.run(conn, today=TODAY)
+    conn.execute(text(
+        "UPDATE parcels SET status = 'problem', problem_reason = 'gate_locked', access_ends_at = now() "
+        "WHERE recipient_name = 'Rashid Ali'"
+    ))
+    seed.run(conn, today=TODAY)
+    assert conn.execute(text(
+        "SELECT status::text FROM parcels WHERE recipient_name = 'Rashid Ali'"
+    )).scalar_one() == "problem"
