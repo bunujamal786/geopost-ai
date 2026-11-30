@@ -83,21 +83,61 @@ class ApiClient {
     Map<String, Object?>? body,
     Map<String, String>? query,
   }) async {
+    final response = await _exchange(
+      method,
+      path,
+      query: query,
+      bytes: body == null ? null : utf8.encode(jsonEncode(body)),
+      contentType: body == null ? null : 'application/json; charset=utf-8',
+    );
+    return _json(response);
+  }
+
+  /// Raw bytes up (A2 photos: `image/jpeg` / `image/png`), JSON back.
+  /// Photos get [photoTimeout] (a 5 MB file on home Wi-Fi).
+  Future<Map<String, dynamic>> sendBytes(String method, String path, Uint8List bytes, String contentType) async =>
+      _json(await _exchange(method, path, bytes: bytes, contentType: contentType, limit: photoTimeout));
+
+  /// Raw bytes down (A2 photos), kept in memory only by the caller.
+  Future<Uint8List> getBytes(String path) async =>
+      (await _exchange('GET', path, accept: 'image/jpeg, image/png', limit: photoTimeout)).bodyBytes;
+
+  static const photoTimeout = Duration(seconds: 30);
+
+  Map<String, dynamic> _json(http.Response response) {
+    final decoded = _decode(response);
+    if (decoded == null && response.bodyBytes.isNotEmpty) {
+      _log('bad_response', response.statusCode);
+      throw ApiException('bad_response', status: response.statusCode);
+    }
+    return decoded ?? <String, dynamic>{};
+  }
+
+  /// One request; returns a 2xx answer or throws [ApiException].
+  Future<http.Response> _exchange(
+    String method,
+    String path, {
+    Map<String, String>? query,
+    List<int>? bytes,
+    String? contentType,
+    String accept = 'application/json',
+    Duration? limit,
+  }) async {
     assert(path.startsWith('/') && !path.contains('?'), 'path only; a query goes in [query]');
     final url = baseUri.replace(path: '$apiPrefix$path', queryParameters: query);
-    final request = http.Request(method, url)
-      ..headers['Accept'] = 'application/json';
+    final request = http.Request(method, url)..headers['Accept'] = accept;
     final t = token.value;
     if (t != null) request.headers['Authorization'] = 'Bearer $t';
-    if (body != null) {
-      request.headers['Content-Type'] = 'application/json; charset=utf-8';
-      request.bodyBytes = utf8.encode(jsonEncode(body));
+    if (bytes != null) {
+      request.headers['Content-Type'] = contentType!;
+      request.bodyBytes = bytes;
     }
 
+    final wait = limit ?? timeout;
     final http.Response response;
     try {
-      final streamed = await _client.send(request).timeout(timeout);
-      response = await http.Response.fromStream(streamed).timeout(timeout);
+      final streamed = await _client.send(request).timeout(wait);
+      response = await http.Response.fromStream(streamed).timeout(wait);
     } on Object catch (e) {
       // TimeoutException, SocketException, ClientException, ...: one answer.
       _log('network', null, e.runtimeType.toString());
@@ -105,15 +145,9 @@ class ApiClient {
     }
 
     final status = response.statusCode;
-    final decoded = _decode(response);
-    if (status >= 200 && status < 300) {
-      if (decoded == null && response.bodyBytes.isNotEmpty) {
-        _log('bad_response', status);
-        throw ApiException('bad_response', status: status);
-      }
-      return decoded ?? <String, dynamic>{};
-    }
+    if (status >= 200 && status < 300) return response;
 
+    final decoded = _decode(response);
     final code = decoded?['error'];
     final error = ApiException(
       // Only B2-style short codes; any other text is never kept or logged.

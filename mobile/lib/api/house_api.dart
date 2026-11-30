@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:latlong2/latlong.dart';
 
 import '../data/house_repository.dart';
@@ -184,6 +186,23 @@ class HouseApi {
         'delivery_consent': ?deliveryConsent,
         'calls_allowed': ?callsAllowed,
       }));
+
+  /// `PUT /houses/{id}/photos/{gate|house}`: the raw JPEG or PNG bytes.
+  Future<void> uploadPhoto(String id, String kind, Uint8List bytes) =>
+      api.sendBytes('PUT', _path(id, '/photos/$kind'), bytes, photoContentType(bytes));
+
+  /// `GET /houses/{id}/photos/{kind}`: the bytes, for memory only.
+  Future<Uint8List> downloadPhoto(String id, String kind) => api.getBytes(_path(id, '/photos/$kind'));
+
+  /// `DELETE /houses/{id}/photos/{kind}`.
+  Future<void> deletePhoto(String id, String kind) => api.send('DELETE', _path(id, '/photos/$kind'));
+
+  /// PNG by its signature, otherwise JPEG (the app makes only these two;
+  /// the server refuses anything else with unsupported_photo).
+  static String photoContentType(Uint8List bytes) =>
+      bytes.length >= 4 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47
+          ? 'image/png'
+          : 'image/jpeg';
 
   static String _path(String id, [String rest = '']) => '/houses/${Uri.encodeComponent(id)}$rest';
 }

@@ -50,6 +50,7 @@ import '../screens/start/login_screen.dart';
 import '../screens/start/otp_screen.dart';
 import '../screens/start/password_screens.dart';
 import '../screens/start/welcome_screen.dart';
+import '../widgets/notice_listener.dart';
 import 'app_shell.dart';
 import 'placeholder_screen.dart';
 import 'routes.dart';
@@ -129,7 +130,8 @@ GoRouter createRouter({
   // Masked calls: demo until the server's masked-calling service exists.
   final callService = calls ?? DemoCallService(household: householdRepository);
   final photoCamera = camera ?? const ImagePickerCapture();
-  final sessionPhotos = photos ?? SessionPhotos(); // in memory, this session only
+  // In memory, this session only (server mode: also kept on the server).
+  final sessionPhotos = photos ?? server?.photos ?? SessionPhotos();
   final adminRepository = admin ?? DemoAdminRepository();
   final registrationRepository = registration ??
       server?.registration ??
@@ -329,14 +331,17 @@ GoRouter createRouter({
           GoRoute(
             path: 'details',
             name: 'RegAddress',
-            builder: (context, state) => RegAddressScreen(
-              registration: registrationRepository,
-              reverse: reverseGeocoder,
-              editing: editing(state),
-              editingHouse: state.uri.queryParameters['edit'] == 'house',
-              camera: photoCamera,
-              photos: sessionPhotos,
-              session: appSession,
+            builder: (context, state) => NoticeListener(
+              notice: server?.photoSync.error,
+              child: RegAddressScreen(
+                registration: registrationRepository,
+                reverse: reverseGeocoder,
+                editing: editing(state),
+                editingHouse: state.uri.queryParameters['edit'] == 'house',
+                camera: photoCamera,
+                photos: sessionPhotos,
+                session: appSession,
+              ),
             ),
           ),
           GoRoute(
@@ -406,10 +411,13 @@ GoRouter createRouter({
                 GoRoute(
                   path: 'photo',
                   name: 'Photo',
-                  builder: (context, state) => PhotoScreen(
-                    repo: houseRepository,
-                    camera: photoCamera,
-                    photos: sessionPhotos,
+                  builder: (context, state) => NoticeListener(
+                    notice: server?.photoSync.error,
+                    child: PhotoScreen(
+                      repo: houseRepository,
+                      camera: photoCamera,
+                      photos: sessionPhotos,
+                    ),
                   ),
                 ),
                 GoRoute(

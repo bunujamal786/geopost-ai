@@ -310,7 +310,11 @@ class _RegAddressScreenState extends State<RegAddressScreen> {
             ],
           ),
           const SizedBox(height: 6),
-          Text('Location data is removed from photos. ${PhotoCopy.sessionOnly}', style: GeoText.note),
+          Text(
+            'Location data is removed from photos. '
+            '${widget.registration.isDemo ? PhotoCopy.sessionOnly : PhotoCopy.onServer}',
+            style: GeoText.note,
+          ),
         ],
       ),
     );

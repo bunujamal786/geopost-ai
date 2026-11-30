@@ -43,6 +43,8 @@ abstract final class PhotoCopy {
   static const failed = 'Could not open the camera. Try again.';
   static const sessionOnly =
       'Kept on this phone for this session only. Not uploaded.';
+  /// Server mode (A2): the gate photo is uploaded with the house.
+  static const onServer = 'Sent to the test server with your house.';
   static const unsupported = 'This photo type cannot be used. Choose a JPEG or PNG photo.';
 
   /// Short message for a result that is not a photo (null for a photo).

@@ -8,6 +8,8 @@ import '../data/server_auth_repository.dart';
 import '../data/server_house_repository.dart';
 import '../data/server_household_repository.dart';
 import '../data/server_registration_repository.dart';
+import '../photos/photo_capture.dart';
+import 'server_photos.dart';
 import 'session.dart';
 
 /// Everything that talks to the server in server mode (`API_BASE_URL` set).
@@ -37,6 +39,7 @@ class ServerRepositories {
       onSignedIn: session.setUserName,
       afterSignIn: _afterSignIn,
     );
+    photoSync = ServerPhotoSync(houses: houses, photos: photos);
     houses.addListener(_followHouse);
     session.addListener(_followChoices);
     session.onSignOut = signOut;
@@ -48,6 +51,10 @@ class ServerRepositories {
   late final ServerHouseRepository houses;
   late final ServerRegistrationRepository registration;
   late final ServerHouseholdRepository household;
+
+  /// Gate and house photos, memory only, kept in step with the server.
+  final photos = SessionPhotos();
+  late final ServerPhotoSync photoSync;
   String? _householdFor; // the house whose members are loaded
 
   /// A failed choice save (Settings shows it once, then clears it).
@@ -154,6 +161,7 @@ class ServerRepositories {
   /// Log out (set as [AppSession.onSignOut]).
   Future<void> signOut() async {
     houses.clear();
+    photoSync.clear();
     household.clear();
     registration.reset(); // the draft address and pin, too
     await auth.signOut();
